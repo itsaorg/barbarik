@@ -19,6 +19,7 @@ import { exec } from "../../src/util/exec.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
 const SKILL = "---\nname: hello\ndescription: Says hello.\n---\n\nSay hello.\n";
+const SKILLS = ["astra", "darshan", "pariksha", "prashna", "samarpana", "sankalpa"];
 const LINK = ".claude/skills/hello";
 
 /** Runs brk in a folder and returns its exit code and output. */
@@ -45,7 +46,16 @@ describe("brk init", () => {
     }
     expect((await brk(root, "init", "--check")).code).toBe(0);
     expect((await brk(root, "init", "--yes")).out).toMatch(/Nothing was changed/);
-    expect(existsSync(path.join(root, ".claude/skills"))).toBe(false);
+  });
+
+  it("writes the six workflows, and says in each that Barbarik made it", async () => {
+    const root = repo();
+    await brk(root, "init", "--yes");
+    for (const name of SKILLS) {
+      const text = read(root, `.claude/skills/${name}/SKILL.md`);
+      expect(text).toBe(read(root, `.agents/skills/${name}/SKILL.md`));
+      expect(text).toMatch(new RegExp(`^---\\n# Made by Barbarik.*\\nname: ${name}\\n`));
+    }
   });
 
   it("gives chari and parikshak no tool that writes or runs something", async () => {
@@ -117,7 +127,7 @@ describe("the skill links", () => {
     await brk(root, "init", "--yes");
     expect(lstatSync(path.join(root, LINK)).isSymbolicLink()).toBe(true);
     expect(read(root, `${LINK}/SKILL.md`)).toBe(SKILL);
-    expect(read(root, ".claude/skills/.gitignore")).toMatch(/^# Made by Barbarik.*[^]*\/hello\n$/);
+    expect(read(root, ".claude/skills/.gitignore")).toMatch(/^# Made by Barbarik.*[^]*\n\/hello\n/);
   });
 
   it("finds a broken link and repairs it", async () => {
@@ -181,8 +191,10 @@ describe("the skill links", () => {
     git(app, "commit", "-qm", "test");
     git(root, "clone", "-q", "app", "copy");
     const copy = path.join(root, "copy");
-    expect((await brk(copy, "init", "--check")).out).toBe(
-      `Link ${LINK} to .agents/skills/hello\nRun \`brk init\` to do this.\n`,
+    const { out } = await brk(copy, "init", "--check");
+    const links = [...SKILLS, "hello"].sort();
+    expect(out).toBe(
+      `${links.map((name) => `Link .claude/skills/${name} to .agents/skills/${name}\n`).join("")}Run \`brk init\` to do this.\n`,
     );
     await brk(copy, "init", "--yes");
     expect((await brk(copy, "init", "--check")).code).toBe(0);

@@ -63,7 +63,7 @@ export function createProgram(context: CliContext): {
 
   program
     .command("init")
-    .description("Write the four subagents for Claude Code and Antigravity, and link the skills")
+    .description("Write the subagents and skills for Claude Code and Antigravity")
     .option("--check", "Change nothing, and fail when something is missing or old")
     .action((local: { check?: boolean }) =>
       run((options) => init(context, { ...options, ...local }, askConfirm)),
