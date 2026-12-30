@@ -48,7 +48,12 @@ export async function fakeOllama(
       text += chunk.toString();
     });
     request.on("end", () => {
-      const body = JSON.parse(text || "{}") as { model: string; messages?: Message[] };
+      const body = JSON.parse(text || "{}") as {
+        model: string;
+        messages?: Message[];
+        think?: boolean;
+        options?: { num_predict: number };
+      };
       asked.push(`${request.method ?? ""} ${request.url ?? ""} ${body.model}`.trim());
       if (request.url === "/api/tags") {
         response.end(
@@ -63,9 +68,13 @@ export async function fakeOllama(
         setTimeout(() => response.end(stream.slice(9)), 20);
       } else if (request.url === "/api/chat") {
         const messages = body.messages ?? [];
-        const { calls = [], content = "" } = converse
-          ? converse(messages)
-          : { calls: answer(messages[0]?.content ?? "", body.model) };
+        // The real qwen3 needs up to about 300 tokens to think. Without them it never gets to a tool.
+        const stopped = body.think === false || (body.options?.num_predict ?? 0) < 1000;
+        const { calls = [], content = "" } = stopped
+          ? { content: "Okay, let me see. The user is asking" }
+          : converse
+            ? converse(messages)
+            : { calls: answer(messages[0]?.content ?? "", body.model) };
         response.end(
           JSON.stringify({
             message: {

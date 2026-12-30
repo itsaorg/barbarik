@@ -251,7 +251,7 @@ flowchart LR
 | 24 GB        | The same                                               | `qwen3.8:27b`, `qwen3-coder:30b`      | `deepseek-r1:32b` |
 
 - `models:pull` exits with `2` when a model does not fit, or when the download would leave less than 5 GB free. To use another drive, set `OLLAMA_MODELS`.
-- `models:bench` asks each model four small questions and counts how often it calls the right tool. The best one wins, and the faster one when two are equal. The result stays in `~/.barbarik/models.json`, and counts until the model is updated.
+- `models:bench` asks each model four small questions and counts how often it calls the right tool. The best one wins, and the faster one when two are equal. The result stays in `~/.barbarik/models.json`, and counts until the model is updated. On a laptop with 4 GB of video memory this takes about three minutes for one model.
 - `models:prune` deletes only what `brk` downloaded and no subagent uses. It shows the list and asks first. Models that you downloaded yourself stay, unless you name them.
 - `brk` refuses an `OLLAMA_HOST` on another machine, because then your files would leave this one.
 
