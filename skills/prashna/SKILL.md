@@ -1,6 +1,6 @@
 ---
 name: prashna
-description: "Asks the questions that a plan or idea still leaves open, one at a time, and changes nothing. Use it before any work starts, or when somebody says grill me, question this or think it through first."
+description: "Asks the questions that a plan or idea still leaves open, one at a time, and changes nothing. Use it before any work starts, or when somebody says question this or think it through first."
 argument-hint: "[idea, plan or issue number]"
 disallowed-tools: Edit, Write, NotebookEdit
 ---

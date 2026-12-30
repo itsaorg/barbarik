@@ -263,3 +263,11 @@ Whatever a test creates, it also removes, even when it fails. Use `tempTree` fro
 ## 📘 How-to FAQ
 
 Step-by-step, command-by-command guides (clone, issues, Git Flow finish via pull request) are in [HOW-TO.md](HOW-TO.md).
+
+## 🧰 Skills
+
+`scripts/skills/prompts.json` has a question for each skill that a tool may start on its own. `npm run skills:try` asks Claude Code and Antigravity all of them in a small repo of its own, and checks that the right skill starts. Run it after you change a description. It uses your own plan of both tools, so CI does not run it.
+
+```bash
+npm run skills:try -- claude grill-me
+```

@@ -9,6 +9,7 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
+  readdirSync,
 } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,7 +20,7 @@ import { exec } from "../../src/util/exec.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
 const SKILL = "---\nname: hello\ndescription: Says hello.\n---\n\nSay hello.\n";
-const SKILLS = ["astra", "darshan", "pariksha", "prashna", "samarpana", "sankalpa"];
+const SKILLS = readdirSync("skills");
 const LINK = ".claude/skills/hello";
 
 /** Runs brk in a folder and returns its exit code and output. */

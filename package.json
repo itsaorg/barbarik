@@ -68,6 +68,7 @@
     "tsc:emit": "tsc --project tsconfig.json --pretty",
     "tsc:build": "npm run clean:dist && npm run tsc:emit",
     "schema:build": "node scripts/schema/build.mjs",
+    "skills:try": "node scripts/skills/try.mjs",
     "prettier:check": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --check .",
     "prettier:write": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write .",
     "eslint:lint": "eslint . --config configs/eslint.config.js",
