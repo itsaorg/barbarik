@@ -93,7 +93,7 @@ describe("calling vk", () => {
 
   it("stops a vk that hangs", () => {
     const root = tempTree(fakeVk("setTimeout(() => {}, 30_000)"));
-    expect(() => callVk(root, ["info"], any, context(), 300)).toThrow(/ETIMEDOUT/);
+    expect(() => callVk(root, ["info"], any, context(), { timeoutMs: 300 })).toThrow(/ETIMEDOUT/);
   });
 
   it("understands the vk this repo pins", async () => {

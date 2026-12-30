@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Command, CommanderError } from "commander";
+import { hostSetup } from "../commands/host.js";
+import { workspaceBootstrap, workspaceStatus } from "../commands/workspace.js";
 import { initConfig, validateConfig } from "../commands/config.js";
 import { claim } from "../commands/claim.js";
 import { diff } from "../commands/diff.js";
@@ -148,6 +150,32 @@ export function createProgram(context: CliContext): {
     .argument("[models...]", "Delete these instead, whoever downloaded them")
     .action((models: string[]) =>
       run((options) => modelsPrune(models, context, options, askConfirm)),
+    );
+
+  program
+    .command("ws:bootstrap")
+    .description("Clone the repos of a list that are missing in this folder")
+    .option("--from <list>", "A file or an https address. Needed the first time")
+    .action((local: { from?: string }) =>
+      run((options) => workspaceBootstrap(context, { ...options, ...local }, askConfirm)),
+    );
+
+  program
+    .command("ws:status")
+    .description("Show the branch, uncommitted work and distance from GitHub of each repo")
+    .option("--fetch", "Ask GitHub first. Branches and files stay as they are")
+    .action((local: { fetch?: boolean }) =>
+      run((options) => workspaceStatus(context, { ...options, ...local })),
+    );
+
+  const host = program.command("host").description("Set up this machine");
+  host
+    .command("setup")
+    .description("Let vk install the tools of this machine")
+    .argument("[tools...]", "Tool ids of vk. Without any: its base set")
+    .option("--profile <name>", "base, or full for every tool")
+    .action((tools: string[], local: { profile?: string }) =>
+      run((options) => hostSetup(tools, context, { ...options, ...local }, askConfirm)),
     );
 
   const config = program.command("config").description("Create or check brk.json");

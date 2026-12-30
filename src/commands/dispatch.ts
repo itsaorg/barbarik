@@ -23,7 +23,9 @@ function openWorktree(root: string, card: Card, dryRun: boolean, context: CliCon
   const args = [`gf:${type}:start`, name, "--worktree", "--issue", String(card.number), "--yes"];
   // Fetching and checking out a large repo takes longer than other commands.
   const minutes = 10 * 60_000;
-  return callVk(root, dryRun ? [...args, "--dry-run"] : args, startSchema, context, minutes).data;
+  return callVk(root, dryRun ? [...args, "--dry-run"] : args, startSchema, context, {
+    timeoutMs: minutes,
+  }).data;
 }
 
 /** Links the skills in a new worktree, because Git does not carry the links over. */

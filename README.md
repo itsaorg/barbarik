@@ -26,23 +26,26 @@ npm run brk -- info
 
 ## ⌨️ Commands
 
-| Command               | What it does                                        |
-| --------------------- | --------------------------------------------------- |
-| `brk info`            | Show the repo, its config and the vk it uses        |
-| `brk init`            | Write the subagents and skills for both tools       |
-| `brk next`            | Show the ready cards that an agent can take         |
-| `brk claim`           | Claim a card, so that no other agent works on it    |
-| `brk dispatch`        | Claim a card and open its worktree                  |
-| `brk diff`            | Write the changes of this branch for a review       |
-| `brk route`           | Say which model a subagent uses for a task, and why |
-| `brk scout`           | Let a local model answer a question about the repo  |
-| `brk models:list`     | Show the local models that fit this machine         |
-| `brk models:pull`     | Download a local model that fits                    |
-| `brk models:bench`    | Measure the models and pick one for `chari`         |
-| `brk models:prune`    | Delete the models that nobody uses                  |
-| `brk config init`     | Write a first `.barbarik/brk.json`                  |
-| `brk config validate` | Check the config                                    |
-| `brk config schema`   | Print the JSON Schema of the config                 |
+| Command               | What it does                                                  |
+| --------------------- | ------------------------------------------------------------- |
+| `brk info`            | Show the repo, its config and the vk it uses                  |
+| `brk init`            | Write the subagents and skills for both tools                 |
+| `brk next`            | Show the ready cards that an agent can take                   |
+| `brk claim`           | Claim a card, so that no other agent works on it              |
+| `brk dispatch`        | Claim a card and open its worktree                            |
+| `brk diff`            | Write the changes of this branch for a review                 |
+| `brk route`           | Say which model a subagent uses for a task, and why           |
+| `brk scout`           | Let a local model answer a question about the repo            |
+| `brk models:list`     | Show the local models that fit this machine                   |
+| `brk models:pull`     | Download a local model that fits                              |
+| `brk models:bench`    | Measure the models and pick one for `chari`                   |
+| `brk models:prune`    | Delete the models that nobody uses                            |
+| `brk ws:bootstrap`    | Clone the missing repos of a list into this folder            |
+| `brk ws:status`       | Show branch, open work and distance from GitHub for each repo |
+| `brk host setup`      | Let `vk` install the tools of this machine                    |
+| `brk config init`     | Write a first `.barbarik/brk.json`                            |
+| `brk config validate` | Check the config                                              |
+| `brk config schema`   | Print the JSON Schema of the config                           |
 
 `barbarik` is the long name of the same command. The [usage guide](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md) has examples for each of them.
 
