@@ -8,6 +8,7 @@
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
+- [🗂️ A folder of repos](#️-a-folder-of-repos)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
 
@@ -246,6 +247,50 @@ flowchart LR
 - The exit code is `1` when nothing on the list works.
 
 `brk scout` lets the local model of `chari` answer a question about the repo with three tools that only read. Nothing leaves your machine. The answer comes from a small model, so check it before you rely on it.
+
+## 🗂️ A folder of repos
+
+```bash
+brk host setup --dry-run
+brk host setup --yes
+brk host setup claude-cli antigravity --yes --json
+brk ws:bootstrap --from https://raw.githubusercontent.com/itsaorg/barbarik/main/workspaces/itsaorg.json
+brk ws:bootstrap --from ./my-list.json --dry-run
+brk ws:bootstrap --yes --json
+brk ws:status
+brk ws:status --fetch --json
+```
+
+On a new machine, `brk host setup` installs the tools and `brk ws:bootstrap` clones the repos. The second one works in the folder that you are in.
+
+```mermaid
+flowchart LR
+    H["host setup"] --> B["ws:bootstrap"]
+    B --> Q{"What is in the folder?"}
+    Q -- "nothing" --> C["Clone it"]
+    Q -- "the same repo" --> K["Leave it as it is"]
+    Q -- "something else" --> W["Leave it and warn"]
+    C --> S["ws:status"]
+    K --> S
+```
+
+A list is a small JSON file:
+
+```json
+{
+  "name": "my-workspace",
+  "repos": [
+    { "path": "api", "repo": "acme/api", "branch": "develop" },
+    { "path": "apps/web", "repo": "acme/web" }
+  ]
+}
+```
+
+- `brk` keeps the list in `.barbarik/workspace.json`, so `--from` is only needed once. After that, edit this file to add a repo.
+- `ws:bootstrap` only clones. It never pulls, resets or deletes, and a second run changes nothing. It exits with `1` when a clone fails or a folder holds something else, and still does the others.
+- It runs no script of a cloned repo. Do the setup of each repo yourself.
+- `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
+- `brk host setup` hands everything to `vk machine install`, and `vk` knows which tools exist.
 
 ## ⚙️ brk.json
 

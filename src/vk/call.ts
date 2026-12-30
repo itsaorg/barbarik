@@ -26,15 +26,16 @@ function parseReply(stdout: string): z.infer<typeof replySchema> | null {
 
 /**
  * Runs one vk command in a repo and returns its JSON. Every call to vk goes through here.
- * When vk fails, its message and its exit code are kept, so 2 stays 2.
+ * When vk fails, its message and its exit code are kept, so 2 stays 2. With `allowPartial`, a
+ * command that did some of its work returns what it did, and `ok` is false.
  */
 export function callVk<T>(
   root: string,
   args: string[],
   shape: z.ZodType<T>,
   context: CliContext,
-  timeoutMs?: number,
-): { data: T; warnings: string[] } {
+  { timeoutMs, allowPartial = false }: { timeoutMs?: number; allowPartial?: boolean } = {},
+): { data: T; warnings: string[]; ok: boolean } {
   const vk = findVk(root, context);
   const name = `vk ${args.join(" ")}`;
   const { code, stdout, stderr } = context.exec(
@@ -44,7 +45,8 @@ export function callVk<T>(
     timeoutMs === undefined ? {} : { timeoutMs },
   );
   const reply = parseReply(stdout);
-  if (code !== 0 || !reply?.ok) {
+  const partial = allowPartial && reply !== null && !reply.error;
+  if (!reply || (!partial && (code !== 0 || !reply.ok))) {
     const why = reply?.error?.message ?? (stderr.trim() || "vk gave no reason.");
     throw new CliError(
       `${name} failed: ${why}`,
@@ -56,5 +58,5 @@ export function callVk<T>(
     const field = data.error.issues[0]?.path.map(String).join(".") ?? "";
     throw new CliError(`${name} gave an answer Barbarik does not understand, at "${field}".`);
   }
-  return { data: data.data, warnings: reply.warnings };
+  return { data: data.data, warnings: reply.warnings, ok: reply.ok };
 }

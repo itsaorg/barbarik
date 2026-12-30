@@ -1,0 +1,55 @@
+{
+  "name": "itsaorg",
+  "repos": [
+    {
+      "path": "vishwakarma",
+      "repo": "itsaorg/vishwakarma",
+      "branch": "develop"
+    },
+    {
+      "path": "barbarik",
+      "repo": "itsaorg/barbarik",
+      "branch": "develop"
+    },
+    {
+      "path": "ts-blueprint",
+      "repo": "itsaorg/ts-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "electron-blueprint",
+      "repo": "itsaorg/electron-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "expo-blueprint",
+      "repo": "itsaorg/expo-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "hono-blueprint",
+      "repo": "itsaorg/hono-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "fastify-blueprint",
+      "repo": "itsaorg/fastify-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "nextjs-blueprint",
+      "repo": "itsaorg/nextjs-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "telegram-bot-blueprint",
+      "repo": "itsaorg/telegram-bot-blueprint",
+      "branch": "develop"
+    },
+    {
+      "path": "tron-contracts-blueprint",
+      "repo": "itsaorg/tron-contracts-blueprint",
+      "branch": "develop"
+    }
+  ]
+}

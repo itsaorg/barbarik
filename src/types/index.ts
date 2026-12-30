@@ -32,7 +32,7 @@ export type Exec = (
   file: string,
   args: string[],
   cwd: string,
-  options?: { input?: string; timeoutMs?: number },
+  options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
 ) => ExecResult;
 
 /** Options every command accepts. */
@@ -153,6 +153,26 @@ export interface Route {
   local: string | null;
   skipped: { model: ModelName; reason: string }[];
 }
+
+/** One repo of a workspace. */
+export interface WorkspaceRepo {
+  /** The folder, seen from the folder of the workspace. */
+  path: string;
+  /** The name on GitHub, such as `acme/app`. */
+  repo: string;
+  /** The branch to start on. Without it: the default branch on GitHub. */
+  branch?: string | undefined;
+}
+
+/** A list of repos that belong in one folder. */
+export interface Workspace {
+  name: string;
+  repos: WorkspaceRepo[];
+}
+
+/** What is in the folder of a repo. `blocked` means that something else is there. */
+export type RepoPlace =
+  { state: "present" } | { state: "missing" } | { state: "blocked"; reason: string };
 
 /** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
 export interface Card {

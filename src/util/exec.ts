@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from "node:child_process";
+import process from "node:process";
 import type { Exec } from "../types/index.js";
 
 /** Runs a program without a shell and captures its output. */
-export const exec: Exec = (file, args, cwd, { input, timeoutMs = 60_000 } = {}) => {
+export const exec: Exec = (file, args, cwd, { input, env, timeoutMs = 60_000 } = {}) => {
   const result = spawnSync(file, args, {
     cwd,
     ...(input === undefined ? {} : { input }),
+    ...(env ? { env: { ...process.env, ...env } } : {}),
     encoding: "utf8",
     windowsHide: true,
     timeout: timeoutMs,
