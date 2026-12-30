@@ -51,6 +51,7 @@ export function fakeContext(
     env: { PATH: "" },
     platform: process.platform,
     interactive: false,
+    home: tempTree(),
     exec: () => ({ code: null, stdout: "", stderr: "no programs in tests" }),
     sleep: () => Promise.resolve(),
     stdout: (text) => {
