@@ -3,11 +3,14 @@
 
 import { Command, CommanderError } from "commander";
 import { initConfig, validateConfig } from "../commands/config.js";
+import { claim } from "../commands/claim.js";
 import { diff } from "../commands/diff.js";
+import { dispatch } from "../commands/dispatch.js";
 import { info } from "../commands/info.js";
 import { init } from "../commands/init.js";
+import { next } from "../commands/next.js";
 import { buildJsonSchema } from "../config/schema.js";
-import type { CliContext, CommandResult, GlobalOptions, Runner } from "../types/index.js";
+import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
 import { ownVersion } from "../util/own-package.js";
 import { CliError } from "./cli-error.js";
 import { ExitCode } from "./exit-code.js";
@@ -72,6 +75,36 @@ export function createProgram(context: CliContext): {
     .option("--base <ref>", "Compare with this branch or commit instead of develop")
     .action((local: { base?: string }) =>
       run((options) => diff(context, { ...options, ...local })),
+    );
+
+  program
+    .command("next")
+    .description("Show the ready cards that an agent can take")
+    .option("--agent <id>", "Leave out the cards of other agents, for example claude")
+    .option("--role <role>", "Leave out the cards of other roles, for example shilpi")
+    .option("--all", "Show the cards of every repo on the board")
+    .option("--watch", "Wait until there is a card")
+    .option("--timeout <minutes>", "Stop waiting after this time")
+    .action((local: Parameters<typeof next>[0]) => run(() => next(local, context)));
+
+  program
+    .command("claim")
+    .description("Claim a card, so that no other agent works on it")
+    .argument("<number>", "The number of the card")
+    .requiredOption("--agent <id>", "Who claims it, for example claude")
+    .option("--role <role>", "The subagent that does it. Without it: the role on the card")
+    .action((card: string, who: Who & { agent: string }) =>
+      run((options) => claim(card, who, options, context)),
+    );
+
+  program
+    .command("dispatch")
+    .description("Claim a card and open its worktree")
+    .argument("[number]", "The number of the card. Without it: the first one that fits")
+    .requiredOption("--agent <id>", "Who claims it, for example claude")
+    .option("--role <role>", "The subagent that does it. Without it: the role on the card")
+    .action((card: string | undefined, who: Who & { agent: string }) =>
+      run((options) => dispatch(card, who, options, context)),
     );
 
   const config = program.command("config").description("Create or check brk.json");

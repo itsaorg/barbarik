@@ -26,14 +26,17 @@ npm run brk -- info
 
 ## ⌨️ Commands
 
-| Command               | What it does                                  |
-| --------------------- | --------------------------------------------- |
-| `brk info`            | Show the repo, its config and the vk it uses  |
-| `brk init`            | Write the four subagents and link the skills  |
-| `brk diff`            | Write the changes of this branch for a review |
-| `brk config init`     | Write a first `.barbarik/brk.json`            |
-| `brk config validate` | Check the config                              |
-| `brk config schema`   | Print the JSON Schema of the config           |
+| Command               | What it does                                     |
+| --------------------- | ------------------------------------------------ |
+| `brk info`            | Show the repo, its config and the vk it uses     |
+| `brk init`            | Write the four subagents and link the skills     |
+| `brk next`            | Show the ready cards that an agent can take      |
+| `brk claim`           | Claim a card, so that no other agent works on it |
+| `brk dispatch`        | Claim a card and open its worktree               |
+| `brk diff`            | Write the changes of this branch for a review    |
+| `brk config init`     | Write a first `.barbarik/brk.json`               |
+| `brk config validate` | Check the config                                 |
+| `brk config schema`   | Print the JSON Schema of the config              |
 
 `barbarik` is the long name of the same command. The [usage guide](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md) has examples for each of them.
 

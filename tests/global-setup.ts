@@ -14,6 +14,10 @@ export default function setup(): () => void {
   for (const name of ["TMPDIR", "TEMP", "TMP"]) {
     process.env[name] = folder;
   }
+  // A Git hook sets these for its own repo. The repos of the tests must not see them.
+  for (const name of Object.keys(process.env).filter((key) => key.startsWith("GIT_"))) {
+    Reflect.deleteProperty(process.env, name);
+  }
   return () => {
     const left = readdirSync(folder).filter((name) => !ALLOWED.includes(name));
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
