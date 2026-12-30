@@ -88,7 +88,6 @@ Use `npm install` only when a maintainer asked you to refresh `package-lock.json
 
 1. `husky` installs the hooks in `.husky/`
 2. `vk git:setup` sets the local `commit.template`
-3. The TypeDoc patch for minimatch 11 goes in
 
 You can run it again at any time. It never signs in to anything and changes nothing on GitHub or npm.
 

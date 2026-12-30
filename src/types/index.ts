@@ -1,20 +1,265 @@
-/** ==============================================================
- * 📐 Blueprint types
- * ---------------------------------------------------------------
- * Interfaces for the blueprint public contracts and config.
- *
- * HOW TO RUN:
- *   import type {} from "@itsaorg/ts-blueprint";
- *
- * ---------------------------------------------------------------
- * Copyright 2025-2026 © Astitv Singh <https://github.com/astitvsingh>.
- * Author: Astitv Singh <https://github.com/astitvsingh>
- * SPDX-License-Identifier: Apache-2.0
- * ============================================================== */
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
 
-/**
- * Interfaces for the blueprint public contracts and config.
- *
- * @module
- */
-export {};
+import type { z } from "zod";
+import type { brkConfigSchema } from "../config/schema.js";
+
+/** A validated `brk.json`, with defaults filled in. */
+export type BrkConfig = z.infer<typeof brkConfigSchema>;
+
+/** One of the four subagents. */
+export type SubagentName = keyof BrkConfig["subagents"];
+
+/** A model a subagent can run on. `local` is the local model that fits the machine. */
+export type ModelName = BrkConfig["subagents"][SubagentName]["models"][number];
+
+/** The config of a repo. A repo without `brk.json` gets the defaults, and `file` is null. */
+export interface LoadedConfig {
+  config: BrkConfig;
+  file: string | null;
+}
+
+/** The outcome of one child process. */
+export interface ExecResult {
+  /** Exit code, or null when the program could not start or took too long. */
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Runs a program without a shell. Tests pass a fake one. */
+export type Exec = (
+  file: string,
+  args: string[],
+  cwd: string,
+  options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
+) => ExecResult;
+
+/** Options every command accepts. */
+export interface GlobalOptions {
+  yes: boolean;
+  json: boolean;
+  dryRun: boolean;
+  verbose: boolean;
+}
+
+/** Everything a command needs from the outside, so tests can replace it. */
+export interface CliContext {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  platform: NodeJS.Platform;
+  /** Whether a person can answer questions. */
+  interactive: boolean;
+  /** The home folder of the person. */
+  home: string;
+  exec: Exec;
+  /** Waits. Tests return at once. */
+  sleep: (seconds: number) => Promise<void>;
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+}
+
+/** What a command returns. `data` is for `--json`, `text` is for people. */
+export interface CommandResult {
+  data: Record<string, unknown>;
+  text: string[];
+  warnings?: string[];
+  exitCode?: 0 | 1 | 2;
+}
+
+/** Asks a yes or no question. */
+export type Confirm = (message: string) => Promise<boolean>;
+
+/** The tools that Barbarik writes subagents for. */
+export type AgentTool = "claude" | "antigravity";
+
+/** What a subagent is for, and its tools in the words of each program. */
+export interface SubagentSpec {
+  description: string;
+  claudeTools: string[];
+  antigravityTools: string[];
+}
+
+/** One thing `brk init` does. Paths start at the root of the repo and use `/`. */
+export type InitChange =
+  | { kind: "write"; path: string; content: string }
+  | { kind: "link"; path: string; target: string }
+  | { kind: "unlink"; path: string };
+
+/** A subagent that a local model can stand in for. `sutradhar` always needs a cloud model. */
+export type LocalJob = Exclude<SubagentName, "sutradhar">;
+
+/** A model that Barbarik knows, from the library of Ollama. */
+export interface LocalModel {
+  name: string;
+  /** Size of the download. */
+  bytes: number;
+  /** The smallest video memory tier it fits, in GB. */
+  tier: number;
+  job: LocalJob;
+}
+
+/** What Barbarik needs to know about a machine. A tier of 0 means that it has no usable GPU. */
+export interface Hardware {
+  tier: number;
+  ramBytes: number;
+  /** Free space where Ollama keeps its models, or null when nobody knows. */
+  freeBytes: number | null;
+}
+
+/** A model that Ollama has on this machine. */
+export interface InstalledModel {
+  name: string;
+  bytes: number;
+  digest: string;
+}
+
+/** What `brk models:bench` measured. It counts only for the same digest. */
+export interface BenchResult {
+  digest: string;
+  tokensPerSecond: number;
+  /** How many of the tool tasks went right, and how many there were. */
+  passed: number;
+  tasks: number;
+}
+
+/** What Barbarik remembers about models on this machine. */
+export interface ModelMemory {
+  /** The models that Barbarik downloaded. Only these may be pruned without naming them. */
+  pulled: string[];
+  bench: Record<string, BenchResult>;
+}
+
+/** One message in a conversation with a local model. */
+export interface ChatMessage {
+  role: string;
+  content: string;
+  [key: string]: unknown;
+}
+
+/** What changed on a branch since its base. Paths start at the root of the repo. */
+export interface BranchChange {
+  base: string;
+  text: string;
+  files: string[];
+  untracked: string[];
+}
+
+/** Who does a task. `model` is null when nothing on the list works here. */
+export interface Route {
+  subagent: SubagentName;
+  model: ModelName | null;
+  /** The local model, when `model` is `local`. */
+  local: string | null;
+  skipped: { model: ModelName; reason: string }[];
+}
+
+/** One repo of a workspace. */
+export interface WorkspaceRepo {
+  /** The folder, seen from the folder of the workspace. */
+  path: string;
+  /** The name on GitHub, such as `acme/app`. */
+  repo: string;
+  /** The branch to start on. Without it: the default branch on GitHub. */
+  branch?: string | undefined;
+}
+
+/** A list of repos that belong in one folder. */
+export interface Workspace {
+  name: string;
+  repos: WorkspaceRepo[];
+}
+
+/** What is in the folder of a repo. `blocked` means that something else is there. */
+export type RepoPlace =
+  { state: "present" } | { state: "missing" } | { state: "blocked"; reason: string };
+
+/** Everything that goes into the file of a subagent. */
+export interface AgentFile extends SubagentSpec {
+  name: string;
+  models: ModelName[];
+  text: string;
+}
+
+/** A pack in a repo, as `.barbarik/packs.json` remembers it. */
+export interface InstalledPack {
+  repo: string;
+  commit: string;
+  skills: string[];
+  /** Every file with its SHA-256, so that an edit by a person is noticed. */
+  files: Record<string, string>;
+}
+
+/** A pack that was read from GitHub. The files are the ones that go into a repo. */
+export interface Pack {
+  repo: string;
+  commit: string;
+  skills: string[];
+  subagents: string[];
+  files: Map<string, Buffer>;
+}
+
+/** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
+export interface Card {
+  repo: string | null;
+  number: number;
+  title: string;
+  url: string | null;
+  status: string;
+  priority: string | null;
+  role: string | null;
+  agent: string | null;
+  labels: string[];
+}
+
+/** Who wants a card. */
+export interface Who {
+  agent?: string | undefined;
+  role?: string | undefined;
+}
+
+/** What `brk init` would do, what it leaves alone, and what it cannot fix. */
+export interface InitPlan {
+  changes: InitChange[];
+  kept: string[];
+  problems: string[];
+}
+
+/** Runs one command and prints what it returns. */
+export type Runner = (
+  action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
+) => Promise<void>;
+
+/** The copy of vk that Barbarik calls. */
+export interface VkInstall {
+  /** The JavaScript file to run with Node.js. */
+  main: string;
+  version: string;
+  /** `repo` is the copy a repo pins, `global` the one on PATH. */
+  source: "repo" | "global";
+}
+
+/** One run of a subagent. Nothing writes these yet. */
+export interface RunRecord {
+  id: string;
+  subagent: SubagentName;
+  model: string;
+  /** The card, for example `acme/app#12`, or null for work without one. */
+  card: string | null;
+  /** Times in ISO 8601. `endedAt` is null while it runs. */
+  startedAt: string;
+  endedAt: string | null;
+  outcome: "running" | "done" | "failed" | "blocked";
+}
+
+/** An add-on for Barbarik. Nothing loads these yet. */
+export interface AddOn {
+  name: string;
+  version: string;
+  /** Folder with one folder for each skill. */
+  skills?: string;
+  /** Folder with one file for each subagent. */
+  subagents?: string;
+  /** Called when a run starts and when it ends. */
+  onRun?: (record: RunRecord) => void | Promise<void>;
+}

@@ -21,6 +21,9 @@ export default defineConfig({
   root,
   test: {
     pool: "vmForks",
+    globalSetup: "tests/global-setup.ts",
+    // Some tests start real processes, which is slow on Windows.
+    testTimeout: 30_000,
     include: [
       "tests/unit/**/*.test.ts",
       "tests/integration/**/*.test.ts",
@@ -29,6 +32,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
+      include: ["src/**/*.ts"],
+      thresholds: { "src/config/**": { lines: 90 }, "src/vk/**": { lines: 90 } },
     },
   },
 });

@@ -1,17 +1,31 @@
 {
   "name": "@itsaorg/barbarik",
   "description": "The agent layer for Vishwakarma: subagents, skills, model routing, local models and workspaces for Claude Code and Antigravity",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "author": {
     "name": "Astitv Singh",
-    "url": "https://github.com/itsaorg"
+    "url": "https://github.com/astitvsingh"
   },
-  "keywords": [],
+  "keywords": [
+    "claude-code",
+    "antigravity",
+    "ai-agents",
+    "subagents",
+    "agent-skills",
+    "local-llm",
+    "ollama",
+    "github-projects",
+    "cli"
+  ],
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "barbarik": "dist/cli/main.js",
+    "brk": "dist/cli/main.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/itsaorg/barbarik.git"
@@ -22,6 +36,8 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "files": [
+    "skills",
+    "subagents",
     "dist/",
     "package.json",
     "CHANGELOG.md",
@@ -39,9 +55,10 @@
     }
   },
   "scripts": {
-    "prepare": "husky && vk git:setup && node scripts/typedoc/apply-minimatch11-patch.mjs",
+    "prepare": "husky && vk git:setup",
     "setup": "npm clean-install && npm run check",
     "vk": "vk",
+    "brk": "node dist/cli/main.js",
     "check": "vk check",
     "format": "npm run format:check && npm run format:fix",
     "format:fix": "npm run prettier:write && npm run eslint:fix",
@@ -50,6 +67,9 @@
     "tsc:typecheck": "tsc --project tsconfig.json --noEmit --pretty",
     "tsc:emit": "tsc --project tsconfig.json --pretty",
     "tsc:build": "npm run clean:dist && npm run tsc:emit",
+    "schema:build": "node scripts/schema/build.mjs",
+    "pack:try": "node scripts/pack/try.mjs",
+    "skills:try": "node scripts/skills/try.mjs",
     "prettier:check": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --check .",
     "prettier:write": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write .",
     "eslint:lint": "eslint . --config configs/eslint.config.js",
@@ -65,8 +85,6 @@
     "clean:coverage": "vk clean coverage",
     "clean:modules": "vk clean node_modules",
     "clean:all": "vk clean dist coverage node_modules",
-    "typedoc:build": "node scripts/typedoc/build.mjs",
-    "cli:export": "node scripts/cli/export.mjs",
     "prepublishOnly": "npm run tsc:build"
   },
   "devDependencies": {
@@ -74,7 +92,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@itsaorg/vishwakarma": "^0.3.0",
+    "@itsaorg/vishwakarma": "^0.3.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.17.0",
@@ -83,16 +101,17 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.0.3"
   },
-  "overrides": {
-    "minimatch": "^11.0.1"
-  },
   "lint-staged": {
     "*.{ts,js,mjs,cjs,json,md,yml,yaml}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
     "*.ts": "eslint --config configs/eslint.config.js --fix"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^10.0.3",
+    "commander": "^15.1.0",
+    "zod": "^4.6.7"
   }
 }

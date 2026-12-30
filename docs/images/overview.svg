@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">How brk works</title><desc id="d">A person or an agent runs brk. It reads brk.json and calls vk, which looks after the machine, the board and Git Flow.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#6b7280"/></marker></defs>
+<rect width="880" height="300" rx="14" fill="#ffffff"/>
+<rect x="30" y="30" width="220" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af"/><text x="140" y="68" font-size="16" font-weight="600" text-anchor="middle" fill="#1f2937">You or an agent</text><text x="140" y="92" font-size="13" text-anchor="middle" fill="#4b5563">Claude Code, Antigravity</text>
+<rect x="330" y="30" width="220" height="90" rx="10" fill="#fff7ed" stroke="#fb923c"/><text x="440" y="68" font-size="16" font-weight="600" text-anchor="middle" fill="#1f2937">brk</text><text x="440" y="92" font-size="13" text-anchor="middle" fill="#4b5563">Subagents, skills, models</text>
+<rect x="630" y="30" width="220" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af"/><text x="740" y="68" font-size="16" font-weight="600" text-anchor="middle" fill="#1f2937">brk.json</text><text x="740" y="92" font-size="13" text-anchor="middle" fill="#4b5563">Models of each subagent</text>
+<path d="M250 75 L328 75" stroke="#6b7280" stroke-width="1.6" fill="none" marker-end="url(#a)"/><path d="M550 75 L628 75" stroke="#6b7280" stroke-width="1.6" fill="none" marker-end="url(#a)"/><path d="M440 120 L440 178" stroke="#6b7280" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="30" y="180" width="820" height="90" rx="10" fill="#eff6ff" stroke="#60a5fa"/><text x="440" y="218" font-size="16" font-weight="600" text-anchor="middle" fill="#1f2937">vk</text><text x="440" y="242" font-size="13" text-anchor="middle" fill="#4b5563">Machine, tasks and hooks, Git Flow, GitHub board and pull requests</text>
+</svg>

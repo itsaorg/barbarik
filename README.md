@@ -1,166 +1,123 @@
-# @itsaorg/ts-blueprint
+# @itsaorg/barbarik
 
-[![CI](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@itsaorg/ts-blueprint.svg)](https://www.npmjs.com/package/@itsaorg/ts-blueprint)
+[![CI](https://github.com/itsaorg/barbarik/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/barbarik/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@itsaorg/barbarik.svg)](https://www.npmjs.com/package/@itsaorg/barbarik)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0A66C2.svg)](https://itsaorg.github.io/ts-blueprint/)
 
-A TypeScript library template with everything a new package needs on day one: strict TypeScript on Node.js 26, ESLint, Prettier, Vitest, TypeDoc, Husky hooks, Changesets, Git Flow with [`vk`](https://github.com/itsaorg/vishwakarma), CI, and an npm release workflow with provenance. One command scaffolds a new project from it.
+`brk` runs coding agents on the cards of a GitHub Project. It gives Claude Code and Antigravity the same subagents and skills, and picks a model that fits the task and the machine. [`vk`](https://github.com/itsaorg/vishwakarma) does the DevOps underneath: tools, Git Flow and GitHub.
 
-## 🗂️ Table Of Contents
-
-- [@itsaorg/ts-blueprint](#itsaorgts-blueprint)
-  - [🗂️ Table Of Contents](#️-table-of-contents)
-  - [📋 Requirements](#-requirements)
-  - [🚀 Quick start](#-quick-start)
-  - [🧰 Init CLI options](#-init-cli-options)
-  - [🏗️ Or use it as a GitHub template](#️-or-use-it-as-a-github-template)
-  - [📦 What you get](#-what-you-get)
-  - [⌨️ Everyday commands](#️-everyday-commands)
-  - [🚢 Publishing your package](#-publishing-your-package)
-  - [⚙️ GitHub settings for your new repo](#️-github-settings-for-your-new-repo)
-  - [🙋 Help](#-help)
-  - [🤝 Contributing](#-contributing)
-  - [📄 License](#-license)
-
-## 📋 Requirements
-
-- Node.js 26 (`.nvmrc` pins the major)
-- npm, which ships with Node.js
-- Git
-
-`vk` comes with the project, so there is nothing else to install.
+![A person or an agent runs brk, which reads brk.json and calls vk for the repo, the board and Git Flow](https://raw.githubusercontent.com/itsaorg/barbarik/main/docs/images/overview.svg)
 
 ## 🚀 Quick start
 
-```bash
-npx @itsaorg/ts-blueprint init my-lib
-```
-
-The CLI asks for the folder, the npm package name, a description, the author and the GitHub `owner/repo`. Press Enter to accept each default. Then it:
-
-```mermaid
-flowchart LR
-    Q["❓ Questions"] --> F["⬇️ Template at its version tag"]
-    F --> S["🏗️ Copy the files"]
-    S --> P["📦 package.json gets your identity"]
-    P --> G["🌱 git repo with main + develop"]
-    G --> I["📥 npm run setup"]
-```
-
-When it finishes:
+You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.3.0 or newer.
 
 ```bash
-cd my-lib
-npm run check
+npm install --global @itsaorg/vishwakarma @itsaorg/barbarik
+brk info
+brk init --dry-run
+brk init
 ```
 
-`npm run check` runs the same gate as CI: typecheck, format, lint, layout, tests and build. Write your code under `src/` and your tests under `tests/`.
+`brk info` shows what `brk` found. `brk init` writes the subagents and skills into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
 
-## 🧰 Init CLI options
+To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`.
 
-| Option                                                            | What it does                                                                                          |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `-y`, `--yes`                                                     | Takes every default and asks nothing                                                                  |
-| `--name <n>`, `--description <d>`, `--author <a>`, `--repo <o/r>` | Gives the answers up front                                                                            |
-| `--dry-run`                                                       | Shows what would change and writes nothing                                                            |
-| `--force`                                                         | Replaces files that differ from the template                                                          |
-| `--no-git`                                                        | Does not create the git repo                                                                          |
-| `--no-install`                                                    | Does not run `npm run setup`                                                                          |
-| `--ref <ref>`                                                     | Copies another template tag or branch (default: the CLI's own version)                                |
-| `--<option> <choice>`                                             | Answers a question a template adds, such as `--mode server` in nextjs-blueprint (`--help` lists them) |
-| `-h`, `--help` / `-v`, `--version`                                | Shows help or the version                                                                             |
+To try the newest code instead, clone this repo, run `npm run setup`, and then `npm run brk -- info`.
 
-It is safe to run again in the same folder: files that already match are skipped, and files you changed are kept unless you pass `--force`. The new project gets the template files only, not the template's git history, pending changesets, docs site or the CLI itself.
+## 🎫 From a card to a pull request
 
-## 🏗️ Or use it as a GitHub template
+![A card goes through darshan, sankalpa, pariksha and samarpana to a pull request, and a person merges it](https://raw.githubusercontent.com/itsaorg/barbarik/main/docs/images/workflow.svg)
 
-1. Open [itsaorg/ts-blueprint](https://github.com/itsaorg/ts-blueprint) and click **Use this template** → **Create a new repository**.
-2. Tick **Include all branches**, so `develop` comes along.
-3. Clone your new repository and install:
+Two agents never get the same card. The second one gets exit code `2` and takes another. A person reviews and merges the pull request.
 
-```bash
-git clone <your-repo-url>
-cd <your-repo>
-npm run setup
-```
+## ⌨️ Commands
 
-4. Replace the blueprint identity before you publish:
+| Command               | What it does                                                  |
+| --------------------- | ------------------------------------------------------------- |
+| `brk info`            | Show the repo, its config and the vk it uses                  |
+| `brk init`            | Write the subagents and skills for both tools                 |
+| `brk next`            | Show the ready cards that an agent can take                   |
+| `brk claim`           | Claim a card, so that no other agent works on it              |
+| `brk dispatch`        | Claim a card and open its worktree                            |
+| `brk diff`            | Write the changes of this branch for a review                 |
+| `brk route`           | Say which model a subagent uses for a task, and why           |
+| `brk scout`           | Let a local model answer a question about the repo            |
+| `brk models:list`     | Show the local models that fit this machine                   |
+| `brk models:pull`     | Download a local model that fits                              |
+| `brk models:bench`    | Measure the models and pick one for `chari`                   |
+| `brk models:prune`    | Delete the models that nobody uses                            |
+| `brk ws:bootstrap`    | Clone the missing repos of a list into this folder            |
+| `brk ws:status`       | Show branch, open work and distance from GitHub for each repo |
+| `brk host setup`      | Let `vk` install the tools of this machine                    |
+| `brk pro add`         | Add a pack of skills and subagents, also from a private repo  |
+| `brk pro update`      | Get the newest version of a pack                              |
+| `brk pro remove`      | Delete the files of a pack                                    |
+| `brk config init`     | Write a first `.barbarik/brk.json`                            |
+| `brk config validate` | Check the config                                              |
+| `brk config schema`   | Print the JSON Schema of the config                           |
 
-| File                   | What to change                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `package.json`         | `name`, `description`, `keywords`, `repository.url`, `bugs`, `homepage`, `author`, `funding` |
-| `package-lock.json`    | Refresh with `npm install` after renaming `package.json`                                     |
-| `NOTICE`               | Package name and one-line description                                                        |
-| `CHANGELOG.md`         | Clear it for your first release                                                              |
-| `.github/CITATION.cff` | Title, authors, `repository-code`, `url`                                                     |
-| `.github/FUNDING.yml`  | Your sponsors handle                                                                         |
-| `.github/CODEOWNERS`   | Your owners or team                                                                          |
-| `.github/SUPPORT.md`   | Links to your repository                                                                     |
-| `configs/typedoc.json` | `"name"`                                                                                     |
+`barbarik` is the long name of the same command. The [usage guide](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md) has examples for each of them.
 
-The init CLI does most of this for you, so it is the shorter path.
+## 🤖 The four subagents
 
-## 📦 What you get
+| Subagent    | What it does                                  | Models, in order          |
+| ----------- | --------------------------------------------- | ------------------------- |
+| `chari`     | The scout: fast, read-only search             | a local model, Haiku      |
+| `shilpi`    | The artisan: builds and writes tests          | Sonnet, Grok Build, local |
+| `parikshak` | The examiner: read-only review of the changes | Sonnet, Grok Bot, local   |
+| `sutradhar` | The architect: planning and system design     | Opus                      |
 
-```text
-src/                Your library code (the package entry is dist/)
-tests/              Unit and consumer tests (Vitest)
-configs/            ESLint, Prettier, Vitest, TypeDoc and tsconfig pieces
-.vishwakarma/       vk.json, the config of vk
-scripts/            The few scripts of this template that vk does not have
-.github/            CI and release workflows, issue forms, PR template, labels
-.husky/             Git hooks: guard main and develop, format, lint and run the full gate
-.changeset/         Changesets for versioning
-docs/               TypeDoc site for GitHub Pages
-```
+`brk init` writes them for Claude Code and Antigravity. `chari` and `parikshak` get no tool that writes files or runs commands.
 
-## ⌨️ Everyday commands
+## 🪷 The six workflows
 
-| Command                            | What it does                                                 |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `npm run setup`                    | Installs, then runs `check`                                  |
-| `npm run check`                    | The full gate: typecheck, format, lint, layout, tests, build |
-| `npm run vitest:run`               | Runs the tests                                               |
-| `npm run prettier:write`           | Formats the code                                             |
-| `npm run typedoc:build`            | Rebuilds the API docs in `docs/`                             |
-| `vk gf:feature:start 12-add-login` | Starts a feature branch for issue 12                         |
-| `vk changeset:add`                 | Records a change for the next version                        |
-| `vk gf:feature:publish`            | Pushes the branch and opens the pull request                 |
-| `vk gf:feature:finish`             | Cleans up after the merge                                    |
-| `vk doctor`                        | Checks the machine, with a fix for each problem              |
+Type them in Claude Code or Antigravity after `brk init`:
 
-Every tool comes with the project, so you never need a global TypeScript, ESLint or Vitest. For a plain `vk`, install it once with `npm install --global @itsaorg/vishwakarma`: it hands over to the version your project pins. Without that, run `npm run vk -- <command>`. Your project's `.github/CONTRIBUTING.md` lists every command and the full branch and release flow.
+| Workflow     | What it does                                            |
+| ------------ | ------------------------------------------------------- |
+| `/prashna`   | Asks what a plan still leaves open, and changes nothing |
+| `/darshan`   | Shows the cards this agent can take                     |
+| `/sankalpa`  | Claims a card, opens its worktree and builds it         |
+| `/pariksha`  | Runs the checks, then a review by `parikshak`           |
+| `/samarpana` | Opens the pull request, and never merges it             |
+| `/astra`     | Says which subagent and model fit a task                |
 
-## 🚢 Publishing your package
+## 🧰 Ten skills for everyday work
 
-1. Reserve the npm name once from your machine: `vk npm:publish:local`. It publishes a `0.0.0` placeholder.
-2. Link npm Trusted Publishing to your repo's release workflow: `vk npm:trust`.
-3. Release through Git Flow: `vk gf:release:start <version>`, `vk changeset:version`, `vk git:commit`, `vk gf:release:publish`, and `vk gf:release:finish` after the merge. On `main`, `vk git:tag:version --push` pushes the `v*` tag, which publishes to npm with provenance and creates the GitHub Release. `vk gf:release:backmerge` brings `main` back into `develop`.
-4. Mark the placeholder as deprecated: `vk npm:deprecate:reservation`.
+The tools start these on their own when they fit. You can also type them:
 
-## ⚙️ GitHub settings for your new repo
+| Skill                | What it does                                          |
+| -------------------- | ----------------------------------------------------- |
+| `/grill-me`          | Attacks a plan that exists, and finds where it breaks |
+| `/blast-radius`      | Finds everything that a change can break              |
+| `/deep-plan`         | Splits a large change into steps, each with a check   |
+| `/contract-sync`     | Changes an API or type together with all who use it   |
+| `/surgical-refactor` | Changes structure and keeps the behavior              |
+| `/root-cause-debug`  | Proves the cause of a failure, then fixes it          |
+| `/write-tests`       | Writes tests that fail for the right reason           |
+| `/verify-quiet`      | Runs all checks and shows only what failed            |
+| `/pre-ship-audit`    | Finds what does not belong in the pull request        |
+| `/safe-ops`          | Plan first, then a yes, then the change               |
 
-These live in GitHub, not in git:
+## 🤝 For agents and CI
 
-- [ ] Protect `main` and `develop` with `vk gh:org:ruleset`, and require the `ci` check
-- [ ] Turn on GitHub Pages from `/docs` on `main`, if you want the API docs online
-- [ ] Set the description, topics and homepage
-- [ ] Turn on Discussions, if you want the discussion forms
-- [ ] Sync the labels: `vk gh:label:sync`
+- `--json` prints one JSON object on stdout. Logs go to stderr.
+- `--yes` answers every question. Without a terminal, a command that would ask stops instead.
+- `--dry-run` shows what would change, and changes nothing.
+- Exit codes: `0` success, `1` error, `2` blocked by a policy or by somebody else's work.
 
-## 🙋 Help
+## 🔒 What it does not do
 
-- [How-to guides](.github/HOW-TO.md)
-- [Support](.github/SUPPORT.md)
-- [Security policy](.github/SECURITY.md)
-- [API docs](https://itsaorg.github.io/ts-blueprint/)
+- It never asks for, stores or prints a token. GitHub access comes from your own `gh` sign-in.
+- It never shows a local model a file that Git does not track, a key, `.envs/` or `data/`.
+- It never opens `vk.json`. Everything about the repo comes from `vk` itself.
 
-## 🤝 Contributing
+## 🛠️ Contributing
 
-See [CONTRIBUTING](.github/CONTRIBUTING.md).
+See [CONTRIBUTING](https://github.com/itsaorg/barbarik/blob/main/.github/CONTRIBUTING.md).
 
 ## 📄 License
 
-[Apache-2.0](LICENSE). Please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md) and cite it with [CITATION.cff](.github/CITATION.cff).
+[Apache-2.0](LICENSE)

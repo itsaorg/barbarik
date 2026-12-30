@@ -1,0 +1,436 @@
+# 📖 Using brk
+
+- [🧭 Three ways to run it](#-three-ways-to-run-it)
+- [🔎 See what brk uses](#-see-what-brk-uses)
+- [🤖 Subagents and skills](#-subagents-and-skills)
+- [🪷 The six workflows](#-the-six-workflows)
+- [🧰 Ten skills for everyday work](#-ten-skills-for-everyday-work)
+- [🎫 Take a card](#-take-a-card)
+- [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
+- [🧠 Local models](#-local-models)
+- [🏹 Choose a model](#-choose-a-model)
+- [🗂️ A folder of repos](#️-a-folder-of-repos)
+- [🎁 Packs](#-packs)
+- [⚙️ brk.json](#️-brkjson)
+- [🔧 How brk uses vk](#-how-brk-uses-vk)
+
+## 🧭 Three ways to run it
+
+Run `brk` on its own in a terminal to pick a command from a list. Every command also works without questions.
+
+```mermaid
+flowchart LR
+    A["brk command"] --> B{"--dry-run?"}
+    B -- yes --> C["Show the plan"]
+    B -- no --> D{"--yes?"}
+    D -- yes --> E["Do it"]
+    D -- no --> F{"Is a person there?"}
+    F -- yes --> G["Ask, then do it"]
+    F -- no --> H["Stop with exit code 1"]
+```
+
+| Way       | Example                        | Result                               |
+| --------- | ------------------------------ | ------------------------------------ |
+| A person  | `brk config init`              | Asks once, then writes the file      |
+| An agent  | `brk config init --yes --json` | Asks nothing, prints one JSON object |
+| Only look | `brk config init --dry-run`    | Prints the plan and changes nothing  |
+
+With `--json`, stdout holds one object and logs go to stderr. It always has `ok`. A success also has `warnings`, and a failure has `error.message` and `error.exitCode`:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "message": "Pass --yes to go ahead, or --dry-run to see what would change.",
+    "exitCode": 1
+  }
+}
+```
+
+Exit codes are `0` for success, `1` for an error, and `2` when a policy or somebody else's work is in the way.
+
+## 🔎 See what brk uses
+
+```bash
+brk info
+brk info --json
+brk info --verbose
+```
+
+It shows the repo, the config, the models of each subagent, and which copy of `vk` it calls.
+
+```mermaid
+flowchart LR
+    I["brk info"] --> C["brk.json or the defaults"]
+    I --> V["vk info"]
+    V --> R["Repo and mode"]
+```
+
+## 🤖 Subagents and skills
+
+```bash
+brk init
+brk init --dry-run
+brk init --yes --json
+brk init --check
+```
+
+`brk init` writes the four subagents, the [six workflows](#-the-six-workflows) and [ten more skills](#-ten-skills-for-everyday-work) for both tools. It links every skill in `.agents/skills/` so that Claude Code finds it too. Run it after every clone and after a new version of `brk`.
+
+```mermaid
+flowchart LR
+    I["brk init"] --> C[".claude/agents: Claude Code"]
+    I --> A[".agents/agents: Antigravity"]
+    S[".agents/skills"] -- link --> L[".claude/skills"]
+    I --> L
+```
+
+- Commit the subagents and `.agents/skills/`. The links stay out of Git, because Git on Windows would store each skill twice. `brk init` lists them in `.claude/skills/.gitignore`.
+- Your own subagents and skills stay as they are, even with the same name. To change one of mine, delete the line at the top that says Barbarik made it, and edit the rest.
+- The models come from `brk.json`. Each file names the first Claude model on the list. For Antigravity, `haiku` becomes `flash`, and `sonnet` and `opus` become `pro`.
+- `--check` changes nothing and exits with `1` when a file is old or a link is broken.
+- Windows needs no admin rights and no Developer Mode for the links. After you move the repo there, run `brk init` again.
+
+What each subagent may do:
+
+| Subagent    | Claude Code                         | Antigravity                 |
+| ----------- | ----------------------------------- | --------------------------- |
+| `chari`     | Read and search                     | Read                        |
+| `shilpi`    | Read, search, write, run commands   | Read, write, run commands   |
+| `parikshak` | Read and search                     | Read                        |
+| `sutradhar` | Read, search, look things up online | Read, look things up online |
+
+> ⚠️ Antigravity has no read-only setting. Its files leave out the tools that write files or run commands, but Antigravity still adds the tools of your MCP servers. It also has no documented tool for searching files, so there `chari` reads the files that you name.
+
+## 🪷 The six workflows
+
+The workflows are skills. Type `/` and the name in Claude Code or Antigravity, with what you want behind it.
+
+```text
+/prashna Should we cache the board?
+/darshan
+/sankalpa 12
+/pariksha
+/samarpana
+/astra Find every place that reads the config
+```
+
+```mermaid
+flowchart LR
+    P["/prashna: ask"] --> D["/darshan: look"]
+    D --> S["/sankalpa: build"]
+    S --> X["/pariksha: check"]
+    X -- "not ready" --> S
+    X --> R["/samarpana: pull request"]
+    R --> H["A person or another agent reviews"]
+```
+
+- `/sankalpa` and `/samarpana` change things that others see, so in Claude Code they start only when you type them. Antigravity has no such setting.
+- `/darshan` may run `brk next` in Claude Code without asking you each time.
+- `/prashna` changes nothing. Claude Code also refuses its tools for editing files while it runs.
+- `/samarpana` never merges. Somebody else reviews and merges the pull request.
+- `/astra` only gives advice. It does not start the task.
+
+## 🧰 Ten skills for everyday work
+
+```text
+/grill-me docs/plan.md
+/blast-radius formatPrice
+/deep-plan move the app to TypeScript
+/contract-sync the price in schema/order.json becomes a string
+/surgical-refactor extract the rounding in src/price.js
+/root-cause-debug npm test fails sometimes
+/write-tests src/price.js
+/verify-quiet
+/pre-ship-audit main
+/safe-ops run db/001.sql on staging
+```
+
+You rarely have to type them. Claude Code and Antigravity start one when your question fits, such as "What breaks if I change this?"
+
+```mermaid
+flowchart LR
+    G["/grill-me"] --> D["/deep-plan"]
+    D --> B["/blast-radius"]
+    B --> W["Build: /contract-sync, /surgical-refactor, /write-tests"]
+    W --> V["/verify-quiet"]
+    V -- fails --> R["/root-cause-debug"]
+    R --> V
+    V -- passes --> P["/pre-ship-audit"]
+    P --> S["/samarpana"]
+```
+
+- `/prashna` helps while an idea is still vague, and `/grill-me` attacks a plan that is written down.
+- `/pariksha` finds out whether the code is right. `/pre-ship-audit` looks at everything around it, such as stray files, secrets, docs and the changeset.
+- `/grill-me`, `/blast-radius`, `/deep-plan` and `/pre-ship-audit` change nothing. Claude Code blocks its editing tools for them. In Antigravity the text of the skill asks for the same.
+- `/safe-ops` asks for a yes that names the action and the target, each time.
+
+## 🎫 Take a card
+
+```bash
+brk next
+brk next --agent claude --role shilpi --json
+brk next --all
+brk next --agent claude --watch --timeout 30
+brk claim 12 --agent claude --role shilpi
+brk claim 12 --agent claude --dry-run
+brk dispatch 12 --agent claude
+brk dispatch --agent claude --role shilpi --json
+brk dispatch --agent claude --dry-run
+```
+
+`brk next` shows the cards of this repo that are ready, the most urgent first. A card that names another agent or role is left out, and a card without one is open to everybody.
+
+`brk dispatch` claims a card and opens a branch for it in a folder of its own. Its answer has the `branch` and the `path` to work in. Without a number it takes the first card that fits, and tries the next one when somebody was faster. It also links the skills there.
+
+```mermaid
+flowchart LR
+    N["brk next"] --> C["Claim the card"]
+    C -- "somebody was first" --> X["Exit code 2"]
+    C --> W["Open the worktree"]
+    W -- fails --> R["Release the claim"]
+    W --> P["branch and path"]
+```
+
+- `--watch` waits until there is a card. It asks every 60 seconds, and slows down to every 5 minutes while nothing changes. After `--timeout` minutes it stops with an empty list and exit code `0`.
+- `brk claim` and `brk dispatch` exit with `2` when the card is not ready or another agent has it.
+- A bug gets a `bugfix/` branch, every other card a `feature/` branch.
+- A repo without GitHub keeps its cards in `.agents/tasks.json`, and the commands are the same.
+
+## 🔍 Hand a change to parikshak
+
+```bash
+brk diff
+brk diff --base main
+brk diff --dry-run
+brk diff --json
+```
+
+`parikshak` has no shell, so it cannot ask Git what changed. `brk diff` writes the changes of your branch to `.barbarik/tmp/review.diff`, also what you have not committed. New files that Git does not track are listed at the top. Git ignores that folder.
+
+```mermaid
+flowchart LR
+    D["brk diff"] --> F["review.diff"] --> P["parikshak"] --> R["Findings"]
+```
+
+Without `--base`, it compares with the develop branch that `vk` knows.
+
+## 🧠 Local models
+
+```bash
+brk models:list
+brk models:list --json
+brk models:pull
+brk models:pull granite4.1:3b --dry-run
+brk models:pull granite4.1:3b --yes --json
+brk models:bench
+brk models:bench --dry-run
+brk models:prune
+brk models:prune --dry-run
+brk models:prune qwen3:4b --yes
+```
+
+Local models run in [Ollama](https://ollama.com). `vk machine install local-llm` installs it, and `vk machine profile` tells `brk` what the machine has.
+
+```mermaid
+flowchart LR
+    L["models:list"] --> P["models:pull"]
+    P -- "too large or disk too full" --> X["Exit code 2"]
+    P --> B["models:bench"]
+    B --> C["chari uses the best one"]
+    C --> D["models:prune deletes the rest"]
+```
+
+| Video memory | `chari`                                                | `shilpi`                              | `parikshak`       |
+| ------------ | ------------------------------------------------------ | ------------------------------------- | ----------------- |
+| None         | The same small models, with twice their size in RAM    | Cloud only                            | Cloud only        |
+| 4 GB         | `qwen3:4b`, `granite4.1:3b`, `qwen3.5:2b`, `lfm3:1.7b` | Cloud only                            | Cloud only        |
+| 8 GB         | The same                                               | Cloud only                            | `deepseek-r1:8b`  |
+| 12 GB        | The same                                               | Cloud only                            | `deepseek-r1:14b` |
+| 16 GB        | The same                                               | `devstral-small-2:24b`, `gpt-oss:20b` | `deepseek-r1:14b` |
+| 24 GB        | The same                                               | `qwen3.8:27b`, `qwen3-coder:30b`      | `deepseek-r1:32b` |
+
+- `models:pull` exits with `2` when a model does not fit, or when the download would leave less than 5 GB free. To use another drive, set `OLLAMA_MODELS`.
+- `models:bench` asks each model four small questions and counts how often it calls the right tool. The best one wins, and the faster one when two are equal. The result stays in `~/.barbarik/models.json`, and counts until the model is updated.
+- `models:prune` deletes only what `brk` downloaded and no subagent uses. It shows the list and asks first. Models that you downloaded yourself stay, unless you name them.
+- `brk` refuses an `OLLAMA_HOST` on another machine, because then your files would leave this one.
+
+## 🏹 Choose a model
+
+```bash
+brk route chari
+brk route chari --file src/index.ts --json
+brk route parikshak
+brk route parikshak --base main
+brk scout "Where is the config loaded?"
+brk scout "Which files read OLLAMA_HOST?" --json
+```
+
+`brk route` takes the first model on the list of a subagent that this machine has and the task allows. The answer names every model it passed over, with the reason. `/astra` asks the same question for you.
+
+```mermaid
+flowchart LR
+    T["Task"] --> A{"May a local model see it?"}
+    A -- no --> C["Next model on the list"]
+    A -- yes --> F{"Does one fit and work?"}
+    F -- no --> C
+    F -- yes --> L["Local model"]
+```
+
+- **Files.** A local model can open only files that Git tracks. It never sees `.envs/`, `data/`, `.env` files, keys or credential files, even when Git tracks them. A link counts as the file behind it.
+- **Reviews.** `parikshak` always gets a cloud model when a change touches money, contracts, sign-in or secrets. `brk` looks for words such as `payment`, `login` or `token` in the file names and the changed lines. That finds too much rather than too little, but it cannot find everything. A file that Git does not track yet also goes to a cloud model.
+- **Tools.** Claude models need Claude Code, and `grok-build` needs xAI's Grok Build. Grok Bot has no command line, so `brk` only names it.
+- The exit code is `1` when nothing on the list works.
+
+`brk scout` lets the local model of `chari` answer a question about the repo with three tools that only read. Nothing leaves your machine. The answer comes from a small model, so check it before you rely on it.
+
+## 🗂️ A folder of repos
+
+```bash
+brk host setup --dry-run
+brk host setup --yes
+brk host setup claude-cli antigravity --yes --json
+brk ws:bootstrap --from https://raw.githubusercontent.com/itsaorg/barbarik/main/workspaces/itsaorg.json
+brk ws:bootstrap --from ./my-list.json --dry-run
+brk ws:bootstrap --yes --json
+brk ws:status
+brk ws:status --fetch --json
+```
+
+On a new machine, `brk host setup` installs the tools and `brk ws:bootstrap` clones the repos. The second one works in the folder that you are in.
+
+```mermaid
+flowchart LR
+    H["host setup"] --> B["ws:bootstrap"]
+    B --> Q{"What is in the folder?"}
+    Q -- "nothing" --> C["Clone it"]
+    Q -- "the same repo" --> K["Leave it as it is"]
+    Q -- "something else" --> W["Leave it and warn"]
+    C --> S["ws:status"]
+    K --> S
+```
+
+A list is a small JSON file:
+
+```json
+{
+  "name": "my-workspace",
+  "repos": [
+    { "path": "api", "repo": "acme/api", "branch": "develop" },
+    { "path": "apps/web", "repo": "acme/web" }
+  ]
+}
+```
+
+- `brk` keeps the list in `.barbarik/workspace.json`, so `--from` is only needed once. After that, edit this file to add a repo.
+- `ws:bootstrap` only clones. It never pulls, resets or deletes, and a second run changes nothing. It exits with `1` when a clone fails or a folder holds something else, and still does the others.
+- It runs no script of a cloned repo. Do the setup of each repo yourself.
+- `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
+- `brk host setup` hands everything to `vk machine install`, and `vk` knows which tools exist.
+
+## 🎁 Packs
+
+```bash
+brk pro add acme/brk-pack --dry-run
+brk pro add acme/brk-pack
+brk pro update
+brk pro update acme/brk-pack --yes --json
+brk pro remove acme/brk-pack --dry-run
+brk pro remove acme/brk-pack --yes
+```
+
+A pack is a repo on GitHub with more skills and subagents. It can be private. `brk` uses the GitHub sign-in that Git or `gh` already has, and never sees a token.
+
+```mermaid
+flowchart LR
+    A["pro add"] --> G{"Can your sign-in read it?"}
+    G -- no --> X["Stop, nothing changed"]
+    G -- yes --> C{"Is every name free?"}
+    C -- no --> X
+    C -- yes --> I["Git ignores the files"]
+    I --> W["Write skills and subagents"]
+```
+
+A pack looks like this:
+
+```text
+pack.json
+skills/keyword-research/SKILL.md
+subagents/seo-writer.md
+```
+
+```json
+{
+  "name": "my-pack",
+  "subagents": {
+    "seo-writer": {
+      "description": "Writes page titles. Use it for texts that people find in a search.",
+      "access": "write",
+      "models": ["sonnet"]
+    }
+  }
+}
+```
+
+- Git ignores the files of a pack through `.git/info/exclude`. That file is never committed, so not even the names of private skills become public. `brk` asks Git whether it really ignores them, and writes nothing if not.
+- A subagent with `"access": "read"` gets the tools of `chari`, and one with `"write"` gets those of `shilpi`.
+- A pack never replaces a file of the repo or of Barbarik. When you changed a file of a pack, `update` and `remove` stop and name it.
+- A new clone or worktree has no pack files. Run `brk pro add` there again.
+- A pack tells your agents what to do. Only add one that you trust. `brk` itself runs nothing from it.
+
+## ⚙️ brk.json
+
+```bash
+brk config init
+brk config init --dry-run
+brk config init --yes --json
+brk config validate
+brk config schema
+```
+
+The config is `.barbarik/brk.json`. A repo without one gets the defaults, and so does every field you leave out:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/itsaorg/barbarik/main/schema/brk.schema.json",
+  "subagents": {
+    "chari": { "models": ["local", "haiku"] },
+    "shilpi": { "models": ["sonnet", "grok-build", "local"] },
+    "parikshak": { "models": ["sonnet", "grok-bot", "local"] },
+    "sutradhar": { "models": ["opus"] }
+  }
+}
+```
+
+`models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
+
+A wrong config stops every command, and the message names the file, the field and the reason:
+
+```text
+Error: .barbarik/brk.json is not valid:
+  subagents.chari.models.0: Use local, haiku, sonnet, opus, grok-build or grok-bot.
+```
+
+```mermaid
+flowchart LR
+    F[".barbarik/brk.json"] --> C{"Valid?"}
+    C -- yes --> D["Fill in the defaults"]
+    C -- no --> E["File, field and reason"]
+```
+
+## 🔧 How brk uses vk
+
+`brk` calls `vk` for everything about the repo, the machine and GitHub. It takes the copy that the repo pins in `node_modules`, or else the global one that npm installed next to a folder on your PATH.
+
+```mermaid
+flowchart LR
+    B["brk"] --> P{"Does the repo pin vk?"}
+    P -- yes --> R["That copy"]
+    P -- no --> G["The global copy"]
+    R --> J["JSON and exit code"]
+    G --> J
+    J --> B
+```
+
+- When `vk` is missing or older than 0.3.0, the message has the command that fixes it.
+- When `vk` fails, `brk` gives its message and keeps its exit code, so `2` stays `2`.

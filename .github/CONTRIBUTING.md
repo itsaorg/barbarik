@@ -18,7 +18,7 @@
   - [🏷️ Labels](#️-labels)
   - [🔀 Open a pull request](#-open-a-pull-request)
   - [✅ Required check](#-required-check)
-  - [🧩 Maintaining the blueprint](#-maintaining-the-blueprint)
+  - [🧹 Tests clean up](#-tests-clean-up)
   - [📘 How-to FAQ](#-how-to-faq)
 
 Follow the steps in order the first time. Later changes can start at [Start a branch](#-start-a-branch). Step-by-step tutorials live in [HOW-TO.md](HOW-TO.md).
@@ -72,16 +72,18 @@ Put product types under `src/`. Do not add a root `types/` directory. The publis
 
 ## 🧪 Scripts
 
-`package.json` holds the commands of this repo. Every name starts with the tool, then an action (`tsc:typecheck`, `vitest:run`). Call them with `npm run`, not `tsc`, `eslint` or `vitest` directly. Every code file starts with the boxed banner: emoji title, what the file does, how to run or load it, and the Apache-2.0 copyright.
+`package.json` holds the commands of this repo. Every name starts with the tool, then an action (`tsc:typecheck`, `vitest:run`). Call them with `npm run`, not `tsc`, `eslint` or `vitest` directly. Every new code file starts with the copyright line and the Apache-2.0 SPDX line.
 
 | Script                                                  | What it does                                                                                                                      | Writes files?                       |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | `npm run setup`                                         | `npm clean-install` (runs `prepare`), then `check`                                                                                | Yes, `node_modules/` and `dist/`    |
 | `npm run check`                                         | CI gate through `vk check`, in order: `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, `tsc:build` | Yes. The last step rebuilds `dist/` |
 | `npm run vk -- <command>`                               | Runs the pinned `vk`                                                                                                              | Depends on the command              |
+| `npm run brk -- <command>`                              | Runs the built `brk` of this repo                                                                                                 | Depends on the command              |
 | `npm run tsc:typecheck`                                 | Typecheck only (`tsc --noEmit`)                                                                                                   | No                                  |
 | `npm run tsc:emit`                                      | Emit JavaScript and declarations into `dist/`                                                                                     | Yes, `dist/`                        |
 | `npm run tsc:build`                                     | `clean:dist`, then `tsc:emit`                                                                                                     | Yes, replaces `dist/`               |
+| `npm run schema:build`                                  | Write `schema/brk.schema.json` from the zod schema (run `tsc:build` first)                                                        | Yes, `schema/`                      |
 | `npm run prettier:check`                                | Check formatting                                                                                                                  | No                                  |
 | `npm run prettier:write`                                | Rewrite formatting                                                                                                                | Yes, source and docs                |
 | `npm run eslint:lint`                                   | Lint                                                                                                                              | No                                  |
@@ -95,12 +97,10 @@ Put product types under `src/`. Do not add a root `types/` directory. The publis
 | `npm run vitest:coverage`                               | Tests plus a coverage report                                                                                                      | Yes, `coverage/`                    |
 | `npm run commitlint`                                    | Check a commit message                                                                                                            | No                                  |
 | `npm run lint-staged`                                   | Prettier and ESLint on staged files                                                                                               | Yes, staged files                   |
-| `npm run typedoc:build`                                 | Regenerate the GitHub Pages site in `docs/`                                                                                       | Yes, replaces `docs/`               |
 | `npm run clean:dist`, `clean:coverage`, `clean:modules` | Delete `dist/`, `coverage/` or `node_modules/`                                                                                    | Yes, deletes it                     |
 | `npm run clean:all`                                     | Delete all three                                                                                                                  | Yes, deletes them                   |
-| `npm run cli:export -- <folder>`                        | Copy the compiled init CLI into another blueprint                                                                                 | Yes, in that folder                 |
 
-`docs/` is the TypeDoc site used for GitHub Pages. It is tracked, so commit it after `typedoc:build`.
+`docs/` holds the guides I write by hand. No script rewrites it.
 
 ## 🛠️ vk commands
 
@@ -125,11 +125,12 @@ Git, Git Flow, GitHub, npm and changesets go through `vk`. Every command that ch
 | `vk gh:label:sync`                                                              | Creates and updates the labels in `.github/labels.json`                                               |
 | `vk npm:deps:add`, `remove`, `update`, `outdated`                               | Dependencies                                                                                          |
 | `vk npm:pack:smoke`                                                             | Checks the files of the package without publishing it                                                 |
+| `npm run pack:try`                                                              | Installs the package in a temporary repo like a person would, and runs it there                       |
 | `vk npm:publish:local`, `npm:trust`, `npm:release`, `npm:deprecate:reservation` | Reserves the name, sets up Trusted Publishing, publishes, and deprecates the placeholder              |
 
 Do not run `npm:publish:local`, `npm:trust` or `npm:release` unless a maintainer asked you to. Trusted Publishing is bound to `.github/workflows/release.yml`. A fix for an old line gets a tag such as `line-v1`, so `latest` stays on the highest version.
 
-Hooks and GitHub Actions use the same commands. CI does not publish.
+Hooks and GitHub Actions use the same commands. CI does not publish. It runs on Linux and Windows, and on a Mac for a `release/*` pull request into `main`.
 
 ## 📁 Config and scripts
 
@@ -137,8 +138,7 @@ Hooks and GitHub Actions use the same commands. CI does not publish.
 .vishwakarma/vk.json   The config of vk: tasks, hooks and runtimes
 scripts/lib/           Shared helpers of the scripts below
 scripts/layout/        layout:check
-scripts/typedoc/       typedoc:build, and the patch for minimatch 11
-scripts/cli/           cli:export
+scripts/schema/        schema:build
 ```
 
 `scripts/` holds only what `vk` does not have. `vk config validate` checks the config, and `vk run` lists its tasks. To change what `check` or a hook runs, edit `tasks` or `hooks` in it.
@@ -149,7 +149,6 @@ scripts/cli/           cli:export
 
 1. `husky` installs the hooks in `.husky/`.
 2. `vk git:setup` sets the local `commit.template`.
-3. The TypeDoc patch for minimatch 11 goes in.
 
 It never signs in to anything and changes nothing on GitHub or npm.
 
@@ -223,10 +222,10 @@ Security and conduct reports do not use these templates. Use `.github/SECURITY.m
 
 The template applies the type label. Do not also invent a label name.
 
-1. Bug report: the YAML form applies `🐞 Bug Report`. Every form also applies `📥 Needs Triage`, which a maintainer removes after triage.
-2. Feature request: the YAML form applies `✨ Feature Request`.
-3. Chore or docs: the YAML form applies `🧹 Chore`. Add `📚 Documentation` by hand when the change is docs and not tooling.
-4. Security hardening: the YAML form applies `🧹 Chore` and `🔥 Priority: High`, for hardening that is safe to discuss in public.
+1. Bug report: the YAML form applies `✨ type:bug`. Every form also applies `📥 Needs Triage`, which a maintainer removes after triage.
+2. Feature request: the YAML form applies `✨ type:feature`.
+3. Chore or docs: the YAML form applies `✨ type:chore`. Add `✨ type:docs` by hand when the change is docs and not tooling.
+4. Security hardening: the YAML form applies `✨ type:chore`, `🛡️ area:security` and `🔥 priority:high`, for hardening that is safe to discuss in public.
 5. Do not open a public issue for a vulnerability or a conduct report, and do not add a security label. Use `.github/SECURITY.md`.
 6. Maintainers apply Status, Priority, and Git Flow labels. Contributors do not need to set those.
 7. `good first issue` and `help wanted` are the exact names GitHub's Contribute and help-wanted views read (no emoji prefix). Dependabot applies `🔗 Dependencies`, opens branches under `dependabot/`, and targets **`develop`** (never `main`) so bumps follow Git Flow into a normal release. The `target-branch: "develop"` setting must live on **`main`** (Dependabot reads the default branch only); change it on `develop` first, then promote via **`release/*` → `main`** (or hotfix)—never a `develop` → `main` sync.
@@ -258,36 +257,18 @@ That command typechecks, checks formatting, lints, checks layout, runs tests, th
 npm run vitest:coverage
 ```
 
-## 🧩 Maintaining the blueprint
+## 🧹 Tests clean up
 
-The init CLI lives in `src/cli/`. The other `@itsaorg` blueprints ship the same CLI: after a change, I copy the compiled CLI into each of them with `npm run tsc:build && npm run cli:export -- ../<blueprint>`. At run time the CLI reads the `package.json` of the blueprint it ships in.
-
-A template can ask its own init questions. It declares them in `package.json` under `blueprint.options`:
-
-```json
-"blueprint": {
-  "private": true,
-  "options": [
-    {
-      "name": "mode",
-      "question": "Static export or Next.js server?",
-      "choices": ["static", "server"],
-      "default": "static",
-      "remove": { "server": ["src/app/static-only/"] }
-    }
-  ]
-}
-```
-
-The CLI asks each question (or takes `--mode server`, or the default with `--yes`). Files under `.blueprint/<name>/<choice>/` replace or add to the base files for that answer, and `remove` lists paths that answer leaves out (a trailing `/` means a folder). `.blueprint/` itself is never copied.
-
-Open items I track for the blueprint:
-
-- Extra support links in SUPPORT (Discord or a forum) once they exist
-- An optional Changesets GitHub Action that keeps the version-branch rules
-- A Node matrix in CI if `engines.node` ever allows more than one major
-- Removing the `minimatch` override and the TypeDoc patch once upstream supports minimatch >=11.0.1
+Whatever a test creates, it also removes, even when it fails. Use `tempTree` from `tests/helpers.ts` for files: it removes them after the tests of the file. A test run gets one temp folder of its own, and the run fails when something is left in it. Tests never download a model and never change anything on GitHub.
 
 ## 📘 How-to FAQ
 
 Step-by-step, command-by-command guides (clone, issues, Git Flow finish via pull request) are in [HOW-TO.md](HOW-TO.md).
+
+## 🧰 Skills
+
+`scripts/skills/prompts.json` has a question for each skill that a tool may start on its own. `npm run skills:try` asks Claude Code and Antigravity all of them in a small repo of its own, and checks that the right skill starts. Run it after you change a description. It uses your own plan of both tools, so CI does not run it.
+
+```bash
+npm run skills:try -- claude grill-me
+```

@@ -1,48 +1,46 @@
-/** ==============================================================
- * 🧪 Public API test
- * ---------------------------------------------------------------
- * Consumer test for the package entry: one root export and no
- * deep imports.
- *
- * HOW TO RUN:
- *   npm run vitest:run
- *
- * ---------------------------------------------------------------
- * Copyright 2025-2026 © Astitv Singh <https://github.com/astitvsingh>.
- * Author: Astitv Singh <https://github.com/astitvsingh>
- * SPDX-License-Identifier: Apache-2.0
- * ============================================================== */
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
 import * as api from "../../src/index.js";
 
-const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
-  name: string;
-  exports: Record<string, unknown>;
-  dependencies?: Record<string, string>;
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+  bin: Record<string, string>;
+  exports: object;
 };
 
-describe("public API", () => {
-  it("loads the package entry and keeps a single root export", () => {
-    expect(Object.keys(api)).toEqual([]);
-    expect(typeof pkg.name).toBe("string");
-    expect(pkg.name.length).toBeGreaterThan(0);
+describe("the package", () => {
+  it("has two commands and one entry", () => {
+    expect(pkg.bin).toEqual({ barbarik: "dist/cli/main.js", brk: "dist/cli/main.js" });
     expect(Object.keys(pkg.exports)).toEqual(["."]);
-    expect(pkg.dependencies ?? {}).toEqual({});
+    expect(Object.keys(api).sort()).toEqual([
+      "SCHEMA_URL",
+      "brkConfigSchema",
+      "buildJsonSchema",
+      "loadConfig",
+      "parseConfig",
+    ]);
   });
 
-  it("rejects a deep import", () => {
-    const deep = `${pkg.name}/src/base/index.js`;
-    expect(() =>
-      execFileSync(
-        process.execPath,
-        ["--input-type=module", "-e", `await import(${JSON.stringify(deep)})`],
-        {
-          stdio: "pipe",
-        },
-      ),
-    ).toThrow();
+  it("gives an add-on its types", () => {
+    const seen: string[] = [];
+    const addOn: api.AddOn = {
+      name: "sample",
+      version: "1.0.0",
+      onRun: ({ id }) => {
+        seen.push(id);
+      },
+    };
+    void addOn.onRun?.({
+      id: "1",
+      subagent: "chari",
+      model: "haiku",
+      card: null,
+      startedAt: "2026-12-30T00:00:00Z",
+      endedAt: null,
+      outcome: "running",
+    });
+    expect(seen).toEqual(["1"]);
   });
 });
