@@ -50,6 +50,8 @@ export interface CliContext {
   platform: NodeJS.Platform;
   /** Whether a person can answer questions. */
   interactive: boolean;
+  /** The home folder of the person. */
+  home: string;
   exec: Exec;
   /** Waits. Tests return at once. */
   sleep: (seconds: number) => Promise<void>;
@@ -83,6 +85,50 @@ export type InitChange =
   | { kind: "write"; path: string; content: string }
   | { kind: "link"; path: string; target: string }
   | { kind: "unlink"; path: string };
+
+/** A subagent that a local model can stand in for. `sutradhar` always needs a cloud model. */
+export type LocalJob = Exclude<SubagentName, "sutradhar">;
+
+/** A model that Barbarik knows, from the library of Ollama. */
+export interface LocalModel {
+  name: string;
+  /** Size of the download. */
+  bytes: number;
+  /** The smallest video memory tier it fits, in GB. */
+  tier: number;
+  job: LocalJob;
+}
+
+/** What Barbarik needs to know about a machine. A tier of 0 means that it has no usable GPU. */
+export interface Hardware {
+  tier: number;
+  ramBytes: number;
+  /** Free space where Ollama keeps its models, or null when nobody knows. */
+  freeBytes: number | null;
+}
+
+/** A model that Ollama has on this machine. */
+export interface InstalledModel {
+  name: string;
+  bytes: number;
+  digest: string;
+}
+
+/** What `brk models:bench` measured. It counts only for the same digest. */
+export interface BenchResult {
+  digest: string;
+  tokensPerSecond: number;
+  /** How many of the tool tasks went right, and how many there were. */
+  passed: number;
+  tasks: number;
+}
+
+/** What Barbarik remembers about models on this machine. */
+export interface ModelMemory {
+  /** The models that Barbarik downloaded. Only these may be pruned without naming them. */
+  pulled: string[];
+  bench: Record<string, BenchResult>;
+}
 
 /** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
 export interface Card {

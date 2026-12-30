@@ -6,6 +6,7 @@
 - [🪷 The six workflows](#-the-six-workflows)
 - [🎫 Take a card](#-take-a-card)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
+- [🧠 Local models](#-local-models)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
 
@@ -175,6 +176,46 @@ flowchart LR
 ```
 
 Without `--base`, it compares with the develop branch that `vk` knows.
+
+## 🧠 Local models
+
+```bash
+brk models:list
+brk models:list --json
+brk models:pull
+brk models:pull granite4.1:3b --dry-run
+brk models:pull granite4.1:3b --yes --json
+brk models:bench
+brk models:bench --dry-run
+brk models:prune
+brk models:prune --dry-run
+brk models:prune qwen3:4b --yes
+```
+
+Local models run in [Ollama](https://ollama.com). `vk machine install local-llm` installs it, and `vk machine profile` tells `brk` what the machine has.
+
+```mermaid
+flowchart LR
+    L["models:list"] --> P["models:pull"]
+    P -- "too large or disk too full" --> X["Exit code 2"]
+    P --> B["models:bench"]
+    B --> C["chari uses the best one"]
+    C --> D["models:prune deletes the rest"]
+```
+
+| Video memory | `chari`                                                | `shilpi`                              | `parikshak`       |
+| ------------ | ------------------------------------------------------ | ------------------------------------- | ----------------- |
+| None         | The same small models, with twice their size in RAM    | Cloud only                            | Cloud only        |
+| 4 GB         | `qwen3:4b`, `granite4.1:3b`, `qwen3.5:2b`, `lfm3:1.7b` | Cloud only                            | Cloud only        |
+| 8 GB         | The same                                               | Cloud only                            | `deepseek-r1:8b`  |
+| 12 GB        | The same                                               | Cloud only                            | `deepseek-r1:14b` |
+| 16 GB        | The same                                               | `devstral-small-2:24b`, `gpt-oss:20b` | `deepseek-r1:14b` |
+| 24 GB        | The same                                               | `qwen3.8:27b`, `qwen3-coder:30b`      | `deepseek-r1:32b` |
+
+- `models:pull` exits with `2` when a model does not fit, or when the download would leave less than 5 GB free. To use another drive, set `OLLAMA_MODELS`.
+- `models:bench` asks each model four small questions and counts how often it calls the right tool. The best one wins, and the faster one when two are equal. The result stays in `~/.barbarik/models.json`, and counts until the model is updated.
+- `models:prune` deletes only what `brk` downloaded and no subagent uses. It shows the list and asks first. Models that you downloaded yourself stay, unless you name them.
+- `brk` refuses an `OLLAMA_HOST` on another machine, because then your files would leave this one.
 
 ## ⚙️ brk.json
 

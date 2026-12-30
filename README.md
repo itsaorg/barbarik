@@ -34,6 +34,10 @@ npm run brk -- info
 | `brk claim`           | Claim a card, so that no other agent works on it |
 | `brk dispatch`        | Claim a card and open its worktree               |
 | `brk diff`            | Write the changes of this branch for a review    |
+| `brk models:list`     | Show the local models that fit this machine      |
+| `brk models:pull`     | Download a local model that fits                 |
+| `brk models:bench`    | Measure the models and pick one for `chari`      |
+| `brk models:prune`    | Delete the models that nobody uses               |
 | `brk config init`     | Write a first `.barbarik/brk.json`               |
 | `brk config validate` | Check the config                                 |
 | `brk config schema`   | Print the JSON Schema of the config              |

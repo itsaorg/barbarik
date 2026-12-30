@@ -8,6 +8,7 @@ import { diff } from "../commands/diff.js";
 import { dispatch } from "../commands/dispatch.js";
 import { info } from "../commands/info.js";
 import { init } from "../commands/init.js";
+import { modelsBench, modelsList, modelsPrune, modelsPull } from "../commands/models.js";
 import { next } from "../commands/next.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
@@ -105,6 +106,31 @@ export function createProgram(context: CliContext): {
     .option("--role <role>", "The subagent that does it. Without it: the role on the card")
     .action((card: string | undefined, who: Who & { agent: string }) =>
       run((options) => dispatch(card, who, options, context)),
+    );
+
+  program
+    .command("models:list")
+    .description("Show the local models that fit this machine, and the ones in use")
+    .action(() => run(() => modelsList(context)));
+
+  program
+    .command("models:pull")
+    .description("Download a local model that fits this machine")
+    .argument("[model]", "Such as qwen3:4b. Without it: the best one for chari")
+    .action((model?: string) => run((options) => modelsPull(model, context, options, askConfirm)));
+
+  program
+    .command("models:bench")
+    .description("Measure the speed and tool calling of installed models, and pick one for chari")
+    .argument("[model]", "Only this model. Without it: every installed one for chari")
+    .action((model?: string) => run((options) => modelsBench(model, context, options)));
+
+  program
+    .command("models:prune")
+    .description("Delete the local models that Barbarik downloaded and nobody uses")
+    .argument("[models...]", "Delete these instead, whoever downloaded them")
+    .action((models: string[]) =>
+      run((options) => modelsPrune(models, context, options, askConfirm)),
     );
 
   const config = program.command("config").description("Create or check brk.json");
