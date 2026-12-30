@@ -63,6 +63,32 @@ export interface CommandResult {
   exitCode?: 0 | 1 | 2;
 }
 
+/** Asks a yes or no question. */
+export type Confirm = (message: string) => Promise<boolean>;
+
+/** The tools that Barbarik writes subagents for. */
+export type AgentTool = "claude" | "antigravity";
+
+/** What a subagent is for, and its tools in the words of each program. */
+export interface SubagentSpec {
+  description: string;
+  claudeTools: string[];
+  antigravityTools: string[];
+}
+
+/** One thing `brk init` does. Paths start at the root of the repo and use `/`. */
+export type InitChange =
+  | { kind: "write"; path: string; content: string }
+  | { kind: "link"; path: string; target: string }
+  | { kind: "unlink"; path: string };
+
+/** What `brk init` would do, what it leaves alone, and what it cannot fix. */
+export interface InitPlan {
+  changes: InitChange[];
+  kept: string[];
+  problems: string[];
+}
+
 /** Runs one command and prints what it returns. */
 export type Runner = (
   action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,

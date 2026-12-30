@@ -2,6 +2,8 @@
 
 - [🧭 Three ways to run it](#-three-ways-to-run-it)
 - [🔎 See what brk uses](#-see-what-brk-uses)
+- [🤖 Subagents and skills](#-subagents-and-skills)
+- [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
 
@@ -31,7 +33,10 @@ With `--json`, stdout holds one object and logs go to stderr. It always has `ok`
 ```json
 {
   "ok": false,
-  "error": { "message": "Pass --yes to write the config, or --dry-run to see it.", "exitCode": 1 }
+  "error": {
+    "message": "Pass --yes to go ahead, or --dry-run to see what would change.",
+    "exitCode": 1
+  }
 }
 ```
 
@@ -53,6 +58,60 @@ flowchart LR
     I --> V["vk info"]
     V --> R["Repo and mode"]
 ```
+
+## 🤖 Subagents and skills
+
+```bash
+brk init
+brk init --dry-run
+brk init --yes --json
+brk init --check
+```
+
+`brk init` writes the four subagents for both tools, and links the skills of the repo so that Claude Code finds them too. Run it after every clone and after a new version of `brk`.
+
+```mermaid
+flowchart LR
+    I["brk init"] --> C[".claude/agents: Claude Code"]
+    I --> A[".agents/agents: Antigravity"]
+    S[".agents/skills"] -- link --> L[".claude/skills"]
+    I --> L
+```
+
+- Commit the subagent files. The links stay out of Git, because Git on Windows would store each skill twice. `brk init` lists them in `.claude/skills/.gitignore`.
+- Your own subagents and skills stay as they are, even with the same name. To change one of mine, delete the line at the top that says Barbarik made it, and edit the rest.
+- The models come from `brk.json`. Each file names the first Claude model on the list. For Antigravity, `haiku` becomes `flash`, and `sonnet` and `opus` become `pro`.
+- `--check` changes nothing and exits with `1` when a file is old or a link is broken.
+- Windows needs no admin rights and no Developer Mode for the links. After you move the repo there, run `brk init` again.
+
+What each subagent may do:
+
+| Subagent    | Claude Code                         | Antigravity                 |
+| ----------- | ----------------------------------- | --------------------------- |
+| `chari`     | Read and search                     | Read                        |
+| `shilpi`    | Read, search, write, run commands   | Read, write, run commands   |
+| `parikshak` | Read and search                     | Read                        |
+| `sutradhar` | Read, search, look things up online | Read, look things up online |
+
+> ⚠️ Antigravity has no read-only setting. Its files leave out the tools that write files or run commands, but Antigravity still adds the tools of your MCP servers. It also has no documented tool for searching files, so there `chari` reads the files that you name.
+
+## 🔍 Hand a change to parikshak
+
+```bash
+brk diff
+brk diff --base main
+brk diff --dry-run
+brk diff --json
+```
+
+`parikshak` has no shell, so it cannot ask Git what changed. `brk diff` writes the changes of your branch to `.barbarik/tmp/review.diff`, also what you have not committed. New files that Git does not track are listed at the top. Git ignores that folder.
+
+```mermaid
+flowchart LR
+    D["brk diff"] --> F["review.diff"] --> P["parikshak"] --> R["Findings"]
+```
+
+Without `--base`, it compares with the develop branch that `vk` knows.
 
 ## ⚙️ brk.json
 

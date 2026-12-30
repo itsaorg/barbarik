@@ -18,6 +18,7 @@ export function pickCommand(): Promise<string[]> {
       message: "What do you want to do?",
       choices: [
         { name: "Show this repo, its config and its vk", value: ["info"] },
+        { name: "Set up the subagents and skill links", value: ["init"] },
         { name: "Create .barbarik/brk.json", value: ["config", "init"] },
         { name: "Check .barbarik/brk.json", value: ["config", "validate"] },
         { name: "Show the help", value: ["--help"] },

@@ -28,7 +28,7 @@ on:
 
 # 🧩 jobs: named work units
 jobs:
-  # 🧪 check: the full gate on Linux and Windows (`macos.yml` covers the Mac)
+  # 🧪 check: the full gate on Linux and Windows
   check:
     strategy:
       # 🔎 fail-fast off: one failing system does not hide the others

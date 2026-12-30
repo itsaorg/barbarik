@@ -3,11 +3,11 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { CliError } from "../cli/cli-error.js";
+import { approve } from "../cli/approve.js";
 import { configFile } from "../config/files.js";
 import { loadConfig, parseConfig } from "../config/load.js";
 import { SCHEMA_URL } from "../config/schema.js";
-import type { CliContext, CommandResult, GlobalOptions } from "../types/index.js";
+import type { CliContext, CommandResult, Confirm, GlobalOptions } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
 
 /** `brk config validate`: checks the config, or says that the defaults are used. */
@@ -25,7 +25,7 @@ export function validateConfig(context: CliContext): CommandResult {
 export async function initConfig(
   context: CliContext,
   options: GlobalOptions,
-  confirm: (message: string) => Promise<boolean>,
+  confirm: Confirm,
 ): Promise<CommandResult> {
   const root = findRepoRoot(context.cwd);
   const existing = loadConfig(root);
@@ -44,13 +44,8 @@ export async function initConfig(
       text: [`Would write ${file}:`, content.trimEnd()],
     };
   }
-  if (!options.yes) {
-    if (!context.interactive || options.json) {
-      throw new CliError("Pass --yes to write the config, or --dry-run to see it.");
-    }
-    if (!(await confirm(`Write ${file}?`))) {
-      return { data: { created: false, dryRun: false, file }, text: ["Nothing was changed."] };
-    }
+  if (!(await approve(context, options, confirm, `Write ${file}?`))) {
+    return { data: { created: false, dryRun: false, file }, text: ["Nothing was changed."] };
   }
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, content, { flag: "wx" });

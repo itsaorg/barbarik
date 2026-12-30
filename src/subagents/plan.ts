@@ -1,0 +1,109 @@
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
+
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import path from "node:path";
+import type { BrkConfig, InitChange, InitPlan, SubagentName } from "../types/index.js";
+import { HEADER, MARKER, renderSubagent } from "./render.js";
+
+const FOLDERS = { claude: ".claude/agents", antigravity: ".agents/agents" } as const;
+const SKILLS = ".agents/skills";
+const LINKS = ".claude/skills";
+const IGNORE = `${LINKS}/.gitignore`;
+
+/** Reads a text file with the line endings that Barbarik writes, or null when there is none. */
+function readText(file: string): string | null {
+  return existsSync(file) ? readFileSync(file, "utf8").replaceAll("\r\n", "\n") : null;
+}
+
+/** Whether Barbarik made a file: the marker is in one of its first lines. */
+function isOurs(text: string): boolean {
+  return text.split("\n", 3).join("\n").includes(MARKER);
+}
+
+/** The real place of a path, or null when it does not exist or a link in it is broken. */
+function realPlace(file: string): string | null {
+  return existsSync(file) ? realpathSync.native(file) : null;
+}
+
+/** Plans one file: write it, leave it, or keep the version of the repo. */
+function planFile(root: string, file: string, content: string, plan: InitPlan): void {
+  const current = readText(path.join(root, file));
+  if (current !== null && !isOurs(current)) {
+    plan.kept.push(`${file} is the repo's own, so it stays as it is.`);
+  } else if (current !== content) {
+    plan.changes.push({ kind: "write", path: file, content });
+  }
+}
+
+/** Plans the links that let Claude Code find the skills in `.agents/skills`. */
+function planLinks(root: string, plan: InitPlan): void {
+  const skills = path.join(root, SKILLS);
+  const links = path.join(root, LINKS);
+  // A repo can link the whole folder. Then every skill is already in both places.
+  const place = realPlace(links);
+  if (place !== null && place === realPlace(skills)) {
+    return;
+  }
+  const names = existsSync(skills)
+    ? readdirSync(skills).filter((name) => existsSync(path.join(skills, name, "SKILL.md")))
+    : [];
+  const ignore = readText(path.join(root, IGNORE));
+  const before: string[] =
+    ignore !== null && isOurs(ignore) ? (ignore.match(/(?<=^\/).+$/gm) ?? []) : [];
+  const linked: string[] = [];
+  for (const name of names) {
+    const link = `${LINKS}/${name}`;
+    const file = path.join(root, link);
+    const stats = lstatSync(file, { throwIfNoEntry: false });
+    if (stats && !stats.isSymbolicLink()) {
+      plan.kept.push(`${link} is the repo's own, so it is not linked to ${SKILLS}/${name}.`);
+      continue;
+    }
+    linked.push(name);
+    if (!stats || realPlace(file) !== realPlace(path.join(skills, name))) {
+      plan.changes.push({ kind: "link", path: link, target: `${SKILLS}/${name}` });
+    }
+  }
+  for (const name of existsSync(links) ? readdirSync(links) : []) {
+    const file = path.join(links, name);
+    if (names.includes(name) || !lstatSync(file).isSymbolicLink() || existsSync(file)) {
+      continue;
+    }
+    if (before.includes(name)) {
+      plan.changes.push({ kind: "unlink", path: `${LINKS}/${name}` });
+    } else {
+      plan.problems.push(`${LINKS}/${name} is a broken link that Barbarik did not make.`);
+    }
+  }
+  if (linked.length > 0 || before.length > 0) {
+    const lines = [HEADER, "# Git on Windows would store the linked skills twice."];
+    const content = [...lines, ...linked.map((name) => `/${name}`), ""].join("\n");
+    planFile(root, IGNORE, content, plan);
+  }
+}
+
+/** Compares a repo with what Barbarik wants in it. It changes nothing. */
+export function planInit(root: string, config: BrkConfig): InitPlan {
+  const plan: InitPlan = { changes: [], kept: [], problems: [] };
+  for (const [name, { models }] of Object.entries(config.subagents)) {
+    for (const tool of ["claude", "antigravity"] as const) {
+      const content = renderSubagent(tool, name as SubagentName, models);
+      planFile(root, `${FOLDERS[tool]}/${name}.md`, content, plan);
+    }
+  }
+  planLinks(root, plan);
+  return plan;
+}
+
+/** Says what a change does, in one line. */
+export function describeChange(change: InitChange): string {
+  switch (change.kind) {
+    case "write":
+      return `Write ${change.path}`;
+    case "link":
+      return `Link ${change.path} to ${change.target}`;
+    case "unlink":
+      return `Remove the link ${change.path}, because its skill is gone`;
+  }
+}
