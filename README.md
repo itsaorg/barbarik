@@ -43,6 +43,9 @@ npm run brk -- info
 | `brk ws:bootstrap`    | Clone the missing repos of a list into this folder            |
 | `brk ws:status`       | Show branch, open work and distance from GitHub for each repo |
 | `brk host setup`      | Let `vk` install the tools of this machine                    |
+| `brk pro add`         | Add a pack of skills and subagents, also from a private repo  |
+| `brk pro update`      | Get the newest version of a pack                              |
+| `brk pro remove`      | Delete the files of a pack                                    |
 | `brk config init`     | Write a first `.barbarik/brk.json`                            |
 | `brk config validate` | Check the config                                              |
 | `brk config schema`   | Print the JSON Schema of the config                           |

@@ -174,6 +174,31 @@ export interface Workspace {
 export type RepoPlace =
   { state: "present" } | { state: "missing" } | { state: "blocked"; reason: string };
 
+/** Everything that goes into the file of a subagent. */
+export interface AgentFile extends SubagentSpec {
+  name: string;
+  models: ModelName[];
+  text: string;
+}
+
+/** A pack in a repo, as `.barbarik/packs.json` remembers it. */
+export interface InstalledPack {
+  repo: string;
+  commit: string;
+  skills: string[];
+  /** Every file with its SHA-256, so that an edit by a person is noticed. */
+  files: Record<string, string>;
+}
+
+/** A pack that was read from GitHub. The files are the ones that go into a repo. */
+export interface Pack {
+  repo: string;
+  commit: string;
+  skills: string[];
+  subagents: string[];
+  files: Map<string, Buffer>;
+}
+
 /** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
 export interface Card {
   repo: string | null;

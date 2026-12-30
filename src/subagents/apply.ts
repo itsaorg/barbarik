@@ -9,7 +9,7 @@ import type { InitChange } from "../types/index.js";
  * Links a folder. Windows gets a junction, which needs no admin rights and no Developer Mode but
  * only takes a full path. Other systems get a relative link, which survives a move of the repo.
  */
-function linkFolder(link: string, target: string): void {
+export function linkFolder(link: string, target: string): void {
   if (process.platform === "win32") {
     symlinkSync(target, link, "junction");
   } else {

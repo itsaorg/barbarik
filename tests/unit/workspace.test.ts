@@ -5,12 +5,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../../src/cli/program.js";
-import type { Exec } from "../../src/types/index.js";
 import { exec } from "../../src/util/exec.js";
 import { findWorkspace } from "../../src/workspace/list.js";
 import { cloneRepo, githubName } from "../../src/workspace/repos.js";
 import { fakeContext, fakeVk, tempTree } from "../helpers.js";
-import { gitRepo } from "../repo.js";
+import { fakeGithub, gitRepo } from "../repo.js";
 
 const web = { path: "apps/web", repo: "acme/web" };
 const api = { path: "api", repo: "acme/api", branch: "develop" };
@@ -18,16 +17,10 @@ const api = { path: "api", repo: "acme/api", branch: "develop" };
 /** An empty folder, and repos on a GitHub that is really a folder on this machine. */
 function setup(list: object = { name: "acme", repos: [api, web] }) {
   const source = gitRepo({ "a.txt": "one\n" });
-  const github = tempTree();
-  for (const name of ["api", "web"]) {
-    source.git("clone", "-q", "--bare", source.root, path.join(github, `${name}.git`));
-  }
-  const rewrite = `url.${github.replaceAll("\\", "/")}/.insteadOf=https://github.com/acme/`;
-  const run: Exec = (file, args, cwd, options) =>
-    exec(file, file === "git" ? ["-c", rewrite, ...args] : args, cwd, options);
+  const github = fakeGithub({ api: source, web: source });
   const root = tempTree({ "list.json": list });
   const brk = async (args: string[], cwd = root) => {
-    const context = fakeContext({ cwd, exec: run });
+    const context = fakeContext({ cwd, exec: github.exec });
     const code = await runCli([...args, "--json"], context);
     const data = JSON.parse(context.out()) as {
       repos: Record<string, unknown>[];
@@ -140,7 +133,7 @@ describe("brk ws:status", () => {
     writeFileSync(path.join(root, "api/new.txt"), "x");
     source.write("a.txt", "two\n");
     source.git("commit", "-qam", "second");
-    source.git("push", "-q", path.join(github, "web.git"), "develop");
+    github.push("web");
 
     const before = await brk(["ws:status"], path.join(root, "apps/web"));
     expect(before.data.repos).toMatchObject([
