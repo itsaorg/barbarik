@@ -1,0 +1,93 @@
+{
+  "$id": "https://raw.githubusercontent.com/itsaorg/barbarik/main/schema/brk.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "subagents": {
+      "description": "The four subagents and their models.",
+      "default": {},
+      "type": "object",
+      "properties": {
+        "chari": {
+          "description": "The scout: fast, read-only search.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "models": {
+              "default": ["local", "haiku"],
+              "description": "Models in order. The first one that fits the machine and the task is used.",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "shilpi": {
+          "description": "The artisan: builds and writes tests.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "models": {
+              "default": ["sonnet", "grok-build", "local"],
+              "description": "Models in order. The first one that fits the machine and the task is used.",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "parikshak": {
+          "description": "The examiner: read-only review.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "models": {
+              "default": ["sonnet", "grok-bot", "local"],
+              "description": "Models in order. The first one that fits the machine and the task is used.",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "sutradhar": {
+          "description": "The architect: planning and system design.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "models": {
+              "default": ["opus"],
+              "description": "Models in order. The first one that fits the machine and the task is used.",
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "title": "brk.json",
+  "description": "Repo config for @itsaorg/barbarik."
+}
