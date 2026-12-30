@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
-import type { CliContext, InstalledModel } from "../types/index.js";
+import type { ChatMessage, CliContext, InstalledModel } from "../types/index.js";
 
 const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
 const MINUTE = 60_000;
@@ -112,11 +112,13 @@ export async function deleteModel(name: string, context: CliContext): Promise<vo
 }
 
 const chatSchema = z.object({
-  message: z.object({
+  message: z.looseObject({
+    role: z.string().default("assistant"),
+    content: z.string().default(""),
     tool_calls: z
       .array(
-        z.object({
-          function: z.object({
+        z.looseObject({
+          function: z.looseObject({
             name: z.string(),
             arguments: z.record(z.string(), z.unknown()).default({}),
           }),
@@ -128,25 +130,32 @@ const chatSchema = z.object({
   eval_duration: z.number().default(0),
 });
 
-/** Asks a model one question with tools, and returns the calls it makes and its speed. */
-export async function askModel(
-  name: string,
-  question: string,
+/** Sends a conversation to a model, and returns its message, its tool calls and its speed. */
+export async function chat(
+  model: string,
+  messages: ChatMessage[],
   tools: object[],
+  maxTokens: number,
   context: CliContext,
-): Promise<{ calls: { name: string; arguments: object }[]; tokens: number; seconds: number }> {
+): Promise<{
+  message: ChatMessage;
+  calls: { name: string; arguments: Record<string, unknown> }[];
+  tokens: number;
+  seconds: number;
+}> {
   const body = {
-    model: name,
-    messages: [{ role: "user", content: question }],
+    model,
+    messages,
     tools,
     stream: false,
     think: false,
-    options: { temperature: 0, seed: 1, num_predict: 200 },
+    options: { temperature: 0, seed: 1, num_predict: maxTokens, num_ctx: 8192 },
   };
   // The first question also loads the model, which takes a while from a slow disk.
   const response = await ask(context, "POST", "/api/chat", body, 5 * MINUTE);
   const answer = chatSchema.parse(await response.json());
   return {
+    message: answer.message,
     calls: (answer.message.tool_calls ?? []).map((call) => call.function),
     tokens: answer.eval_count,
     seconds: answer.eval_duration / 1e9,

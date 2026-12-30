@@ -5,6 +5,7 @@ import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { CliError } from "../cli/cli-error.js";
 import type { CliContext, VkInstall } from "../types/index.js";
+import { pathFolders } from "../util/on-path.js";
 import { isRecord, readJson } from "../util/read-json.js";
 
 const VK_PACKAGE = "@itsaorg/vishwakarma";
@@ -29,12 +30,11 @@ function readInstall(modules: string, source: VkInstall["source"]): VkInstall | 
 }
 
 /** The folders where npm keeps global packages, next to the folders on PATH. */
-function globalModules({ env, platform }: CliContext): string[] {
-  const windows = platform === "win32";
-  const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH");
-  const folders = (key ? (env[key] ?? "") : "").split(windows ? ";" : ":").filter(Boolean);
-  return folders.map((folder) =>
-    windows ? path.join(folder, "node_modules") : path.join(folder, "..", "lib", "node_modules"),
+function globalModules(context: CliContext): string[] {
+  return pathFolders(context).map((folder) =>
+    context.platform === "win32"
+      ? path.join(folder, "node_modules")
+      : path.join(folder, "..", "lib", "node_modules"),
   );
 }
 

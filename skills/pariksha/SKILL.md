@@ -8,7 +8,7 @@ Find out whether the change on this branch is ready for a pull request.
 
 1. Run `vk check`. When it fails, show the first error that matters, fix it if the change caused it, and run it again. Never switch a check off to get past it.
 2. Run `brk diff`. Add `--base <branch>` when the person names one.
-3. Give `parikshak` the goal of the change and the done-when list of its card, and let it review `.barbarik/tmp/review.diff`. Do not tell it what you think of the change.
+3. Run `brk route parikshak`, and use the model that it names when this tool lets you choose one. Give `parikshak` the goal of the change and the done-when list of its card, and let it review `.barbarik/tmp/review.diff`. Do not tell it what you think of the change.
 4. Check each finding against the code. Fix the ones that must be fixed, with a test for each. When you changed something, start again at step 1.
 5. Go through the done-when list and say for each point what proves it.
 
