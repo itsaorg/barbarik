@@ -1,20 +1,103 @@
-/** ==============================================================
- * 📐 Blueprint types
- * ---------------------------------------------------------------
- * Interfaces for the blueprint public contracts and config.
- *
- * HOW TO RUN:
- *   import type {} from "@itsaorg/ts-blueprint";
- *
- * ---------------------------------------------------------------
- * Copyright 2025-2026 © Astitv Singh <https://github.com/astitvsingh>.
- * Author: Astitv Singh <https://github.com/astitvsingh>
- * SPDX-License-Identifier: Apache-2.0
- * ============================================================== */
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
 
-/**
- * Interfaces for the blueprint public contracts and config.
- *
- * @module
- */
-export {};
+import type { z } from "zod";
+import type { brkConfigSchema } from "../config/schema.js";
+
+/** A validated `brk.json`, with defaults filled in. */
+export type BrkConfig = z.infer<typeof brkConfigSchema>;
+
+/** One of the four subagents. */
+export type SubagentName = keyof BrkConfig["subagents"];
+
+/** A model a subagent can run on. `local` is the local model that fits the machine. */
+export type ModelName = BrkConfig["subagents"][SubagentName]["models"][number];
+
+/** The config of a repo. A repo without `brk.json` gets the defaults, and `file` is null. */
+export interface LoadedConfig {
+  config: BrkConfig;
+  file: string | null;
+}
+
+/** The outcome of one child process. */
+export interface ExecResult {
+  /** Exit code, or null when the program could not start or took too long. */
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** Runs a program without a shell. Tests pass a fake one. */
+export type Exec = (
+  file: string,
+  args: string[],
+  cwd: string,
+  options?: { input?: string; timeoutMs?: number },
+) => ExecResult;
+
+/** Options every command accepts. */
+export interface GlobalOptions {
+  yes: boolean;
+  json: boolean;
+  dryRun: boolean;
+  verbose: boolean;
+}
+
+/** Everything a command needs from the outside, so tests can replace it. */
+export interface CliContext {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  platform: NodeJS.Platform;
+  /** Whether a person can answer questions. */
+  interactive: boolean;
+  exec: Exec;
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+}
+
+/** What a command returns. `data` is for `--json`, `text` is for people. */
+export interface CommandResult {
+  data: Record<string, unknown>;
+  text: string[];
+  warnings?: string[];
+  exitCode?: 0 | 1 | 2;
+}
+
+/** Runs one command and prints what it returns. */
+export type Runner = (
+  action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
+) => Promise<void>;
+
+/** The copy of vk that Barbarik calls. */
+export interface VkInstall {
+  /** The JavaScript file to run with Node.js. */
+  main: string;
+  version: string;
+  /** `repo` is the copy a repo pins, `global` the one on PATH. */
+  source: "repo" | "global";
+}
+
+/** One run of a subagent. Nothing writes these yet. */
+export interface RunRecord {
+  id: string;
+  subagent: SubagentName;
+  model: string;
+  /** The card, for example `acme/app#12`, or null for work without one. */
+  card: string | null;
+  /** Times in ISO 8601. `endedAt` is null while it runs. */
+  startedAt: string;
+  endedAt: string | null;
+  outcome: "running" | "done" | "failed" | "blocked";
+}
+
+/** An add-on for Barbarik. Nothing loads these yet. */
+export interface AddOn {
+  name: string;
+  version: string;
+  /** Folder with one folder for each skill. */
+  skills?: string;
+  /** Folder with one file for each subagent. */
+  subagents?: string;
+  /** Called when a run starts and when it ends. */
+  onRun?: (record: RunRecord) => void | Promise<void>;
+}

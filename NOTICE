@@ -1,5 +1,5 @@
-@itsaorg/ts-blueprint
-TypeScript library blueprint and GitHub template for Itsa repositories.
+@itsaorg/barbarik
+The agent layer for Vishwakarma: subagents, skills, model routing, local models and workspaces.
 
 Copyright © 2026 Astitv Singh
 
