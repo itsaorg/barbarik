@@ -4,6 +4,7 @@
 - [🔎 See what brk uses](#-see-what-brk-uses)
 - [🤖 Subagents and skills](#-subagents-and-skills)
 - [🪷 The six workflows](#-the-six-workflows)
+- [🧰 Ten skills for everyday work](#-ten-skills-for-everyday-work)
 - [🎫 Take a card](#-take-a-card)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
@@ -73,7 +74,7 @@ brk init --yes --json
 brk init --check
 ```
 
-`brk init` writes the four subagents and the [six workflows](#-the-six-workflows) for both tools. It links every skill in `.agents/skills/` so that Claude Code finds it too. Run it after every clone and after a new version of `brk`.
+`brk init` writes the four subagents, the [six workflows](#-the-six-workflows) and [ten more skills](#-ten-skills-for-everyday-work) for both tools. It links every skill in `.agents/skills/` so that Claude Code finds it too. Run it after every clone and after a new version of `brk`.
 
 ```mermaid
 flowchart LR
@@ -128,6 +129,40 @@ flowchart LR
 - `/prashna` changes nothing. Claude Code also refuses its tools for editing files while it runs.
 - `/samarpana` never merges. Somebody else reviews and merges the pull request.
 - `/astra` only gives advice. It does not start the task.
+
+## 🧰 Ten skills for everyday work
+
+```text
+/grill-me docs/plan.md
+/blast-radius formatPrice
+/deep-plan move the app to TypeScript
+/contract-sync the price in schema/order.json becomes a string
+/surgical-refactor extract the rounding in src/price.js
+/root-cause-debug npm test fails sometimes
+/write-tests src/price.js
+/verify-quiet
+/pre-ship-audit main
+/safe-ops run db/001.sql on staging
+```
+
+You rarely have to type them. Claude Code and Antigravity start one when your question fits, such as "What breaks if I change this?"
+
+```mermaid
+flowchart LR
+    G["/grill-me"] --> D["/deep-plan"]
+    D --> B["/blast-radius"]
+    B --> W["Build: /contract-sync, /surgical-refactor, /write-tests"]
+    W --> V["/verify-quiet"]
+    V -- fails --> R["/root-cause-debug"]
+    R --> V
+    V -- passes --> P["/pre-ship-audit"]
+    P --> S["/samarpana"]
+```
+
+- `/prashna` helps while an idea is still vague, and `/grill-me` attacks a plan that is written down.
+- `/pariksha` finds out whether the code is right. `/pre-ship-audit` looks at everything around it, such as stray files, secrets, docs and the changeset.
+- `/grill-me`, `/blast-radius`, `/deep-plan` and `/pre-ship-audit` change nothing. Claude Code blocks its editing tools for them. In Antigravity the text of the skill asks for the same.
+- `/safe-ops` asks for a yes that names the action and the target, each time.
 
 ## 🎫 Take a card
 

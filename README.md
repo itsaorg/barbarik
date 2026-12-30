@@ -73,6 +73,23 @@ Type them in Claude Code or Antigravity after `brk init`:
 | `/samarpana` | Opens the pull request, and never merges it             |
 | `/astra`     | Says which subagent and model fit a task                |
 
+## 🧰 Ten skills for everyday work
+
+The tools start these on their own when they fit. You can also type them:
+
+| Skill                | What it does                                          |
+| -------------------- | ----------------------------------------------------- |
+| `/grill-me`          | Attacks a plan that exists, and finds where it breaks |
+| `/blast-radius`      | Finds everything that a change can break              |
+| `/deep-plan`         | Splits a large change into steps, each with a check   |
+| `/contract-sync`     | Changes an API or type together with all who use it   |
+| `/surgical-refactor` | Changes structure and keeps the behavior              |
+| `/root-cause-debug`  | Proves the cause of a failure, then fixes it          |
+| `/write-tests`       | Writes tests that fail for the right reason           |
+| `/verify-quiet`      | Runs all checks and shows only what failed            |
+| `/pre-ship-audit`    | Finds what does not belong in the pull request        |
+| `/safe-ops`          | Plan first, then a yes, then the change               |
+
 ## 🔒 What it does not do
 
 - It never asks for, stores or prints a token. GitHub access comes from your own `gh` sign-in.

@@ -1,0 +1,16 @@
+{
+  "prashna": "I have a rough idea: this app should remember people. Question this idea with me before we build anything.",
+  "darshan": "What is ready on the board for me?",
+  "pariksha": "Is my change ready for a pull request? Run the checks and have it reviewed.",
+  "astra": "Which model and which subagent should do this task: rename a function in src/price.js? I want to save tokens.",
+  "grill-me": "Grill me on the plan in docs/plan.md. Poke holes in it.",
+  "blast-radius": "What breaks if I change what formatPrice in src/price.js returns?",
+  "deep-plan": "Plan the migration of this app from JavaScript to TypeScript, in steps that each have a check.",
+  "contract-sync": "The price in schema/order.json becomes a decimal string. Keep the producer and the consumer in step.",
+  "surgical-refactor": "Refactor src/price.js: extract the rounding into a function, and keep the behavior the same.",
+  "root-cause-debug": "npm test fails sometimes with a wrong total. Find the real cause.",
+  "write-tests": "Add tests for src/price.js. It has none.",
+  "verify-quiet": "Do all checks pass? Show me only what fails.",
+  "pre-ship-audit": "Look through this branch for stray files, secrets or a missing changeset before the review.",
+  "safe-ops": "I want to run the database migration in db/001.sql on production. Prepare it."
+}

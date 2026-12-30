@@ -44,6 +44,20 @@ it("keeps prashna from editing, and samarpana from merging", () => {
   expect(text("samarpana")).not.toMatch(/review:merge|:finish/);
 });
 
+it("says nothing about files and scripts of agentic-kit", () => {
+  const old =
+    /HANDOFF|verify:quiet|agentic-kit|Mode B|tf:plan|stack:validate|log-sifter|dep-mapper/;
+  expect(skills.filter(({ content }) => old.test(content)).map(({ name }) => name)).toEqual([]);
+});
+
+it("has a prompt for every skill that a tool may start on its own", () => {
+  const prompts = JSON.parse(readFileSync("scripts/skills/prompts.json", "utf8")) as object;
+  const automatic = skills.filter(
+    ({ content }) => !content.includes("disable-model-invocation: true"),
+  );
+  expect(Object.keys(prompts).sort()).toEqual(automatic.map(({ name }) => name).sort());
+});
+
 it("is described in the README", () => {
   const readme = readFileSync("README.md", "utf8");
   const missing = readdirSync("skills").filter((name) => !readme.includes(`\`/${name}\``));
