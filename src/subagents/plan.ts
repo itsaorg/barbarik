@@ -4,12 +4,13 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import type { BrkConfig, InitChange, InitPlan, SubagentName } from "../types/index.js";
+import { readPacks } from "../packs/state.js";
 import { packagedSkills } from "../skills/packaged.js";
 import { HEADER, MARKER, renderSubagent } from "./render.js";
 
-const FOLDERS = { claude: ".claude/agents", antigravity: ".agents/agents" } as const;
-const SKILLS = ".agents/skills";
-const LINKS = ".claude/skills";
+export const FOLDERS = { claude: ".claude/agents", antigravity: ".agents/agents" } as const;
+export const SKILLS = ".agents/skills";
+export const LINKS = ".claude/skills";
 const IGNORE = `${LINKS}/.gitignore`;
 
 /** Reads a text file with the line endings that Barbarik writes, or null when there is none. */
@@ -42,13 +43,17 @@ function planFile(root: string, file: string, content: string, plan: InitPlan): 
   }
 }
 
+/** Whether a repo links the whole folder. Then every skill is already in both places. */
+export function sharesSkills(root: string): boolean {
+  const place = realPlace(path.join(root, LINKS));
+  return place !== null && place === realPlace(path.join(root, SKILLS));
+}
+
 /** Plans the links that let Claude Code find the skills in `.agents/skills`. */
 function planLinks(root: string, packaged: string[], plan: InitPlan): void {
   const skills = path.join(root, SKILLS);
   const links = path.join(root, LINKS);
-  // A repo can link the whole folder. Then every skill is already in both places.
-  const place = realPlace(links);
-  if (place !== null && place === realPlace(skills)) {
+  if (sharesSkills(root)) {
     return;
   }
   const found = existsSync(skills)
@@ -84,9 +89,12 @@ function planLinks(root: string, packaged: string[], plan: InitPlan): void {
       plan.problems.push(`${LINKS}/${name} is a broken link that Barbarik did not make.`);
     }
   }
-  if (linked.length > 0 || before.length > 0) {
+  // This file is committed, so it must not tell the names of private skills.
+  const hidden = readPacks(root).flatMap((pack) => pack.skills);
+  const named = linked.filter((name) => !hidden.includes(name));
+  if (named.length > 0 || before.length > 0) {
     const lines = [HEADER, "# Git on Windows would store the linked skills twice."];
-    const content = [...lines, ...linked.map((name) => `/${name}`), ""].join("\n");
+    const content = [...lines, ...named.map((name) => `/${name}`), ""].join("\n");
     planFile(root, IGNORE, content, plan);
   }
 }

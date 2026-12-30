@@ -10,6 +10,7 @@
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
 - [🗂️ A folder of repos](#️-a-folder-of-repos)
+- [🎁 Packs](#-packs)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
 
@@ -326,6 +327,56 @@ A list is a small JSON file:
 - It runs no script of a cloned repo. Do the setup of each repo yourself.
 - `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
 - `brk host setup` hands everything to `vk machine install`, and `vk` knows which tools exist.
+
+## 🎁 Packs
+
+```bash
+brk pro add acme/brk-pack --dry-run
+brk pro add acme/brk-pack
+brk pro update
+brk pro update acme/brk-pack --yes --json
+brk pro remove acme/brk-pack --dry-run
+brk pro remove acme/brk-pack --yes
+```
+
+A pack is a repo on GitHub with more skills and subagents. It can be private. `brk` uses the GitHub sign-in that Git or `gh` already has, and never sees a token.
+
+```mermaid
+flowchart LR
+    A["pro add"] --> G{"Can your sign-in read it?"}
+    G -- no --> X["Stop, nothing changed"]
+    G -- yes --> C{"Is every name free?"}
+    C -- no --> X
+    C -- yes --> I["Git ignores the files"]
+    I --> W["Write skills and subagents"]
+```
+
+A pack looks like this:
+
+```text
+pack.json
+skills/keyword-research/SKILL.md
+subagents/seo-writer.md
+```
+
+```json
+{
+  "name": "my-pack",
+  "subagents": {
+    "seo-writer": {
+      "description": "Writes page titles. Use it for texts that people find in a search.",
+      "access": "write",
+      "models": ["sonnet"]
+    }
+  }
+}
+```
+
+- Git ignores the files of a pack through `.git/info/exclude`. That file is never committed, so not even the names of private skills become public. `brk` asks Git whether it really ignores them, and writes nothing if not.
+- A subagent with `"access": "read"` gets the tools of `chari`, and one with `"write"` gets those of `shilpi`.
+- A pack never replaces a file of the repo or of Barbarik. When you changed a file of a pack, `update` and `remove` stop and name it.
+- A new clone or worktree has no pack files. Run `brk pro add` there again.
+- A pack tells your agents what to do. Only add one that you trust. `brk` itself runs nothing from it.
 
 ## ⚙️ brk.json
 

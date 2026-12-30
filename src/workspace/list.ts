@@ -6,6 +6,7 @@ import path from "node:path";
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
 import { BRK_FOLDER } from "../config/files.js";
+import { githubRepo } from "../git/github.js";
 import type { Workspace } from "../types/index.js";
 import { readJson } from "../util/read-json.js";
 
@@ -19,9 +20,7 @@ const repoSchema = z.strictObject({
       new RegExp(`^${PART}(?:/${PART})*$`),
       "Use a folder inside the workspace, such as apps/web.",
     ),
-  repo: z
-    .string()
-    .regex(/^[A-Za-z0-9][\w-]*\/[\w.-]+$/, "Use the name on GitHub, such as acme/app."),
+  repo: githubRepo,
   branch: z
     .string()
     .regex(/^\w[\w./-]*$/, "Use the name of a branch.")

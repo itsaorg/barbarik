@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect } from "vitest";
 import { exec } from "../src/util/exec.js";
+import type { Exec } from "../src/types/index.js";
 import { tempTree } from "./helpers.js";
 
 /** A real Git repo with these files committed on develop. Ignored files are added too. */
@@ -27,4 +28,20 @@ export function gitRepo(files: Record<string, unknown>) {
     writeFileSync(path.join(root, file), text);
   };
   return { root, git, write };
+}
+
+/** A GitHub that is really a folder on this machine. It has these repos of `acme`. */
+export function fakeGithub(repos: Record<string, ReturnType<typeof gitRepo>>) {
+  const folder = tempTree();
+  const push = (name: string) => {
+    const target = path.join(folder, `${name}.git`);
+    repos[name]?.git("push", "-q", target, "develop");
+  };
+  for (const [name, repo] of Object.entries(repos)) {
+    repo.git("clone", "-q", "--bare", repo.root, path.join(folder, `${name}.git`));
+  }
+  const rewrite = `url.${folder.replaceAll("\\", "/")}/.insteadOf=https://github.com/acme/`;
+  const run: Exec = (file, args, cwd, options) =>
+    exec(file, file === "git" ? ["-c", rewrite, ...args] : args, cwd, options);
+  return { exec: run, push };
 }

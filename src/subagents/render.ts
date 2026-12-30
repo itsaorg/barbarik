@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readFileSync } from "node:fs";
-import type { AgentTool, ModelName, SubagentName } from "../types/index.js";
+import type { AgentFile, AgentTool, ModelName, SubagentName } from "../types/index.js";
 import { SUBAGENTS } from "./catalog.js";
 
 /** The words that show a file is Barbarik's. A file without them belongs to the repo. */
@@ -26,9 +26,12 @@ function pickModel(tool: AgentTool, models: ModelName[]): string {
   return tool === "claude" ? name : (CLOUD[name] ?? "inherit");
 }
 
-/** The file of one subagent, in the format that a tool reads. */
-export function renderSubagent(tool: AgentTool, name: SubagentName, models: ModelName[]): string {
-  const { description, claudeTools, antigravityTools } = SUBAGENTS[name];
+/** Puts a subagent into the format that a tool reads. */
+export function renderAgentFile(
+  tool: AgentTool,
+  header: string,
+  { name, models, text, description, claudeTools, antigravityTools }: AgentFile,
+): string {
   const tools =
     tool === "claude"
       ? [`tools: ${claudeTools.join(", ")}`]
@@ -38,10 +41,9 @@ export function renderSubagent(tool: AgentTool, name: SubagentName, models: Mode
           "mainAgent: false",
           "subagent: true",
         ];
-  const text = readFileSync(new URL(`../../subagents/${name}.md`, import.meta.url), "utf8");
   return [
     "---",
-    HEADER,
+    header,
     `name: ${name}`,
     // A JSON string is also a valid YAML string, so a colon in the text does no harm.
     `description: ${JSON.stringify(description)}`,
@@ -51,4 +53,10 @@ export function renderSubagent(tool: AgentTool, name: SubagentName, models: Mode
     "",
     text.replaceAll("\r\n", "\n"),
   ].join("\n");
+}
+
+/** The file of one of the four subagents. */
+export function renderSubagent(tool: AgentTool, name: SubagentName, models: ModelName[]): string {
+  const text = readFileSync(new URL(`../../subagents/${name}.md`, import.meta.url), "utf8");
+  return renderAgentFile(tool, HEADER, { ...SUBAGENTS[name], name, models, text });
 }

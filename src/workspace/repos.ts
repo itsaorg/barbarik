@@ -4,11 +4,10 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BRK_FOLDER } from "../config/files.js";
+import { NO_QUESTIONS } from "../git/github.js";
 import type { CliContext, RepoPlace, WorkspaceRepo } from "../types/index.js";
 
 const MINUTE = 60_000;
-/** Git must fail when a repo is missing or private. Otherwise it waits for a password. */
-const NO_QUESTIONS = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
 
 /** The name on GitHub behind the address of a remote, in lower case, or null. */
 export function githubName(url: string): string | null {

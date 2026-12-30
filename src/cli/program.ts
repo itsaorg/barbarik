@@ -12,6 +12,7 @@ import { info } from "../commands/info.js";
 import { init } from "../commands/init.js";
 import { modelsBench, modelsList, modelsPrune, modelsPull } from "../commands/models.js";
 import { next } from "../commands/next.js";
+import { proAdd, proRemove, proUpdate } from "../commands/pro.js";
 import { route, scout } from "../commands/route.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
@@ -167,6 +168,23 @@ export function createProgram(context: CliContext): {
     .action((local: { fetch?: boolean }) =>
       run((options) => workspaceStatus(context, { ...options, ...local })),
     );
+
+  const pro = program.command("pro").description("Add packs of skills and subagents from GitHub");
+  pro
+    .command("add")
+    .description("Install a pack from a repo that your GitHub sign-in can read")
+    .argument("<repo>", "Such as acme/brk-pack")
+    .action((repo: string) => run((options) => proAdd(repo, context, options, askConfirm)));
+  pro
+    .command("update")
+    .description("Get the newest version of a pack")
+    .argument("[repo]", "Without it: every pack here")
+    .action((repo?: string) => run((options) => proUpdate(repo, context, options, askConfirm)));
+  pro
+    .command("remove")
+    .description("Delete the files of a pack")
+    .argument("<repo>", "Such as acme/brk-pack")
+    .action((repo: string) => run((options) => proRemove(repo, context, options, askConfirm)));
 
   const host = program.command("host").description("Set up this machine");
   host
