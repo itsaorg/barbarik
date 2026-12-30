@@ -1,12 +1,11 @@
 # @itsaorg/barbarik
 
 [![CI](https://github.com/itsaorg/barbarik/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/barbarik/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@itsaorg/barbarik.svg)](https://www.npmjs.com/package/@itsaorg/barbarik)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
 
 `brk` runs coding agents on the cards of a GitHub Project. It gives Claude Code and Antigravity the same subagents and skills, and picks a model that fits the task and the machine. [`vk`](https://github.com/itsaorg/vishwakarma) does the DevOps underneath: tools, Git Flow and GitHub.
-
-> 🚧 I am building the first version, 0.1.0, and it is not on npm yet. The [milestone](https://github.com/itsaorg/barbarik/milestone/1) shows what is done.
 
 ![A person or an agent runs brk, which reads brk.json and calls vk for the repo, the board and Git Flow](https://raw.githubusercontent.com/itsaorg/barbarik/main/docs/images/overview.svg)
 
