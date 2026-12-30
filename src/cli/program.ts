@@ -10,6 +10,7 @@ import { info } from "../commands/info.js";
 import { init } from "../commands/init.js";
 import { modelsBench, modelsList, modelsPrune, modelsPull } from "../commands/models.js";
 import { next } from "../commands/next.js";
+import { route, scout } from "../commands/route.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
 import { ownVersion } from "../util/own-package.js";
@@ -107,6 +108,22 @@ export function createProgram(context: CliContext): {
     .action((card: string | undefined, who: Who & { agent: string }) =>
       run((options) => dispatch(card, who, options, context)),
     );
+
+  program
+    .command("route")
+    .description("Say which model a subagent uses for a task on this machine, and why")
+    .argument("<subagent>", "chari, shilpi, parikshak or sutradhar")
+    .option("--file <path...>", "The files that the task needs")
+    .option("--base <ref>", "For parikshak: compare with this branch instead of develop")
+    .action((subagent: string, local: { file?: string[]; base?: string }) =>
+      run(() => route(subagent, local, context)),
+    );
+
+  program
+    .command("scout")
+    .description("Let a local model answer a question about this repo, without the cloud")
+    .argument("<question>", "What you want to find, in quotes")
+    .action((question: string) => run(() => scout(question, context)));
 
   program
     .command("models:list")

@@ -130,6 +130,30 @@ export interface ModelMemory {
   bench: Record<string, BenchResult>;
 }
 
+/** One message in a conversation with a local model. */
+export interface ChatMessage {
+  role: string;
+  content: string;
+  [key: string]: unknown;
+}
+
+/** What changed on a branch since its base. Paths start at the root of the repo. */
+export interface BranchChange {
+  base: string;
+  text: string;
+  files: string[];
+  untracked: string[];
+}
+
+/** Who does a task. `model` is null when nothing on the list works here. */
+export interface Route {
+  subagent: SubagentName;
+  model: ModelName | null;
+  /** The local model, when `model` is `local`. */
+  local: string | null;
+  skipped: { model: ModelName; reason: string }[];
+}
+
 /** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
 export interface Card {
   repo: string | null;

@@ -7,6 +7,7 @@
 - [🎫 Take a card](#-take-a-card)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
+- [🏹 Choose a model](#-choose-a-model)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
 
@@ -217,6 +218,35 @@ flowchart LR
 - `models:prune` deletes only what `brk` downloaded and no subagent uses. It shows the list and asks first. Models that you downloaded yourself stay, unless you name them.
 - `brk` refuses an `OLLAMA_HOST` on another machine, because then your files would leave this one.
 
+## 🏹 Choose a model
+
+```bash
+brk route chari
+brk route chari --file src/index.ts --json
+brk route parikshak
+brk route parikshak --base main
+brk scout "Where is the config loaded?"
+brk scout "Which files read OLLAMA_HOST?" --json
+```
+
+`brk route` takes the first model on the list of a subagent that this machine has and the task allows. The answer names every model it passed over, with the reason. `/astra` asks the same question for you.
+
+```mermaid
+flowchart LR
+    T["Task"] --> A{"May a local model see it?"}
+    A -- no --> C["Next model on the list"]
+    A -- yes --> F{"Does one fit and work?"}
+    F -- no --> C
+    F -- yes --> L["Local model"]
+```
+
+- **Files.** A local model can open only files that Git tracks. It never sees `.envs/`, `data/`, `.env` files, keys or credential files, even when Git tracks them. A link counts as the file behind it.
+- **Reviews.** `parikshak` always gets a cloud model when a change touches money, contracts, sign-in or secrets. `brk` looks for words such as `payment`, `login` or `token` in the file names and the changed lines. That finds too much rather than too little, but it cannot find everything. A file that Git does not track yet also goes to a cloud model.
+- **Tools.** Claude models need Claude Code, and `grok-build` needs xAI's Grok Build. Grok Bot has no command line, so `brk` only names it.
+- The exit code is `1` when nothing on the list works.
+
+`brk scout` lets the local model of `chari` answer a question about the repo with three tools that only read. Nothing leaves your machine. The answer comes from a small model, so check it before you rely on it.
+
 ## ⚙️ brk.json
 
 ```bash
@@ -241,7 +271,7 @@ The config is `.barbarik/brk.json`. A repo without one gets the defaults, and so
 }
 ```
 
-`models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. Choosing between them comes with [issue 6](https://github.com/itsaorg/barbarik/issues/6).
+`models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
 
 A wrong config stops every command, and the message names the file, the field and the reason:
 

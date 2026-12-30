@@ -7,6 +7,7 @@ import { afterAll } from "vitest";
 import type { InstalledModel } from "../src/types/index.js";
 
 type Call = { name: string; arguments: object };
+type Message = { role: string; content: string };
 
 const closing: (() => void)[] = [];
 afterAll(() => {
@@ -30,10 +31,13 @@ export async function fakeOllama(
   {
     answer = goodAnswer,
     speed = () => 10,
+    converse,
     pull = ['{"status":"pulling"}', '{"status":"success"}'],
   }: {
     answer?: (question: string, model: string) => Call[];
     speed?: (model: string) => number;
+    /** Answers a whole conversation instead of one question. */
+    converse?: (messages: Message[]) => { calls?: Call[]; content?: string };
     pull?: string[];
   } = {},
 ): Promise<{ host: string; asked: string[] }> {
@@ -44,7 +48,7 @@ export async function fakeOllama(
       text += chunk.toString();
     });
     request.on("end", () => {
-      const body = JSON.parse(text || "{}") as { model: string; messages?: { content: string }[] };
+      const body = JSON.parse(text || "{}") as { model: string; messages?: Message[] };
       asked.push(`${request.method ?? ""} ${request.url ?? ""} ${body.model}`.trim());
       if (request.url === "/api/tags") {
         response.end(
@@ -58,11 +62,14 @@ export async function fakeOllama(
         response.write(stream.slice(0, 9));
         setTimeout(() => response.end(stream.slice(9)), 20);
       } else if (request.url === "/api/chat") {
-        const calls = answer(body.messages?.[0]?.content ?? "", body.model);
+        const messages = body.messages ?? [];
+        const { calls = [], content = "" } = converse
+          ? converse(messages)
+          : { calls: answer(messages[0]?.content ?? "", body.model) };
         response.end(
           JSON.stringify({
             message: {
-              content: "",
+              content,
               ...(calls.length > 0
                 ? { tool_calls: calls.map((call) => ({ function: call })) }
                 : {}),

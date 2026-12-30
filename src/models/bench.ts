@@ -2,25 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { BenchResult, CliContext, InstalledModel } from "../types/index.js";
-import { askModel } from "./ollama.js";
-
-/** Describes one tool with one text argument, in the way that Ollama expects. */
-const tool = (name: string, description: string, argument: string) => ({
-  type: "function",
-  function: {
-    name,
-    description,
-    parameters: {
-      type: "object",
-      properties: { [argument]: { type: "string" } },
-      required: [argument],
-    },
-  },
-});
+import { chat } from "./ollama.js";
+import { describeTool } from "./tool.js";
 
 const TOOLS = [
-  tool("read_file", "Read one file. Use it when the path is known.", "path"),
-  tool("search_text", "Search all files for a text. Use it when the path is not known.", "text"),
+  describeTool("read_file", "Read one file. Use it when the path is known.", "path"),
+  describeTool(
+    "search_text",
+    "Search all files for a text. Use it when the path is not known.",
+    "text",
+  ),
 ];
 
 /** Small versions of what chari does. A null tool means that the right answer needs none. */
@@ -52,7 +43,13 @@ export async function benchModel(
   let tokens = 0;
   let seconds = 0;
   for (const task of TASKS) {
-    const answer = await askModel(name, task.question, TOOLS, context);
+    const answer = await chat(
+      name,
+      [{ role: "user", content: task.question }],
+      TOOLS,
+      200,
+      context,
+    );
     tokens += answer.tokens;
     seconds += answer.seconds;
     const [first] = answer.calls;
