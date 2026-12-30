@@ -28,7 +28,7 @@ on:
 
 # 🧩 jobs: named work units
 jobs:
-  # 🧪 check: the full gate on Linux and Windows
+  # 🧪 check: the full gate on Linux and Windows (`macos.yml` covers the Mac)
   check:
     strategy:
       # 🔎 fail-fast off: one failing system does not hide the others
@@ -48,6 +48,8 @@ jobs:
       # 📊 coverage: fails when a core module drops below its threshold
       - run: npm run vitest:coverage
         if: runner.os == 'Linux'
+      # 📥 pack try: install the package like a person would, and run it
+      - run: npm run pack:try
       # 📦 pack smoke: dry-run tarball must include dist/ (prepublish shape)
       - run: npm run vk -- npm:pack:smoke
         if: runner.os == 'Linux'

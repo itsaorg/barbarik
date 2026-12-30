@@ -125,11 +125,12 @@ Git, Git Flow, GitHub, npm and changesets go through `vk`. Every command that ch
 | `vk gh:label:sync`                                                              | Creates and updates the labels in `.github/labels.json`                                               |
 | `vk npm:deps:add`, `remove`, `update`, `outdated`                               | Dependencies                                                                                          |
 | `vk npm:pack:smoke`                                                             | Checks the files of the package without publishing it                                                 |
+| `npm run pack:try`                                                              | Installs the package in a temporary repo like a person would, and runs it there                       |
 | `vk npm:publish:local`, `npm:trust`, `npm:release`, `npm:deprecate:reservation` | Reserves the name, sets up Trusted Publishing, publishes, and deprecates the placeholder              |
 
 Do not run `npm:publish:local`, `npm:trust` or `npm:release` unless a maintainer asked you to. Trusted Publishing is bound to `.github/workflows/release.yml`. A fix for an old line gets a tag such as `line-v1`, so `latest` stays on the highest version.
 
-Hooks and GitHub Actions use the same commands. CI does not publish.
+Hooks and GitHub Actions use the same commands. CI does not publish. It runs on Linux and Windows, and on a Mac for a `release/*` pull request into `main`.
 
 ## 📁 Config and scripts
 

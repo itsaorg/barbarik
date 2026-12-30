@@ -10,19 +10,28 @@
 
 ![A person or an agent runs brk, which reads brk.json and calls vk for the repo, the board and Git Flow](https://raw.githubusercontent.com/itsaorg/barbarik/main/docs/images/overview.svg)
 
-## 📋 Requirements
+## 🚀 Quick start
 
-- Node.js 26
-- `vk` 0.3.0 or newer, pinned by the repo or installed with `npm install --global @itsaorg/vishwakarma`
-
-## 🚀 Try it from this repo
+You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.3.0 or newer.
 
 ```bash
-git clone https://github.com/itsaorg/barbarik.git
-cd barbarik
-npm run setup
-npm run brk -- info
+npm install --global @itsaorg/vishwakarma @itsaorg/barbarik
+brk info
+brk init --dry-run
+brk init
 ```
+
+`brk info` shows what `brk` found. `brk init` writes the subagents and skills into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
+
+To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`.
+
+To try the newest code instead, clone this repo, run `npm run setup`, and then `npm run brk -- info`.
+
+## 🎫 From a card to a pull request
+
+![A card goes through darshan, sankalpa, pariksha and samarpana to a pull request, and a person merges it](https://raw.githubusercontent.com/itsaorg/barbarik/main/docs/images/workflow.svg)
+
+Two agents never get the same card. The second one gets exit code `2` and takes another. A person reviews and merges the pull request.
 
 ## ⌨️ Commands
 
@@ -93,13 +102,20 @@ The tools start these on their own when they fit. You can also type them:
 | `/pre-ship-audit`    | Finds what does not belong in the pull request        |
 | `/safe-ops`          | Plan first, then a yes, then the change               |
 
+## 🤝 For agents and CI
+
+- `--json` prints one JSON object on stdout. Logs go to stderr.
+- `--yes` answers every question. Without a terminal, a command that would ask stops instead.
+- `--dry-run` shows what would change, and changes nothing.
+- Exit codes: `0` success, `1` error, `2` blocked by a policy or by somebody else's work.
+
 ## 🔒 What it does not do
 
 - It never asks for, stores or prints a token. GitHub access comes from your own `gh` sign-in.
 - It never shows a local model a file that Git does not track, a key, `.envs/` or `data/`.
 - It never opens `vk.json`. Everything about the repo comes from `vk` itself.
 
-## 🤝 Contributing
+## 🛠️ Contributing
 
 See [CONTRIBUTING](https://github.com/itsaorg/barbarik/blob/main/.github/CONTRIBUTING.md).
 
