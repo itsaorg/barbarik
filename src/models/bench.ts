@@ -14,6 +14,9 @@ const TOOLS = [
   ),
 ];
 
+// Thinking models need a few hundred tokens before they call a tool.
+const MAX_TOKENS = 1500;
+
 /** Small versions of what chari does. A null tool means that the right answer needs none. */
 const TASKS: { question: string; tool: string | null; argument: string }[] = [
   {
@@ -47,7 +50,7 @@ export async function benchModel(
       name,
       [{ role: "user", content: task.question }],
       TOOLS,
-      200,
+      MAX_TOKENS,
       context,
     );
     tokens += answer.tokens;

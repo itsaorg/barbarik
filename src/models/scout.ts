@@ -84,7 +84,7 @@ export async function scoutRepo(
   ];
   const opened = new Set<string>();
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
-    const { message, calls } = await chat(model, messages, TOOLS, 1000, context);
+    const { message, calls } = await chat(model, messages, TOOLS, 2000, context);
     if (calls.length === 0) {
       return { answer: message.content.trim(), opened: [...opened] };
     }

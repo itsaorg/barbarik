@@ -148,7 +148,6 @@ export async function chat(
     messages,
     tools,
     stream: false,
-    think: false,
     options: { temperature: 0, seed: 1, num_predict: maxTokens, num_ctx: 8192 },
   };
   // The first question also loads the model, which takes a while from a slow disk.
