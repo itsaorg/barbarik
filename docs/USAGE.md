@@ -3,6 +3,7 @@
 - [🧭 Three ways to run it](#-three-ways-to-run-it)
 - [🔎 See what brk uses](#-see-what-brk-uses)
 - [🤖 Subagents and skills](#-subagents-and-skills)
+- [🎫 Take a card](#-take-a-card)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
@@ -94,6 +95,38 @@ What each subagent may do:
 | `sutradhar` | Read, search, look things up online | Read, look things up online |
 
 > ⚠️ Antigravity has no read-only setting. Its files leave out the tools that write files or run commands, but Antigravity still adds the tools of your MCP servers. It also has no documented tool for searching files, so there `chari` reads the files that you name.
+
+## 🎫 Take a card
+
+```bash
+brk next
+brk next --agent claude --role shilpi --json
+brk next --all
+brk next --agent claude --watch --timeout 30
+brk claim 12 --agent claude --role shilpi
+brk claim 12 --agent claude --dry-run
+brk dispatch 12 --agent claude
+brk dispatch --agent claude --role shilpi --json
+brk dispatch --agent claude --dry-run
+```
+
+`brk next` shows the cards of this repo that are ready, the most urgent first. A card that names another agent or role is left out, and a card without one is open to everybody.
+
+`brk dispatch` claims a card and opens a branch for it in a folder of its own. Its answer has the `branch` and the `path` to work in. Without a number it takes the first card that fits, and tries the next one when somebody was faster. It also links the skills there.
+
+```mermaid
+flowchart LR
+    N["brk next"] --> C["Claim the card"]
+    C -- "somebody was first" --> X["Exit code 2"]
+    C --> W["Open the worktree"]
+    W -- fails --> R["Release the claim"]
+    W --> P["branch and path"]
+```
+
+- `--watch` waits until there is a card. It asks every 60 seconds, and slows down to every 5 minutes while nothing changes. After `--timeout` minutes it stops with an empty list and exit code `0`.
+- `brk claim` and `brk dispatch` exit with `2` when the card is not ready or another agent has it.
+- A bug gets a `bugfix/` branch, every other card a `feature/` branch.
+- A repo without GitHub keeps its cards in `.agents/tasks.json`, and the commands are the same.
 
 ## 🔍 Hand a change to parikshak
 

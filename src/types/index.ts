@@ -51,6 +51,8 @@ export interface CliContext {
   /** Whether a person can answer questions. */
   interactive: boolean;
   exec: Exec;
+  /** Waits. Tests return at once. */
+  sleep: (seconds: number) => Promise<void>;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
 }
@@ -81,6 +83,25 @@ export type InitChange =
   | { kind: "write"; path: string; content: string }
   | { kind: "link"; path: string; target: string }
   | { kind: "unlink"; path: string };
+
+/** A card on the board, as vk gives it. `repo` is null in a repo without GitHub. */
+export interface Card {
+  repo: string | null;
+  number: number;
+  title: string;
+  url: string | null;
+  status: string;
+  priority: string | null;
+  role: string | null;
+  agent: string | null;
+  labels: string[];
+}
+
+/** Who wants a card. */
+export interface Who {
+  agent?: string | undefined;
+  role?: string | undefined;
+}
 
 /** What `brk init` would do, what it leaves alone, and what it cannot fix. */
 export interface InitPlan {

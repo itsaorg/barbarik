@@ -52,6 +52,7 @@ export function fakeContext(
     platform: process.platform,
     interactive: false,
     exec: () => ({ code: null, stdout: "", stderr: "no programs in tests" }),
+    sleep: () => Promise.resolve(),
     stdout: (text) => {
       out += text;
     },

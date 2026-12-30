@@ -26,6 +26,11 @@ function realPlace(file: string): string | null {
   return existsSync(file) ? realpathSync.native(file) : null;
 }
 
+/** Whether `brk init` linked skills in this repo before. */
+export function hasLinks(root: string): boolean {
+  return isOurs(readText(path.join(root, IGNORE)) ?? "");
+}
+
 /** Plans one file: write it, leave it, or keep the version of the repo. */
 function planFile(root: string, file: string, content: string, plan: InitPlan): void {
   const current = readText(path.join(root, file));
