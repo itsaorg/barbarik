@@ -29,7 +29,7 @@ npm run brk -- info
 | Command               | What it does                                     |
 | --------------------- | ------------------------------------------------ |
 | `brk info`            | Show the repo, its config and the vk it uses     |
-| `brk init`            | Write the four subagents and link the skills     |
+| `brk init`            | Write the subagents and skills for both tools    |
 | `brk next`            | Show the ready cards that an agent can take      |
 | `brk claim`           | Claim a card, so that no other agent works on it |
 | `brk dispatch`        | Claim a card and open its worktree               |
@@ -50,6 +50,19 @@ npm run brk -- info
 | `sutradhar` | The architect: planning and system design     | Opus                      |
 
 `brk init` writes them for Claude Code and Antigravity. `chari` and `parikshak` get no tool that writes files or runs commands.
+
+## 🪷 The six workflows
+
+Type them in Claude Code or Antigravity after `brk init`:
+
+| Workflow     | What it does                                            |
+| ------------ | ------------------------------------------------------- |
+| `/prashna`   | Asks what a plan still leaves open, and changes nothing |
+| `/darshan`   | Shows the cards this agent can take                     |
+| `/sankalpa`  | Claims a card, opens its worktree and builds it         |
+| `/pariksha`  | Runs the checks, then a review by `parikshak`           |
+| `/samarpana` | Opens the pull request, and never merges it             |
+| `/astra`     | Says which subagent and model fit a task                |
 
 ## 🔒 What it does not do
 

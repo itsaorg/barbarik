@@ -3,6 +3,7 @@
 - [🧭 Three ways to run it](#-three-ways-to-run-it)
 - [🔎 See what brk uses](#-see-what-brk-uses)
 - [🤖 Subagents and skills](#-subagents-and-skills)
+- [🪷 The six workflows](#-the-six-workflows)
 - [🎫 Take a card](#-take-a-card)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [⚙️ brk.json](#️-brkjson)
@@ -69,7 +70,7 @@ brk init --yes --json
 brk init --check
 ```
 
-`brk init` writes the four subagents for both tools, and links the skills of the repo so that Claude Code finds them too. Run it after every clone and after a new version of `brk`.
+`brk init` writes the four subagents and the [six workflows](#-the-six-workflows) for both tools. It links every skill in `.agents/skills/` so that Claude Code finds it too. Run it after every clone and after a new version of `brk`.
 
 ```mermaid
 flowchart LR
@@ -79,7 +80,7 @@ flowchart LR
     I --> L
 ```
 
-- Commit the subagent files. The links stay out of Git, because Git on Windows would store each skill twice. `brk init` lists them in `.claude/skills/.gitignore`.
+- Commit the subagents and `.agents/skills/`. The links stay out of Git, because Git on Windows would store each skill twice. `brk init` lists them in `.claude/skills/.gitignore`.
 - Your own subagents and skills stay as they are, even with the same name. To change one of mine, delete the line at the top that says Barbarik made it, and edit the rest.
 - The models come from `brk.json`. Each file names the first Claude model on the list. For Antigravity, `haiku` becomes `flash`, and `sonnet` and `opus` become `pro`.
 - `--check` changes nothing and exits with `1` when a file is old or a link is broken.
@@ -95,6 +96,35 @@ What each subagent may do:
 | `sutradhar` | Read, search, look things up online | Read, look things up online |
 
 > ⚠️ Antigravity has no read-only setting. Its files leave out the tools that write files or run commands, but Antigravity still adds the tools of your MCP servers. It also has no documented tool for searching files, so there `chari` reads the files that you name.
+
+## 🪷 The six workflows
+
+The workflows are skills. Type `/` and the name in Claude Code or Antigravity, with what you want behind it.
+
+```text
+/prashna Should we cache the board?
+/darshan
+/sankalpa 12
+/pariksha
+/samarpana
+/astra Find every place that reads the config
+```
+
+```mermaid
+flowchart LR
+    P["/prashna: ask"] --> D["/darshan: look"]
+    D --> S["/sankalpa: build"]
+    S --> X["/pariksha: check"]
+    X -- "not ready" --> S
+    X --> R["/samarpana: pull request"]
+    R --> H["A person or another agent reviews"]
+```
+
+- `/sankalpa` and `/samarpana` change things that others see, so in Claude Code they start only when you type them. Antigravity has no such setting.
+- `/darshan` may run `brk next` in Claude Code without asking you each time.
+- `/prashna` changes nothing. Claude Code also refuses its tools for editing files while it runs.
+- `/samarpana` never merges. Somebody else reviews and merges the pull request.
+- `/astra` only gives advice. It does not start the task.
 
 ## 🎫 Take a card
 

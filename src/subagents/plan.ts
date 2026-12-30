@@ -4,6 +4,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import type { BrkConfig, InitChange, InitPlan, SubagentName } from "../types/index.js";
+import { packagedSkills } from "../skills/packaged.js";
 import { HEADER, MARKER, renderSubagent } from "./render.js";
 
 const FOLDERS = { claude: ".claude/agents", antigravity: ".agents/agents" } as const;
@@ -42,7 +43,7 @@ function planFile(root: string, file: string, content: string, plan: InitPlan): 
 }
 
 /** Plans the links that let Claude Code find the skills in `.agents/skills`. */
-function planLinks(root: string, plan: InitPlan): void {
+function planLinks(root: string, packaged: string[], plan: InitPlan): void {
   const skills = path.join(root, SKILLS);
   const links = path.join(root, LINKS);
   // A repo can link the whole folder. Then every skill is already in both places.
@@ -50,9 +51,10 @@ function planLinks(root: string, plan: InitPlan): void {
   if (place !== null && place === realPlace(skills)) {
     return;
   }
-  const names = existsSync(skills)
+  const found = existsSync(skills)
     ? readdirSync(skills).filter((name) => existsSync(path.join(skills, name, "SKILL.md")))
     : [];
+  const names = [...new Set([...found, ...packaged])].sort();
   const ignore = readText(path.join(root, IGNORE));
   const before: string[] =
     ignore !== null && isOurs(ignore) ? (ignore.match(/(?<=^\/).+$/gm) ?? []) : [];
@@ -66,7 +68,8 @@ function planLinks(root: string, plan: InitPlan): void {
       continue;
     }
     linked.push(name);
-    if (!stats || realPlace(file) !== realPlace(path.join(skills, name))) {
+    const real = realPlace(file);
+    if (real === null || real !== realPlace(path.join(skills, name))) {
       plan.changes.push({ kind: "link", path: link, target: `${SKILLS}/${name}` });
     }
   }
@@ -97,7 +100,15 @@ export function planInit(root: string, config: BrkConfig): InitPlan {
       planFile(root, `${FOLDERS[tool]}/${name}.md`, content, plan);
     }
   }
-  planLinks(root, plan);
+  const skills = packagedSkills();
+  for (const { name, content } of skills) {
+    planFile(root, `${SKILLS}/${name}/SKILL.md`, content, plan);
+  }
+  planLinks(
+    root,
+    skills.map(({ name }) => name),
+    plan,
+  );
   return plan;
 }
 
