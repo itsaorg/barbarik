@@ -3,7 +3,9 @@
 
 import { Command, CommanderError } from "commander";
 import { initConfig, validateConfig } from "../commands/config.js";
+import { diff } from "../commands/diff.js";
 import { info } from "../commands/info.js";
+import { init } from "../commands/init.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner } from "../types/index.js";
 import { ownVersion } from "../util/own-package.js";
@@ -55,6 +57,22 @@ export function createProgram(context: CliContext): {
     .command("info")
     .description("Show the repo, its config and the vk it uses")
     .action(() => run(() => info(context)));
+
+  program
+    .command("init")
+    .description("Write the four subagents for Claude Code and Antigravity, and link the skills")
+    .option("--check", "Change nothing, and fail when something is missing or old")
+    .action((local: { check?: boolean }) =>
+      run((options) => init(context, { ...options, ...local }, askConfirm)),
+    );
+
+  program
+    .command("diff")
+    .description("Write the changes of this branch to a file for parikshak")
+    .option("--base <ref>", "Compare with this branch or commit instead of develop")
+    .action((local: { base?: string }) =>
+      run((options) => diff(context, { ...options, ...local })),
+    );
 
   const config = program.command("config").description("Create or check brk.json");
   config

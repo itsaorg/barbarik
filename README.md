@@ -26,12 +26,14 @@ npm run brk -- info
 
 ## ⌨️ Commands
 
-| Command               | What it does                                 |
-| --------------------- | -------------------------------------------- |
-| `brk info`            | Show the repo, its config and the vk it uses |
-| `brk config init`     | Write a first `.barbarik/brk.json`           |
-| `brk config validate` | Check the config                             |
-| `brk config schema`   | Print the JSON Schema of the config          |
+| Command               | What it does                                  |
+| --------------------- | --------------------------------------------- |
+| `brk info`            | Show the repo, its config and the vk it uses  |
+| `brk init`            | Write the four subagents and link the skills  |
+| `brk diff`            | Write the changes of this branch for a review |
+| `brk config init`     | Write a first `.barbarik/brk.json`            |
+| `brk config validate` | Check the config                              |
+| `brk config schema`   | Print the JSON Schema of the config           |
 
 `barbarik` is the long name of the same command. The [usage guide](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md) has examples for each of them.
 
@@ -44,7 +46,7 @@ npm run brk -- info
 | `parikshak` | The examiner: read-only review of the changes | Sonnet, Grok Bot, local   |
 | `sutradhar` | The architect: planning and system design     | Opus                      |
 
-The config can already name their models. The subagents themselves come with [issue 2](https://github.com/itsaorg/barbarik/issues/2).
+`brk init` writes them for Claude Code and Antigravity. `chari` and `parikshak` get no tool that writes files or runs commands.
 
 ## 🔒 What it does not do
 
