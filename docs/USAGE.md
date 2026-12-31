@@ -1,6 +1,7 @@
 # 📖 Using brk
 
 - [🧭 Three ways to run it](#-three-ways-to-run-it)
+- [🚀 Set up a device and a repo](#-set-up-a-device-and-a-repo)
 - [🔎 See what brk uses](#-see-what-brk-uses)
 - [🤖 Subagents and skills](#-subagents-and-skills)
 - [🪷 The six workflows](#-the-six-workflows)
@@ -50,6 +51,36 @@ With `--json`, stdout holds one object and logs go to stderr. It always has `ok`
 ```
 
 Exit codes are `0` for success, `1` for an error, and `2` when a policy or somebody else's work is in the way.
+
+## 🚀 Set up a device and a repo
+
+```bash
+brk setup
+brk setup --dry-run
+```
+
+`brk setup` asks what it does not know yet, and does the rest. Run it after a clone, on a new device, or again at any time.
+
+```mermaid
+flowchart LR
+    A["Which agents do you use?"] --> T["Install what is missing"]
+    T --> S["Open each sign-in"]
+    S --> M["Offer a local model"]
+    M --> F["Write subagents and skills"]
+    F --> W["Ask whether brk may work here"]
+    W --> E["Show what is ready"]
+```
+
+| Who runs it                  | What happens                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| A person in a terminal       | Every step. Finished ones are skipped                                                        |
+| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, and adds no repo to watch |
+| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                |
+
+- A no, or a tool that cannot be installed, does not stop the other steps. The last lines say what was skipped, and the command for it.
+- The sign-ins belong to the tools. Neither `brk` nor `vk` sees or keeps a password or token.
+- A local model is offered when one fits the machine. When the disk is nearly full, it is skipped, and the message has the space that it needs.
+- Put it into the `setup` script of your `package.json`, so that every clone is ready after `npm run setup`.
 
 ## 🔎 See what brk uses
 

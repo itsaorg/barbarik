@@ -25,6 +25,7 @@ export function pickCommand(): Promise<string[]> {
     {
       message: "What do you want to do?",
       choices: [
+        { name: "Set up this device and repo", value: ["setup"] },
         { name: "Show this repo, its config and its vk", value: ["info"] },
         { name: "Show the cards that are ready", value: ["next"] },
         { name: "Set up the subagents and skills", value: ["init"] },

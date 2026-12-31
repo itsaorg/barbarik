@@ -54,6 +54,7 @@ export function fakeContext(
     home: tempTree(),
     ownModules: "nowhere",
     exec: () => ({ code: null, stdout: "", stderr: "no programs in tests" }),
+    run: () => null,
     sleep: () => Promise.resolve(),
     stdout: (text) => {
       out += text;
