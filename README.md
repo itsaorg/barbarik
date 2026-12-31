@@ -22,7 +22,7 @@ brk init
 
 `brk info` shows what `brk` found. `brk init` writes the subagents and skills into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
 
-To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`.
+To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`. A global `brk` then uses the pinned copy too.
 
 To try the newest code instead, clone this repo, run `npm run setup`, and then `npm run brk -- info`.
 

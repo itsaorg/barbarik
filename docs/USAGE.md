@@ -57,7 +57,9 @@ brk info --json
 brk info --verbose
 ```
 
-It shows the repo, the config, the models of each subagent, and which copy of `vk` it calls.
+It shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
+
+When a repo pins Barbarik in `node_modules`, the global `brk` hands over to that copy, so everybody in the repo gets the same version. Outside a Git repo, only a copy in the folder that you are in counts.
 
 ```mermaid
 flowchart LR
