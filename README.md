@@ -55,6 +55,12 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk pro add`         | Add a pack of skills and subagents, also from a private repo  |
 | `brk pro update`      | Get the newest version of a pack                              |
 | `brk pro remove`      | Delete the files of a pack                                    |
+| `brk device setup`    | Ask which agents you use, and how much of them `brk` may use  |
+| `brk device show`     | Show these answers                                            |
+| `brk device set`      | Change one of them                                            |
+| `brk watch add`       | Put a repo on the list of repos that `brk` may work in        |
+| `brk watch remove`    | Take a repo off that list                                     |
+| `brk watch list`      | Show the list                                                 |
 | `brk config init`     | Write a first `.barbarik/brk.json`                            |
 | `brk config validate` | Check the config                                              |
 | `brk config schema`   | Print the JSON Schema of the config                           |
