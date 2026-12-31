@@ -32,7 +32,7 @@ export function tempTree(files: Record<string, unknown> = {}): string {
 }
 
 /** The files of a vk that answers with the given script, below a `node_modules` folder. */
-export function fakeVk(script: string, version = "0.3.0", modules = "node_modules") {
+export function fakeVk(script: string, version = "0.4.0", modules = "node_modules") {
   const folder = `${modules}/@itsaorg/vishwakarma`;
   return {
     [`${folder}/package.json`]: { version, type: "module", bin: { vk: "main.js" } },
@@ -52,6 +52,7 @@ export function fakeContext(
     platform: process.platform,
     interactive: false,
     home: tempTree(),
+    ownModules: "nowhere",
     exec: () => ({ code: null, stdout: "", stderr: "no programs in tests" }),
     sleep: () => Promise.resolve(),
     stdout: (text) => {

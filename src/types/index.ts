@@ -52,6 +52,8 @@ export interface CliContext {
   interactive: boolean;
   /** The home folder of the person. */
   home: string;
+  /** The packages inside this copy of Barbarik. */
+  ownModules: string;
   exec: Exec;
   /** Waits. Tests return at once. */
   sleep: (seconds: number) => Promise<void>;
@@ -173,6 +175,12 @@ export interface Workspace {
 /** What is in the folder of a repo. `blocked` means that something else is there. */
 export type RepoPlace =
   { state: "present" } | { state: "missing" } | { state: "blocked"; reason: string };
+
+/** A skill in this package, with the text that goes to a repo or a device. */
+export interface PackagedSkill {
+  name: string;
+  content: string;
+}
 
 /** Everything that goes into the file of a subagent. */
 export interface AgentFile extends SubagentSpec {

@@ -4,13 +4,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createProgram } from "../../src/cli/program.js";
-import { packagedSkills } from "../../src/skills/packaged.js";
+import { deviceSkills, packagedSkills } from "../../src/skills/packaged.js";
 import { fakeContext } from "../helpers.js";
 
 const skills = packagedSkills();
 const text = (name: string) => skills.find((skill) => skill.name === name)?.content ?? "";
 
-describe.each(skills)("the skill $name", ({ name, content }) => {
+describe.each([...skills, ...deviceSkills()])("the skill $name", ({ name, content }) => {
   const [, header = "", body = ""] = /^---\n([^]*?)\n---\n([^]*)$/.exec(content) ?? [];
 
   it("has a header that strict readers accept", () => {
@@ -50,6 +50,13 @@ it("says nothing about files and scripts of agentic-kit", () => {
   expect(skills.filter(({ content }) => old.test(content)).map(({ name }) => name)).toEqual([]);
 });
 
+it("gives the skills of a device names that no repo skill has", () => {
+  const names = deviceSkills().map(({ name }) => name);
+  expect(names).toEqual(["brk-add", "brk-new", "brk-status"]);
+  // In Claude Code a global skill would hide the one of the repo.
+  expect(skills.filter(({ name }) => name.startsWith("brk-"))).toEqual([]);
+});
+
 it("has a prompt for every skill that a tool may start on its own", () => {
   const prompts = JSON.parse(readFileSync("scripts/skills/prompts.json", "utf8")) as object;
   const automatic = skills.filter(
@@ -60,6 +67,8 @@ it("has a prompt for every skill that a tool may start on its own", () => {
 
 it("is described in the README", () => {
   const readme = readFileSync("README.md", "utf8");
-  const missing = readdirSync("skills").filter((name) => !readme.includes(`\`/${name}\``));
+  const missing = [...readdirSync("skills"), ...readdirSync("device-skills")].filter(
+    (name) => !readme.includes(`\`/${name}\``),
+  );
   expect(missing).toEqual([]);
 });

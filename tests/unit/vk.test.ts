@@ -1,6 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { runCli } from "../../src/cli/program.js";
@@ -26,6 +27,17 @@ describe("finding vk", () => {
       const onLinux = context({ platform: "linux", env: { PATH: `/none:${linux}/bin` } });
       expect(findVk(tempTree(), onLinux)).toMatchObject({ version: "0.6.0", source: "global" });
     }
+  });
+
+  it("takes the vk that npm put inside Barbarik, unless the one on PATH is new enough", () => {
+    const ownModules = path.join(tempTree(fakeVk("", "0.7.0")), "node_modules");
+    const find = (version: string) =>
+      findVk(
+        tempTree(),
+        context({ platform: "win32", ownModules, env: { PATH: tempTree(fakeVk("", version)) } }),
+      );
+    expect(find("0.5.0")).toMatchObject({ version: "0.5.0" });
+    expect(find("0.3.1")).toMatchObject({ version: "0.7.0", source: "global" });
   });
 
   it("gives the command that fixes a missing or old vk", async () => {

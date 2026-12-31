@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { homedir } from "node:os";
+import path from "node:path";
 import process from "node:process";
 import { setTimeout } from "node:timers/promises";
 import { findLocalInstall } from "../handoff/find-local.js";
@@ -25,6 +26,7 @@ process.exitCode = local
       platform: process.platform,
       interactive: process.stdin.isTTY && process.stderr.isTTY && !process.env.CI,
       home: homedir(),
+      ownModules: path.join(ownRoot, "node_modules"),
       exec,
       sleep: (seconds) => setTimeout(seconds * 1000),
       stdout: (text) => process.stdout.write(text),

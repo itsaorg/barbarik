@@ -11,7 +11,7 @@
 
 ## 🚀 Quick start
 
-You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.3.0 or newer.
+You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.4.0 or newer.
 
 ```bash
 npm install --global @itsaorg/vishwakarma @itsaorg/barbarik
@@ -20,7 +20,7 @@ brk init --dry-run
 brk init
 ```
 
-`brk info` shows what `brk` found. `brk init` writes the subagents and skills into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
+`brk info` shows what `brk` found. `brk init` writes the subagents, the skills and a short section of `AGENTS.md` into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
 
 To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`. A global `brk` then uses the pinned copy too.
 
@@ -51,6 +51,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk ws:bootstrap`    | Clone the missing repos of a list into this folder            |
 | `brk ws:status`       | Show branch, open work and distance from GitHub for each repo |
 | `brk host setup`      | Let `vk` install the tools of this machine                    |
+| `brk host skills`     | Install the three skills that work outside a prepared repo    |
 | `brk pro add`         | Add a pack of skills and subagents, also from a private repo  |
 | `brk pro update`      | Get the newest version of a pack                              |
 | `brk pro remove`      | Delete the files of a pack                                    |
@@ -100,6 +101,16 @@ The tools start these on their own when they fit. You can also type them:
 | `/verify-quiet`      | Runs all checks and shows only what failed            |
 | `/pre-ship-audit`    | Finds what does not belong in the pull request        |
 | `/safe-ops`          | Plan first, then a yes, then the change               |
+
+## 🌍 Three skills for the device
+
+`brk host skills` installs them for every folder. All other skills stay in the repo, so each repo keeps its own version.
+
+| Skill         | What it does                                              |
+| ------------- | --------------------------------------------------------- |
+| `/brk-new`    | Starts a project from a blueprint or from an empty folder |
+| `/brk-add`    | Adds Barbarik to a repo that exists                       |
+| `/brk-status` | Shows your cards, pull requests and what waits for you    |
 
 ## 🤝 For agents and CI
 
