@@ -15,6 +15,7 @@ import { modelsBench, modelsList, modelsPrune, modelsPull } from "../commands/mo
 import { next } from "../commands/next.js";
 import { proAdd, proRemove, proUpdate } from "../commands/pro.js";
 import { route, scout } from "../commands/route.js";
+import { rules } from "../commands/rules.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
 import { ownVersion } from "../util/own-package.js";
@@ -67,6 +68,12 @@ export function createProgram(context: CliContext): {
     .command("info")
     .description("Show the repo, its config and the vk it uses")
     .action(() => run(() => info(context)));
+
+  program
+    .command("rules")
+    .description("Show what agents may do here, and which files need a person")
+    .argument("[files...]", "Files to look up")
+    .action((files: string[]) => run(() => rules(files, context)));
 
   program
     .command("init")

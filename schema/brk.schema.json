@@ -17,13 +17,23 @@
           "type": "object",
           "properties": {
             "models": {
-              "default": ["local", "haiku"],
+              "default": [
+                "local",
+                "haiku"
+              ],
               "description": "Models in order. The first one that fits the machine and the task is used.",
               "minItems": 1,
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+                "enum": [
+                  "local",
+                  "haiku",
+                  "sonnet",
+                  "opus",
+                  "grok-build",
+                  "grok-bot"
+                ]
               }
             }
           },
@@ -35,13 +45,24 @@
           "type": "object",
           "properties": {
             "models": {
-              "default": ["sonnet", "grok-build", "local"],
+              "default": [
+                "sonnet",
+                "grok-build",
+                "local"
+              ],
               "description": "Models in order. The first one that fits the machine and the task is used.",
               "minItems": 1,
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+                "enum": [
+                  "local",
+                  "haiku",
+                  "sonnet",
+                  "opus",
+                  "grok-build",
+                  "grok-bot"
+                ]
               }
             }
           },
@@ -53,13 +74,24 @@
           "type": "object",
           "properties": {
             "models": {
-              "default": ["sonnet", "grok-bot", "local"],
+              "default": [
+                "sonnet",
+                "grok-bot",
+                "local"
+              ],
               "description": "Models in order. The first one that fits the machine and the task is used.",
               "minItems": 1,
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+                "enum": [
+                  "local",
+                  "haiku",
+                  "sonnet",
+                  "opus",
+                  "grok-build",
+                  "grok-bot"
+                ]
               }
             }
           },
@@ -71,17 +103,85 @@
           "type": "object",
           "properties": {
             "models": {
-              "default": ["opus"],
+              "default": [
+                "opus"
+              ],
               "description": "Models in order. The first one that fits the machine and the task is used.",
               "minItems": 1,
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": ["local", "haiku", "sonnet", "opus", "grok-build", "grok-bot"]
+                "enum": [
+                  "local",
+                  "haiku",
+                  "sonnet",
+                  "opus",
+                  "grok-build",
+                  "grok-bot"
+                ]
               }
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "description": "What agents may do here. The stricter of repo and person wins.",
+      "default": {},
+      "type": "object",
+      "properties": {
+        "agents": {
+          "default": [
+            "claude",
+            "antigravity",
+            "grok"
+          ],
+          "description": "The agents that may work here. An empty list means none.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "antigravity",
+              "grok"
+            ]
+          }
+        },
+        "runsPerDay": {
+          "description": "The most runs a day for each agent.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "minutesPerRun": {
+          "description": "The longest a run may take.",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 720
+        },
+        "turnsPerRun": {
+          "description": "The most turns in a run.",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 2000
+        },
+        "atOnce": {
+          "description": "The most runs at the same time.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "personPaths": {
+          "default": [],
+          "description": "Paths that need a person. Workflows, vk.json and brk.json always do.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/!])(?!(?:.*\\/)?\\.\\.(?:\\/|$))[^\\\\]+$"
+          }
         }
       },
       "additionalProperties": false

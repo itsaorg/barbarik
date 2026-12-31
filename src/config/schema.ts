@@ -25,6 +25,37 @@ function subagent(job: string, models: z.infer<typeof model>[]) {
     .describe(job);
 }
 
+const limit = (min: number, max: number, text: string) =>
+  z.number().int().min(min).max(max).optional().describe(text);
+
+const personPath = z
+  .string()
+  .min(1)
+  .regex(
+    /^(?![/!])(?!(?:.*\/)?\.\.(?:\/|$))[^\\]+$/,
+    "Use a path from the root, as in db/ or **/*.sql.",
+  );
+
+const rules = z
+  .strictObject({
+    agents: z
+      .array(
+        z.enum(["claude", "antigravity", "grok"], { error: "Use claude, antigravity or grok." }),
+      )
+      .default(["claude", "antigravity", "grok"])
+      .describe("The agents that may work here. An empty list means none."),
+    runsPerDay: limit(1, 500, "The most runs a day for each agent."),
+    minutesPerRun: limit(5, 720, "The longest a run may take."),
+    turnsPerRun: limit(5, 2000, "The most turns in a run."),
+    atOnce: limit(1, 8, "The most runs at the same time."),
+    personPaths: z
+      .array(personPath)
+      .default([])
+      .describe("Paths that need a person. Workflows, vk.json and brk.json always do."),
+  })
+  .prefault({})
+  .describe("What agents may do here. The stricter of repo and person wins.");
+
 /** The shape of `.barbarik/brk.json`. */
 export const brkConfigSchema = z
   .strictObject({
@@ -42,6 +73,7 @@ export const brkConfigSchema = z
       })
       .prefault({})
       .describe("The four subagents and their models."),
+    rules,
   })
   .meta({ title: "brk.json", description: "Repo config for @itsaorg/barbarik." });
 
