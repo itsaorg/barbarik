@@ -9,7 +9,7 @@ import { CliError } from "../cli/cli-error.js";
 import { brkConfigSchema } from "../config/schema.js";
 import { NO_QUESTIONS } from "../git/github.js";
 import { readGit } from "../git/run.js";
-import { packagedSkills } from "../skills/packaged.js";
+import { deviceSkills, packagedSkills } from "../skills/packaged.js";
 import { SUBAGENTS } from "../subagents/catalog.js";
 import { FOLDERS, SKILLS } from "../subagents/plan.js";
 import { MARKER, renderAgentFile } from "../subagents/render.js";
@@ -53,7 +53,8 @@ function readFolder(folder: string, repo: string, commit: string): Pack {
     );
   }
   const files: Pack["files"] = new Map();
-  const taken = [...Object.keys(SUBAGENTS), ...packagedSkills().map(({ name }) => name)];
+  const skillsOfBarbarik = [...packagedSkills(), ...deviceSkills()].map(({ name }) => name);
+  const taken = [...Object.keys(SUBAGENTS), ...skillsOfBarbarik];
   const check = (name: string) => {
     if (!NAME.test(name) || taken.includes(name)) {
       throw new CliError(`${repo} cannot use the name ${name}. It is wrong or Barbarik has it.`);

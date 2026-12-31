@@ -5,8 +5,9 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "
 import path from "node:path";
 import type { BrkConfig, InitChange, InitPlan, SubagentName } from "../types/index.js";
 import { readPacks } from "../packs/state.js";
-import { packagedSkills } from "../skills/packaged.js";
+import { deviceSkills, packagedSkills } from "../skills/packaged.js";
 import { HEADER, MARKER, renderSubagent } from "./render.js";
+import { IMPORT, RULES, withSection } from "./sections.js";
 
 export const FOLDERS = { claude: ".claude/agents", antigravity: ".agents/agents" } as const;
 export const SKILLS = ".agents/skills";
@@ -14,12 +15,12 @@ export const LINKS = ".claude/skills";
 const IGNORE = `${LINKS}/.gitignore`;
 
 /** Reads a text file with the line endings that Barbarik writes, or null when there is none. */
-function readText(file: string): string | null {
+export function readText(file: string): string | null {
   return existsSync(file) ? readFileSync(file, "utf8").replaceAll("\r\n", "\n") : null;
 }
 
 /** Whether Barbarik made a file: the marker is in one of its first lines. */
-function isOurs(text: string): boolean {
+export function isOurs(text: string): boolean {
   return text.split("\n", 3).join("\n").includes(MARKER);
 }
 
@@ -99,6 +100,33 @@ function planLinks(root: string, packaged: string[], plan: InitPlan): void {
   }
 }
 
+/** Plans the part of a shared file that belongs to Barbarik. The rest is the repo's own. */
+function planSection(root: string, file: string, part: string, plan: InitPlan): void {
+  const full = path.join(root, file);
+  const raw = existsSync(full) ? readFileSync(full, "utf8") : "";
+  const text = raw.replaceAll("\r\n", "\n");
+  const content = withSection(text, part);
+  if (content === null) {
+    plan.problems.push(`${file} has only one of the two comments around the part of Barbarik.`);
+  } else if (content !== text) {
+    const lines = raw.includes("\r\n") ? content.replaceAll("\n", "\r\n") : content;
+    plan.changes.push({ kind: "write", path: file, content: lines });
+  }
+}
+
+/** Plans the rules in `AGENTS.md`, and the line in `CLAUDE.md` that points there. */
+function planRules(root: string, plan: InitPlan): void {
+  planSection(root, "AGENTS.md", RULES, plan);
+  const claude = path.join(root, "CLAUDE.md");
+  const place = realPlace(claude);
+  // A repo may link the two files, or already point from one to the other.
+  const same = place !== null && place === realPlace(path.join(root, "AGENTS.md"));
+  const text = readText(claude) ?? "";
+  if (!same && (text.includes(MARKER) || !new RegExp(`^\\s*${IMPORT}\\s*$`, "m").test(text))) {
+    planSection(root, "CLAUDE.md", IMPORT, plan);
+  }
+}
+
 /** Compares a repo with what Barbarik wants in it. It changes nothing. */
 export function planInit(root: string, config: BrkConfig): InitPlan {
   const plan: InitPlan = { changes: [], kept: [], problems: [] };
@@ -112,6 +140,12 @@ export function planInit(root: string, config: BrkConfig): InitPlan {
   for (const { name, content } of skills) {
     planFile(root, `${SKILLS}/${name}/SKILL.md`, content, plan);
   }
+  for (const { name } of deviceSkills()) {
+    if (existsSync(path.join(root, SKILLS, name)) || existsSync(path.join(root, LINKS, name))) {
+      plan.kept.push(`The skill ${name} of this repo has the name of a skill for the device.`);
+    }
+  }
+  planRules(root, plan);
   planLinks(
     root,
     skills.map(({ name }) => name),

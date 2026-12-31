@@ -24,7 +24,7 @@ describe("brk", () => {
       ok: true,
       mode: "organization",
       brk: { source: "global" },
-      vk: { version: "0.3.0", source: "repo" },
+      vk: { version: "0.4.0", source: "repo" },
       config: { file: null, value: { subagents: { sutradhar: { models: ["opus"] } } } },
       warnings: ["Old."],
     });

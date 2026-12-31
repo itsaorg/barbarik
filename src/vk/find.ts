@@ -11,7 +11,7 @@ import { isRecord, readJson } from "../util/read-json.js";
 const VK_PACKAGE = "@itsaorg/vishwakarma";
 
 /** The oldest vk with every command Barbarik calls. */
-export const MIN_VK = "0.3.0";
+export const MIN_VK = "0.4.0";
 
 /** Reads a copy of vk from a `node_modules` folder. The name `vk` on npm is another package. */
 function readInstall(modules: string, source: VkInstall["source"]): VkInstall | null {
@@ -55,11 +55,12 @@ export function isAtLeast(version: string, wanted: string): boolean {
 /** Finds vk: the copy the repo pins, or else the global one. */
 export function findVk(root: string, context: CliContext): VkInstall {
   const pinned = readInstall(path.join(root, "node_modules"), "repo");
+  // npm also puts a vk inside a global Barbarik, because it is a peer.
+  const others = [...globalModules(context), context.ownModules]
+    .map((modules) => readInstall(modules, "global"))
+    .filter((found) => found !== null);
   const install =
-    pinned ??
-    globalModules(context)
-      .map((modules) => readInstall(modules, "global"))
-      .find((found) => found !== null);
+    pinned ?? others.find(({ version }) => isAtLeast(version, MIN_VK)) ?? others.at(0);
   if (!install) {
     throw new CliError(
       `Barbarik needs vk ${MIN_VK} or newer. Install it with: npm install --global ${VK_PACKAGE}`,

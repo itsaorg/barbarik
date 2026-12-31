@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Command, CommanderError } from "commander";
+import { hostSkills } from "../commands/host-skills.js";
 import { hostSetup } from "../commands/host.js";
 import { workspaceBootstrap, workspaceStatus } from "../commands/workspace.js";
 import { initConfig, validateConfig } from "../commands/config.js";
@@ -195,6 +196,11 @@ export function createProgram(context: CliContext): {
     .action((tools: string[], local: { profile?: string }) =>
       run((options) => hostSetup(tools, context, { ...options, ...local }, askConfirm)),
     );
+
+  host
+    .command("skills")
+    .description("Install /brk-new, /brk-add and /brk-status for every folder")
+    .action(() => run((options) => hostSkills(context, options, askConfirm)));
 
   const config = program.command("config").description("Create or check brk.json");
   config

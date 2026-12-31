@@ -93,6 +93,22 @@ flowchart LR
 - `--check` changes nothing and exits with `1` when a file is old or a link is broken.
 - Windows needs no admin rights and no Developer Mode for the links. After you move the repo there, run `brk init` again.
 
+### AGENTS.md
+
+`brk init` also keeps a short section with the rules for agents in `AGENTS.md`, between two comments. Antigravity reads that file. `CLAUDE.md` gets the line `@AGENTS.md`, so Claude Code reads it too. The rest of both files is yours and stays as it is.
+
+### Skills for every folder
+
+```bash
+brk host skills
+brk host skills --dry-run
+brk host skills --yes --json
+```
+
+`/brk-new` starts a project, `/brk-add` adds Barbarik to a repo, and `/brk-status` shows where your work stands. They go to `~/.claude/skills/` for Claude Code and `~/.gemini/config/skills/` for Antigravity. A skill with the same name that you wrote yourself stays.
+
+Only these three are global. In Claude Code a global skill wins over one of the repo with the same name, so a global `/sankalpa` would replace the version that the repo pins.
+
 What each subagent may do:
 
 | Subagent    | Claude Code                         | Antigravity                 |
@@ -422,7 +438,7 @@ flowchart LR
 
 ## 🔧 How brk uses vk
 
-`brk` calls `vk` for everything about the repo, the machine and GitHub. It takes the copy that the repo pins in `node_modules`, or else the global one that npm installed next to a folder on your PATH.
+`brk` calls `vk` for everything about the repo, the machine and GitHub. It takes the copy that the repo pins in `node_modules`, or else the global one that npm installed next to a folder on your PATH. npm also installs a copy together with a global `brk`, because `vk` is a peer of it.
 
 ```mermaid
 flowchart LR
@@ -434,5 +450,5 @@ flowchart LR
     J --> B
 ```
 
-- When `vk` is missing or older than 0.3.0, the message has the command that fixes it.
+- When `vk` is missing or older than 0.4.0, the message has the command that fixes it.
 - When `vk` fails, `brk` gives its message and keeps its exit code, so `2` stays `2`.
