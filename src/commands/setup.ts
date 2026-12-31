@@ -91,7 +91,7 @@ export async function setup(
   };
   const step = async (id: string, act: () => Outcome | Promise<Outcome>) => {
     if (isPerson) {
-      context.stderr(`\n${id}\n`);
+      context.progress(id.charAt(0).toUpperCase() + id.slice(1));
     }
     let result: Outcome;
     try {

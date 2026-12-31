@@ -101,7 +101,7 @@ export async function scoutRepo(
       } catch (error) {
         content = error instanceof Error ? error.message : String(error);
       }
-      context.stderr(`${name} ${text}\n`);
+      context.progress(`${name} ${text}`);
       messages.push({ role: "tool", tool_name: name, content });
     }
   }

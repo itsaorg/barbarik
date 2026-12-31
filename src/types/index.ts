@@ -52,6 +52,7 @@ export interface GlobalOptions {
   json: boolean;
   dryRun: boolean;
   verbose: boolean;
+  quiet?: boolean;
 }
 
 /** Everything a command needs from the outside, so tests can replace it. */
@@ -61,6 +62,10 @@ export interface CliContext {
   platform: NodeJS.Platform;
   /** Whether a person can answer questions. */
   interactive: boolean;
+  /** Whether stderr is a terminal, so a person sees each step. */
+  terminal?: boolean;
+  /** Says what a long command does or waits for. `runCli` lets `--quiet` turn it off. */
+  progress: (text: string) => void;
   /** The home folder of the person. */
   home: string;
   /** The packages inside this copy of Barbarik. */

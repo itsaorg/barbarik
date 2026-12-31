@@ -34,7 +34,11 @@ export function callVk<T>(
   args: string[],
   shape: z.ZodType<T>,
   context: CliContext,
-  { timeoutMs, allowPartial = false }: { timeoutMs?: number; allowPartial?: boolean } = {},
+  {
+    timeoutMs,
+    allowPartial = false,
+    env,
+  }: { timeoutMs?: number; allowPartial?: boolean; env?: Record<string, string> } = {},
 ): { data: T; warnings: string[]; ok: boolean } {
   const vk = findVk(root, context);
   const name = `vk ${args.join(" ")}`;
@@ -42,7 +46,7 @@ export function callVk<T>(
     process.execPath,
     [vk.main, ...args, "--json"],
     root,
-    timeoutMs === undefined ? {} : { timeoutMs },
+    { ...(timeoutMs === undefined ? {} : { timeoutMs }), ...(env ? { env } : {}) },
   );
   const reply = parseReply(stdout);
   const partial = allowPartial && reply !== null && !reply.error;

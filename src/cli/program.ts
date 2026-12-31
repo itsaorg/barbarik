@@ -18,6 +18,7 @@ import { route, scout } from "../commands/route.js";
 import { rules } from "../commands/rules.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
+import { createReporter } from "../output/reporter.js";
 import { ownVersion } from "../util/own-package.js";
 import { CliError } from "./cli-error.js";
 import { addDeviceCommands } from "./device-commands.js";
@@ -38,17 +39,25 @@ function print(context: CliContext, options: GlobalOptions, result: CommandResul
 }
 
 /** Builds the command tree. `exitCode` gives the code of the command that ran. */
-export function createProgram(context: CliContext): {
+export function createProgram(base: CliContext): {
   program: Command;
   exitCode: () => number;
+  finish: (exitCode: number) => void;
 } {
   const program = new Command("brk");
   let exitCode: number = ExitCode.success;
+  let name = "";
+  const { context, start, finish } = createReporter(base, () => program.opts<GlobalOptions>());
+  program.hook("preAction", (_program, command) => {
+    const names: string[] = [];
+    for (let at = command; at.parent; at = at.parent) {
+      names.unshift(at.name());
+    }
+    name = names.join(" ");
+  });
   const run: Runner = async (action) => {
     const options = program.opts<GlobalOptions>();
-    if (options.verbose) {
-      context.stderr(`brk ${ownVersion()} in ${context.cwd}\n`);
-    }
+    start(name);
     const result = await action(options);
     print(context, options, result);
     exitCode = result.exitCode ?? ExitCode.success;
@@ -60,7 +69,8 @@ export function createProgram(context: CliContext): {
     .option("-y, --yes", "Take every default and ask nothing", false)
     .option("--json", "Print one JSON object on stdout and send logs to stderr", false)
     .option("--dry-run", "Show what would change and change nothing", false)
-    .option("--verbose", "Print more detail on stderr", false)
+    .option("--verbose", "Show every program that runs, with its time and output", false)
+    .option("--quiet", "Show only the result, without steps", false)
     .exitOverride()
     .configureOutput({ writeOut: context.stdout, writeErr: context.stderr });
 
@@ -227,7 +237,7 @@ export function createProgram(context: CliContext): {
     .action(() => {
       context.stdout(`${JSON.stringify(buildJsonSchema(), null, 2)}\n`);
     });
-  return { program, exitCode: () => exitCode };
+  return { program, exitCode: () => exitCode, finish };
 }
 
 /** Reports a failure and returns its exit code. */
@@ -246,7 +256,7 @@ function fail(context: CliContext, json: boolean, error: unknown): number {
 
 /** Runs the CLI with the arguments after `brk` and returns the exit code. */
 export async function runCli(args: string[], context: CliContext): Promise<number> {
-  const { program, exitCode } = createProgram(context);
+  const { program, exitCode, finish } = createProgram(context);
   try {
     let argv = args;
     if (argv.length === 0) {
@@ -257,11 +267,14 @@ export async function runCli(args: string[], context: CliContext): Promise<numbe
       argv = await pickCommand();
     }
     await program.parseAsync(argv, { from: "user" });
+    finish(exitCode());
     return exitCode();
   } catch (error) {
     if (error instanceof CommanderError && error.exitCode === 0) {
       return ExitCode.success;
     }
-    return fail(context, args.includes("--json"), error);
+    const code = fail(context, args.includes("--json"), error);
+    finish(code);
+    return code;
   }
 }
