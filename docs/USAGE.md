@@ -11,6 +11,7 @@
 - [🏹 Choose a model](#-choose-a-model)
 - [🗂️ A folder of repos](#️-a-folder-of-repos)
 - [👤 What agents may use](#-what-agents-may-use)
+- [📏 Rules of a repo](#-rules-of-a-repo)
 - [🎁 Packs](#-packs)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
@@ -383,6 +384,42 @@ flowchart LR
 - With `--yes`, `brk device setup` allows every installed agent four runs a day.
 - When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
 
+## 📏 Rules of a repo
+
+```bash
+brk rules
+brk rules .github/workflows/ci.yml db/schema.sql --json
+```
+
+A repo says in the `rules` part of `brk.json` which agents fit it and how much they may do. `brk rules` shows what is left after your own answers.
+
+```json
+{
+  "rules": {
+    "agents": ["claude"],
+    "minutesPerRun": 45,
+    "runsPerDay": 6,
+    "personPaths": ["db/", "**/*.sql"]
+  }
+}
+```
+
+```mermaid
+flowchart LR
+    B["Default branch on origin"] --> R["Rules of the repo"]
+    D["brk device setup"] --> P["Limits of the person"]
+    R --> S["The stricter one wins"]
+    P --> S
+```
+
+- `runsPerDay`, `minutesPerRun`, `turnsPerRun` and `atOnce` are limits. When repo and person both set one, the lower one counts. A repo that leaves one out has no say in it.
+- An agent works only when the repo lists it and you allowed it. Without `agents`, a repo allows all three.
+- `personPaths` needs a person for a file, a folder with everything in it, or a pattern. In a pattern, `*` stays in one folder and `**` does not.
+- Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
+- The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
+
+The program that works on cards by itself comes with a later version and keeps to these rules. Until then, `brk rules` only shows them.
+
 ## 🎁 Packs
 
 ```bash
@@ -457,7 +494,7 @@ The config is `.barbarik/brk.json`. A repo without one gets the defaults, and so
 }
 ```
 
-`models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
+[Rules of a repo](#-rules-of-a-repo) has the `rules` part. `models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
 
 A wrong config stops every command, and the message names the file, the field and the reason:
 

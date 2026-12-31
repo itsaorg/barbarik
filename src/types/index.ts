@@ -79,6 +79,17 @@ export type AgentId = "claude" | "antigravity" | "grok";
 /** What one person allows on one device. It never goes into a repo. */
 export type Device = z.infer<typeof deviceSchema>;
 
+/** What a repo says about the agents that work in it. */
+export type RepoRules = BrkConfig["rules"];
+
+/** What a run may do, after the rules of the repo and of the person. */
+export interface Allowance {
+  agents: Partial<Record<AgentId, { plan: string; runsPerDay: number }>>;
+  /** Null until a person answered the questions. */
+  limits: Pick<Device["limits"], "minutesPerRun" | "turnsPerRun" | "atOnce"> | null;
+  hours: string | null;
+}
+
 /** Asks a person. Tests answer instead. */
 export interface Questions {
   confirm: Confirm;
