@@ -230,6 +230,14 @@ export type Runner = (
   action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
 ) => Promise<void>;
 
+/** A copy of Barbarik that a repo pins. */
+export interface LocalInstall {
+  root: string;
+  /** The JavaScript file to run with Node.js. */
+  main: string;
+  version: string;
+}
+
 /** The copy of vk that Barbarik calls. */
 export interface VkInstall {
   /** The JavaScript file to run with Node.js. */

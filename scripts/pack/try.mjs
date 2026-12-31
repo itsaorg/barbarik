@@ -54,6 +54,9 @@ try {
     run(`"${path.join(bin, "barbarik")}" --version`) === manifest.version,
   );
   expect("brk info finds vk", JSON.parse(run(`${brk} info --json`)).ok === true);
+  const other = `node "${path.join(source, "dist/cli/main.js")}"`;
+  const { brk: copy } = JSON.parse(run(`${other} info --json`));
+  expect("another copy hands off to the one of the repo", copy.source === "repo");
   run(`${brk} init --yes`);
   const files = [
     ".claude/agents/chari.md",
