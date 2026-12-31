@@ -10,6 +10,7 @@ import { findLocalInstall } from "../handoff/find-local.js";
 import { HANDOFF_ENV, runLocal } from "../handoff/run-local.js";
 import { exec } from "../util/exec.js";
 import { ownRoot } from "../util/own-package.js";
+import { run } from "../util/run.js";
 import { runCli } from "./program.js";
 
 const args = process.argv.slice(2);
@@ -28,6 +29,7 @@ process.exitCode = local
       home: homedir(),
       ownModules: path.join(ownRoot, "node_modules"),
       exec,
+      run,
       sleep: (seconds) => setTimeout(seconds * 1000),
       stdout: (text) => process.stdout.write(text),
       stderr: (text) => process.stderr.write(text),

@@ -36,6 +36,16 @@ export type Exec = (
   options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
 ) => ExecResult;
 
+/** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
+export type Run = (command: [string, ...string[]], cwd: string) => number | null;
+
+/** What `brk setup` did about one thing. */
+export interface SetupStep {
+  id: string;
+  status: "ready" | "done" | "planned" | "skipped" | "failed";
+  detail: string;
+}
+
 /** Options every command accepts. */
 export interface GlobalOptions {
   yes: boolean;
@@ -56,6 +66,7 @@ export interface CliContext {
   /** The packages inside this copy of Barbarik. */
   ownModules: string;
   exec: Exec;
+  run: Run;
   /** Waits. Tests return at once. */
   sleep: (seconds: number) => Promise<void>;
   stdout: (text: string) => void;

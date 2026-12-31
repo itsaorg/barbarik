@@ -3,6 +3,7 @@
 
 import type { Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
+import { setup } from "../commands/setup.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
 import type { CliContext, Runner } from "../types/index.js";
@@ -10,6 +11,10 @@ import { askConfirm, questions } from "./prompts.js";
 
 /** Adds the commands for what a person allows on this device. */
 export function addDeviceCommands(program: Command, context: CliContext, run: Runner): void {
+  program
+    .command("setup")
+    .description("Get this device and repo ready: agents, sign-ins, subagents and skills")
+    .action(() => run((options) => setup(context, options, questions)));
   const device = program.command("device").description("What agents may use on this device");
   device
     .command("setup")

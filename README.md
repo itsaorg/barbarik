@@ -55,6 +55,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk pro add`         | Add a pack of skills and subagents, also from a private repo  |
 | `brk pro update`      | Get the newest version of a pack                              |
 | `brk pro remove`      | Delete the files of a pack                                    |
+| `brk setup`           | Get a device and a repo ready, step by step                   |
 | `brk rules`           | Show what agents may do here, and which files need a person   |
 | `brk device setup`    | Ask which agents you use, and how much of them `brk` may use  |
 | `brk device show`     | Show these answers                                            |
