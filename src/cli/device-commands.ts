@@ -1,0 +1,49 @@
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Command } from "commander";
+import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
+import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
+import { SETTINGS } from "../device/settings.js";
+import type { CliContext, Runner } from "../types/index.js";
+import { askConfirm, questions } from "./prompts.js";
+
+/** Adds the commands for what a person allows on this device. */
+export function addDeviceCommands(program: Command, context: CliContext, run: Runner): void {
+  const device = program.command("device").description("What agents may use on this device");
+  device
+    .command("setup")
+    .description("Ask which agents you use, and how much of them Barbarik may use")
+    .option("--again", "Ask again, although there are answers")
+    .action((local: { again?: boolean }) =>
+      run((options) => deviceSetup(context, { ...options, ...local }, questions)),
+    );
+  device
+    .command("show")
+    .description("Show the answers")
+    .action(() => run(() => deviceShow(context)));
+  device
+    .command("set")
+    .description("Change one answer")
+    .argument("<setting>", SETTINGS.join(", "))
+    .argument("<value>", "Such as subscription, 12, 09:00-18:00, or off")
+    .action((name: string, value: string) =>
+      run((options) => deviceSet(name, value, context, options)),
+    );
+
+  const watch = program.command("watch").description("Choose the repos Barbarik may work in");
+  watch
+    .command("add")
+    .description("Let Barbarik work on your cards in a repo")
+    .argument("[folder]", "Without it: the repo that you are in")
+    .action((folder?: string) => run((options) => watchAdd(folder, context, options, askConfirm)));
+  watch
+    .command("remove")
+    .description("Take a repo off the list")
+    .argument("[repo]", "Such as acme/app. Without it: the repo that you are in")
+    .action((repo?: string) => run((options) => watchRemove(repo, context, options)));
+  watch
+    .command("list")
+    .description("Show the repos on the list")
+    .action(() => run(() => watchList(context)));
+}

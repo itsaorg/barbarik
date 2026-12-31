@@ -3,6 +3,7 @@
 
 import type { z } from "zod";
 import type { brkConfigSchema } from "../config/schema.js";
+import type { deviceSchema } from "../device/schema.js";
 
 /** A validated `brk.json`, with defaults filled in. */
 export type BrkConfig = z.infer<typeof brkConfigSchema>;
@@ -71,6 +72,22 @@ export interface CommandResult {
 
 /** Asks a yes or no question. */
 export type Confirm = (message: string) => Promise<boolean>;
+
+/** The coding agents that Barbarik can start. */
+export type AgentId = "claude" | "antigravity" | "grok";
+
+/** What one person allows on one device. It never goes into a repo. */
+export type Device = z.infer<typeof deviceSchema>;
+
+/** Asks a person. Tests answer instead. */
+export interface Questions {
+  confirm: Confirm;
+  pickOne: <T>(message: string, choices: { name: string; value: T }[]) => Promise<T>;
+  pickSome: <T>(
+    message: string,
+    choices: { name: string; value: T; checked?: boolean }[],
+  ) => Promise<T[]>;
+}
 
 /** The tools that Barbarik writes subagents for. */
 export type AgentTool = "claude" | "antigravity";

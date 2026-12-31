@@ -1,12 +1,12 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { BRK_FOLDER } from "../config/files.js";
 import type { ModelMemory } from "../types/index.js";
 import { readJson } from "../util/read-json.js";
+import { writeJson } from "../util/write-json.js";
 
 const shape = z.object({
   pulled: z.array(z.string()).default([]),
@@ -34,9 +34,5 @@ export function readMemory(home: string): ModelMemory {
 export function updateMemory(home: string, change: (memory: ModelMemory) => void): void {
   const memory = readMemory(home);
   change(memory);
-  const file = fileIn(home);
-  mkdirSync(path.dirname(file), { recursive: true });
-  const partial = `${file}.${String(process.pid)}.partial`;
-  writeFileSync(partial, `${JSON.stringify(memory, null, 2)}\n`);
-  renameSync(partial, file);
+  writeJson(fileIn(home), memory);
 }

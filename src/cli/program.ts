@@ -19,6 +19,7 @@ import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
 import { ownVersion } from "../util/own-package.js";
 import { CliError } from "./cli-error.js";
+import { addDeviceCommands } from "./device-commands.js";
 import { ExitCode } from "./exit-code.js";
 import { askConfirm, pickCommand } from "./prompts.js";
 
@@ -201,6 +202,8 @@ export function createProgram(context: CliContext): {
     .command("skills")
     .description("Install /brk-new, /brk-add and /brk-status for every folder")
     .action(() => run((options) => hostSkills(context, options, askConfirm)));
+
+  addDeviceCommands(program, context, run);
 
   const config = program.command("config").description("Create or check brk.json");
   config

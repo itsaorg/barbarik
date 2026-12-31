@@ -10,6 +10,7 @@
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
 - [🗂️ A folder of repos](#️-a-folder-of-repos)
+- [👤 What agents may use](#-what-agents-may-use)
 - [🎁 Packs](#-packs)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
@@ -345,6 +346,42 @@ A list is a small JSON file:
 - It runs no script of a cloned repo. Do the setup of each repo yourself.
 - `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
 - `brk host setup` hands everything to `vk machine install`, and `vk` knows which tools exist.
+
+## 👤 What agents may use
+
+```bash
+brk device setup
+brk device setup --again
+brk device show --json
+brk device set claude.runs 12
+brk device set grok off
+brk device set hours 18:00-09:00 --dry-run
+brk watch add
+brk watch add ../api --yes
+brk watch list
+brk watch remove acme/api
+```
+
+`brk device setup` asks once which agents you use, how you pay for them, how often `brk` may start them, and when. The answers belong to you and this device, so they are in `~/.barbarik/device.json` and never in a repo. They hold no password, token or email address.
+
+```mermaid
+flowchart LR
+    R["brk.json: what the repo needs"] --> M["What a run may do"]
+    D["device.json: what you allow"] --> M
+    W["brk watch: where"] --> M
+```
+
+| Setting                                   | Values                                                    |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `claude`, `antigravity`, `grok`           | `subscription`, `api`, `free`, or `off`                   |
+| `claude.runs` and the same for the others | Runs a day                                                |
+| `minutes`, `turns`                        | The longest a run may take                                |
+| `at-once`                                 | Runs at the same time. The default is `1`                 |
+| `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
+
+- `brk watch add` puts the repo that you are in on a list. The program that works on your cards by itself comes with a later version, and it will only touch repos on this list.
+- With `--yes`, `brk device setup` allows every installed agent four runs a day.
+- When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
 
 ## 🎁 Packs
 
