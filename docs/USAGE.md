@@ -52,6 +52,19 @@ With `--json`, stdout holds one object and logs go to stderr. It always has `ok`
 
 Exit codes are `0` for success, `1` for an error, and `2` when a policy or somebody else's work is in the way.
 
+### See what it does
+
+In a terminal, each command starts with a box, shows its steps and the `vk` commands that it runs, and ends with a box that has the result and the time. `vk` looks the same. All of it goes to stderr, so a pipe gets only the result.
+
+| Option      | What it shows                                                                      |
+| ----------- | ---------------------------------------------------------------------------------- |
+| None        | The boxes, the steps and the result                                                |
+| `--verbose` | Also every quick question to `vk` and Git, with its time, exit code and output     |
+| `--quiet`   | Only the result                                                                    |
+| `--json`    | One JSON object on stdout, without boxes. It can be used together with `--verbose` |
+
+In CI and without a terminal there are no boxes. `brk` hides tokens and passwords in what it shows, and never shows the answer of a sign-in check.
+
 ## 🚀 Set up a device and a repo
 
 ```bash
@@ -374,6 +387,7 @@ A list is a small JSON file:
 ```
 
 - `brk` keeps the list in `.barbarik/workspace.json`, so `--from` is only needed once. After that, edit this file to add a repo.
+- `vk vcs clone` does the cloning. It starts on `develop` when the list names no branch and the repo has one, and adds the commit template and the hooks.
 - `ws:bootstrap` only clones. It never pulls, resets or deletes, and a second run changes nothing. It exits with `1` when a clone fails or a folder holds something else, and still does the others.
 - It runs no script of a cloned repo. Do the setup of each repo yourself.
 - `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
@@ -555,5 +569,5 @@ flowchart LR
     J --> B
 ```
 
-- When `vk` is missing or older than 0.4.0, the message has the command that fixes it.
+- When `vk` is missing or older than 0.5.0, the message has the command that fixes it.
 - When `vk` fails, `brk` gives its message and keeps its exit code, so `2` stays `2`.

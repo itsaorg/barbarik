@@ -55,7 +55,7 @@ export async function hostSetup(
   if (!(await approve(context, options, confirm, `Let vk install ${names}?`))) {
     return result(plan, ["Nothing was changed."]);
   }
-  context.stderr(`vk installs ${names}. This can take a while.\n`);
+  context.progress(`vk installs ${names}. This can take a while.`);
   const done = callVk(root, [...args, "--yes"], shape, context, {
     timeoutMs: 2 * HOUR,
     allowPartial: true,

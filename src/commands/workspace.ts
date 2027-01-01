@@ -92,7 +92,7 @@ export async function workspaceBootstrap(
   }
   const text: string[] = [];
   for (const { repo } of missing) {
-    context.stderr(`Cloning ${repo.repo}\n`);
+    context.progress(`Cloning ${repo.repo}`);
     const error = cloneRepo(root, repo, context);
     const result = results.find((item) => item.path === repo.path);
     if (result) {

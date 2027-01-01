@@ -168,7 +168,7 @@ export async function modelsBench(
   }
   const results = [];
   for (const model of chosen) {
-    context.stderr(`Measuring ${model.name}\n`);
+    context.progress(`Measuring ${model.name}`);
     const result = await benchModel(model, context);
     updateMemory(context.home, (memory) => {
       memory.bench[model.name] = result;

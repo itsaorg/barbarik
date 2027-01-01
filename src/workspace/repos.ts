@@ -3,9 +3,11 @@
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 import { BRK_FOLDER } from "../config/files.js";
 import { NO_QUESTIONS } from "../git/github.js";
 import type { CliContext, RepoPlace, WorkspaceRepo } from "../types/index.js";
+import { callVk } from "../vk/call.js";
 
 const MINUTE = 60_000;
 
@@ -50,24 +52,25 @@ export function placeOf(root: string, repo: WorkspaceRepo, context: CliContext):
 }
 
 /**
- * Clones a repo into its place. Git cleans up after a clone that fails. When the clone is killed,
- * its marker stays, so the half clone never counts as the repo.
+ * Clones a repo into its place, through vk. A clone that fails leaves no folder. When it is
+ * killed, the folder and its marker stay, so the half clone never counts as the repo.
  */
 export function cloneRepo(root: string, repo: WorkspaceRepo, context: CliContext): string | null {
   const marker = markerOf(root, repo);
   mkdirSync(path.dirname(marker), { recursive: true });
   writeFileSync(marker, "");
   const branch = repo.branch ? ["--branch", repo.branch] : [];
-  const { code, stderr } = context.exec(
-    "git",
-    ["clone", "--quiet", ...branch, "--", `https://github.com/${repo.repo}.git`, repo.path],
-    root,
-    { timeoutMs: 20 * MINUTE, env: NO_QUESTIONS },
-  );
-  if (code !== null) {
-    rmSync(marker);
+  const args = ["vcs", "clone", repo.repo, repo.path, ...branch];
+  try {
+    callVk(root, args, z.object({}), context, { timeoutMs: 20 * MINUTE, env: NO_QUESTIONS });
+  } catch (error) {
+    if (placeOf(root, repo, context).state === "missing") {
+      rmSync(marker);
+    }
+    return error instanceof Error ? error.message : String(error);
   }
-  return code === 0 ? null : stderr.trim() || "git gave no reason";
+  rmSync(marker);
+  return null;
 }
 
 /** Updates what a repo knows about GitHub. Its branches and files stay as they are. */

@@ -1,7 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../../src/cli/program.js";
@@ -10,6 +10,9 @@ import { findWorkspace } from "../../src/workspace/list.js";
 import { cloneRepo, githubName } from "../../src/workspace/repos.js";
 import { fakeContext, fakeVk, tempTree } from "../helpers.js";
 import { fakeGithub, gitRepo } from "../repo.js";
+
+/** The real vk, because it does the cloning. */
+const MODULES = path.resolve("node_modules");
 
 const web = { path: "apps/web", repo: "acme/web" };
 const api = { path: "api", repo: "acme/api", branch: "develop" };
@@ -20,7 +23,7 @@ function setup(list: object = { name: "acme", repos: [api, web] }) {
   const github = fakeGithub({ api: source, web: source });
   const root = tempTree({ "list.json": list });
   const brk = async (args: string[], cwd = root) => {
-    const context = fakeContext({ cwd, exec: github.exec });
+    const context = fakeContext({ cwd, exec: github.exec, ownModules: MODULES });
     const code = await runCli([...args, "--json"], context);
     const data = JSON.parse(context.out()) as {
       repos: Record<string, unknown>[];
@@ -85,8 +88,16 @@ describe("brk ws:bootstrap", () => {
   it("does not take a clone that was killed for the repo", async () => {
     const { root, brk } = setup();
     await brk(["ws:bootstrap", "--from", "list.json", "--yes"]);
-    const context = fakeContext({ exec: () => ({ code: null, stdout: "", stderr: "ETIMEDOUT" }) });
-    expect(cloneRepo(root, api, context)).toBe("ETIMEDOUT");
+    // Git had just made the folder when vk was stopped.
+    rmSync(path.join(root, "api"), { recursive: true, force: true });
+    const context = fakeContext({
+      ownModules: MODULES,
+      exec: () => {
+        mkdirSync(path.join(root, "api", ".git"), { recursive: true });
+        return { code: null, stdout: "", stderr: "ETIMEDOUT" };
+      },
+    });
+    expect(cloneRepo(root, api, context)).toContain("ETIMEDOUT");
     const { code, data } = await brk(["ws:bootstrap", "--yes"]);
     expect(code).toBe(1);
     expect(data.repos.map(({ state }) => state)).toEqual(["blocked", "present"]);
