@@ -4,6 +4,7 @@
 /** Commands that only read, whatever options they get. */
 const LOOKS = new Set([
   "info",
+  "tools",
   "commands",
   "rules",
   "next",

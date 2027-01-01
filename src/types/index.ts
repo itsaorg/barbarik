@@ -120,6 +120,38 @@ export type Confirm = (message: string) => Promise<boolean>;
 /** The coding agents that Barbarik can start. */
 export type AgentId = "claude" | "antigravity" | "grok";
 
+/** A tool that vk and brk work with. */
+export interface ToolInfo {
+  id: string;
+  title: string;
+  /** What it is there for, in a few words. */
+  about: string;
+  command: string;
+  /** What vk calls its installer. */
+  vkTool: string;
+  /** Whether nothing works without it. */
+  isNeeded: boolean;
+  hasSignIn: boolean;
+}
+
+/** How a tool is doing on this device. */
+export interface ToolState {
+  id: string;
+  title: string;
+  about: string;
+  vkTool: string | null;
+  version: string | null;
+  isInstalled: boolean;
+  /** Whether nothing works without it, or the person lets agents use it. */
+  isUsed: boolean;
+  /** Null when it has no sign-in, or cannot tell. */
+  signedIn: boolean | null;
+  state: "good" | "problem" | "missing";
+  detail: string;
+  /** The command that helps. */
+  fix: string | null;
+}
+
 /** What one person allows on one device. It never goes into a repo. */
 export type Device = z.infer<typeof deviceSchema>;
 
