@@ -40,7 +40,7 @@ export async function next(
   let failures = 0;
   while (options.watch && cards.length === 0 && waited < seconds) {
     const pause = Math.min(wait, seconds - waited);
-    context.stderr(`No card yet. Asking again in ${String(Math.round(pause))} seconds.\n`);
+    context.progress(`No card yet. Asking again in ${String(Math.round(pause))} seconds.`);
     await context.sleep(pause);
     waited += pause;
     try {
@@ -51,7 +51,7 @@ export async function next(
       if (failures === MAX_FAILURES) {
         throw error;
       }
-      context.stderr(`${error instanceof Error ? error.message : String(error)}\n`);
+      context.progress(error instanceof Error ? error.message : String(error));
       continue;
     }
     // Without an etag, as in a repo without GitHub, every answer counts as unchanged.

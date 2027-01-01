@@ -23,11 +23,12 @@ describe("brk", () => {
     expect(data).toMatchObject({
       ok: true,
       mode: "organization",
-      vk: { version: "0.3.0", source: "repo" },
+      brk: { source: "global" },
+      vk: { version: "0.5.0", source: "repo" },
       config: { file: null, value: { subagents: { sutradhar: { models: ["opus"] } } } },
       warnings: ["Old."],
     });
-    expect(context.err()).toMatch(/^brk \S+ in .*\nWarning: Old\.\n$/);
+    expect(context.err()).toMatch(/^ℹ️ {2}brk \S+ in .*\n🔎 vk info [\s\S]*\nWarning: Old\.\n$/u);
   });
 
   it("prints lines for people, from any folder of the repo", async () => {

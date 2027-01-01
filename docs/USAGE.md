@@ -1,6 +1,7 @@
 # 📖 Using brk
 
 - [🧭 Three ways to run it](#-three-ways-to-run-it)
+- [🚀 Set up a device and a repo](#-set-up-a-device-and-a-repo)
 - [🔎 See what brk uses](#-see-what-brk-uses)
 - [🤖 Subagents and skills](#-subagents-and-skills)
 - [🪷 The six workflows](#-the-six-workflows)
@@ -10,6 +11,8 @@
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
 - [🗂️ A folder of repos](#️-a-folder-of-repos)
+- [👤 What agents may use](#-what-agents-may-use)
+- [📏 Rules of a repo](#-rules-of-a-repo)
 - [🎁 Packs](#-packs)
 - [⚙️ brk.json](#️-brkjson)
 - [🔧 How brk uses vk](#-how-brk-uses-vk)
@@ -49,6 +52,49 @@ With `--json`, stdout holds one object and logs go to stderr. It always has `ok`
 
 Exit codes are `0` for success, `1` for an error, and `2` when a policy or somebody else's work is in the way.
 
+### See what it does
+
+In a terminal, each command starts with a box, shows its steps and the `vk` commands that it runs, and ends with a box that has the result and the time. `vk` looks the same. All of it goes to stderr, so a pipe gets only the result.
+
+| Option      | What it shows                                                                      |
+| ----------- | ---------------------------------------------------------------------------------- |
+| None        | The boxes, the steps and the result                                                |
+| `--verbose` | Also every quick question to `vk` and Git, with its time, exit code and output     |
+| `--quiet`   | Only the result                                                                    |
+| `--json`    | One JSON object on stdout, without boxes. It can be used together with `--verbose` |
+
+In CI and without a terminal there are no boxes. `brk` hides tokens and passwords in what it shows, and never shows the answer of a sign-in check.
+
+## 🚀 Set up a device and a repo
+
+```bash
+brk setup
+brk setup --dry-run
+```
+
+`brk setup` asks what it does not know yet, and does the rest. Run it after a clone, on a new device, or again at any time.
+
+```mermaid
+flowchart LR
+    A["Which agents do you use?"] --> T["Install what is missing"]
+    T --> S["Open each sign-in"]
+    S --> M["Offer a local model"]
+    M --> F["Write subagents and skills"]
+    F --> W["Ask whether brk may work here"]
+    W --> E["Show what is ready"]
+```
+
+| Who runs it                  | What happens                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| A person in a terminal       | Every step. Finished ones are skipped                                                        |
+| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, and adds no repo to watch |
+| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                |
+
+- A no, or a tool that cannot be installed, does not stop the other steps. The last lines say what was skipped, and the command for it.
+- The sign-ins belong to the tools. Neither `brk` nor `vk` sees or keeps a password or token.
+- A local model is offered when one fits the machine. When the disk is nearly full, it is skipped, and the message has the space that it needs.
+- Put it into the `setup` script of your `package.json`, so that every clone is ready after `npm run setup`.
+
 ## 🔎 See what brk uses
 
 ```bash
@@ -57,7 +103,9 @@ brk info --json
 brk info --verbose
 ```
 
-It shows the repo, the config, the models of each subagent, and which copy of `vk` it calls.
+It shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
+
+When a repo pins Barbarik in `node_modules`, the global `brk` hands over to that copy, so everybody in the repo gets the same version. Outside a Git repo, only a copy in the folder that you are in counts.
 
 ```mermaid
 flowchart LR
@@ -90,6 +138,22 @@ flowchart LR
 - The models come from `brk.json`. Each file names the first Claude model on the list. For Antigravity, `haiku` becomes `flash`, and `sonnet` and `opus` become `pro`.
 - `--check` changes nothing and exits with `1` when a file is old or a link is broken.
 - Windows needs no admin rights and no Developer Mode for the links. After you move the repo there, run `brk init` again.
+
+### AGENTS.md
+
+`brk init` also keeps a short section with the rules for agents in `AGENTS.md`, between two comments. Antigravity reads that file. `CLAUDE.md` gets the line `@AGENTS.md`, so Claude Code reads it too. The rest of both files is yours and stays as it is.
+
+### Skills for every folder
+
+```bash
+brk host skills
+brk host skills --dry-run
+brk host skills --yes --json
+```
+
+`/brk-new` starts a project, `/brk-add` adds Barbarik to a repo, and `/brk-status` shows where your work stands. They go to `~/.claude/skills/` for Claude Code and `~/.gemini/config/skills/` for Antigravity. A skill with the same name that you wrote yourself stays.
+
+Only these three are global. In Claude Code a global skill wins over one of the repo with the same name, so a global `/sankalpa` would replace the version that the repo pins.
 
 What each subagent may do:
 
@@ -323,10 +387,83 @@ A list is a small JSON file:
 ```
 
 - `brk` keeps the list in `.barbarik/workspace.json`, so `--from` is only needed once. After that, edit this file to add a repo.
+- `vk vcs clone` does the cloning. It starts on `develop` when the list names no branch and the repo has one, and adds the commit template and the hooks.
 - `ws:bootstrap` only clones. It never pulls, resets or deletes, and a second run changes nothing. It exits with `1` when a clone fails or a folder holds something else, and still does the others.
 - It runs no script of a cloned repo. Do the setup of each repo yourself.
 - `ws:status` works from any folder inside the workspace. `--fetch` asks GitHub for news, but changes no branch and no file.
 - `brk host setup` hands everything to `vk machine install`, and `vk` knows which tools exist.
+
+## 👤 What agents may use
+
+```bash
+brk device setup
+brk device setup --again
+brk device show --json
+brk device set claude.runs 12
+brk device set grok off
+brk device set hours 18:00-09:00 --dry-run
+brk watch add
+brk watch add ../api --yes
+brk watch list
+brk watch remove acme/api
+```
+
+`brk device setup` asks once which agents you use, how you pay for them, how often `brk` may start them, and when. The answers belong to you and this device, so they are in `~/.barbarik/device.json` and never in a repo. They hold no password, token or email address.
+
+```mermaid
+flowchart LR
+    R["brk.json: what the repo needs"] --> M["What a run may do"]
+    D["device.json: what you allow"] --> M
+    W["brk watch: where"] --> M
+```
+
+| Setting                                   | Values                                                    |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `claude`, `antigravity`, `grok`           | `subscription`, `api`, `free`, or `off`                   |
+| `claude.runs` and the same for the others | Runs a day                                                |
+| `minutes`, `turns`                        | The longest a run may take                                |
+| `at-once`                                 | Runs at the same time. The default is `1`                 |
+| `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
+
+- `brk watch add` puts the repo that you are in on a list. The program that works on your cards by itself comes with a later version, and it will only touch repos on this list.
+- With `--yes`, `brk device setup` allows every installed agent four runs a day.
+- When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
+
+## 📏 Rules of a repo
+
+```bash
+brk rules
+brk rules .github/workflows/ci.yml db/schema.sql --json
+```
+
+A repo says in the `rules` part of `brk.json` which agents fit it and how much they may do. `brk rules` shows what is left after your own answers.
+
+```json
+{
+  "rules": {
+    "agents": ["claude"],
+    "minutesPerRun": 45,
+    "runsPerDay": 6,
+    "personPaths": ["db/", "**/*.sql"]
+  }
+}
+```
+
+```mermaid
+flowchart LR
+    B["Default branch on origin"] --> R["Rules of the repo"]
+    D["brk device setup"] --> P["Limits of the person"]
+    R --> S["The stricter one wins"]
+    P --> S
+```
+
+- `runsPerDay`, `minutesPerRun`, `turnsPerRun` and `atOnce` are limits. When repo and person both set one, the lower one counts. A repo that leaves one out has no say in it.
+- An agent works only when the repo lists it and you allowed it. Without `agents`, a repo allows all three.
+- `personPaths` needs a person for a file, a folder with everything in it, or a pattern. In a pattern, `*` stays in one folder and `**` does not.
+- Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
+- The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
+
+The program that works on cards by itself comes with a later version and keeps to these rules. Until then, `brk rules` only shows them.
 
 ## 🎁 Packs
 
@@ -402,7 +539,7 @@ The config is `.barbarik/brk.json`. A repo without one gets the defaults, and so
 }
 ```
 
-`models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
+[Rules of a repo](#-rules-of-a-repo) has the `rules` part. `models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
 
 A wrong config stops every command, and the message names the file, the field and the reason:
 
@@ -420,7 +557,7 @@ flowchart LR
 
 ## 🔧 How brk uses vk
 
-`brk` calls `vk` for everything about the repo, the machine and GitHub. It takes the copy that the repo pins in `node_modules`, or else the global one that npm installed next to a folder on your PATH.
+`brk` calls `vk` for everything about the repo, the machine and GitHub. It takes the copy that the repo pins in `node_modules`, or else the global one that npm installed next to a folder on your PATH. npm also installs a copy together with a global `brk`, because `vk` is a peer of it.
 
 ```mermaid
 flowchart LR
@@ -432,5 +569,5 @@ flowchart LR
     J --> B
 ```
 
-- When `vk` is missing or older than 0.3.0, the message has the command that fixes it.
+- When `vk` is missing or older than 0.5.0, the message has the command that fixes it.
 - When `vk` fails, `brk` gives its message and keeps its exit code, so `2` stays `2`.

@@ -91,7 +91,7 @@ export async function pullModel(name: string, context: CliContext): Promise<void
     const percent = total && total > 1e8 ? Math.floor(((completed ?? 0) / total) * 10) * 10 : 0;
     if (percent > shown) {
       shown = percent;
-      context.stderr(`${name}: ${String(percent)}%\n`);
+      context.progress(`${name}: ${String(percent)}%`);
     }
   };
   const decoder = new TextDecoder();

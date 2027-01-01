@@ -41,7 +41,15 @@ export function fakeGithub(repos: Record<string, ReturnType<typeof gitRepo>>) {
     repo.git("clone", "-q", "--bare", repo.root, path.join(folder, `${name}.git`));
   }
   const rewrite = `url.${folder.replaceAll("\\", "/")}/.insteadOf=https://github.com/acme/`;
+  // vk starts Git itself, so for that the same setting goes along in the environment.
+  const env = {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: rewrite.split("=")[0] ?? "",
+    GIT_CONFIG_VALUE_0: "https://github.com/acme/",
+  };
   const run: Exec = (file, args, cwd, options) =>
-    exec(file, file === "git" ? ["-c", rewrite, ...args] : args, cwd, options);
+    file === "git"
+      ? exec(file, ["-c", rewrite, ...args], cwd, options)
+      : exec(file, args, cwd, { ...options, env: { ...options?.env, ...env } });
   return { exec: run, push };
 }

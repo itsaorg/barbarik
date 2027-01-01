@@ -14,7 +14,6 @@ import { fileURLToPath } from "node:url";
 
 const source = fileURLToPath(new URL("../../", import.meta.url));
 const manifest = JSON.parse(readFileSync(path.join(source, "package.json"), "utf8"));
-const vk = manifest.devDependencies["@itsaorg/vishwakarma"];
 const cwd = mkdtempSync(path.join(tmpdir(), "brk-package-"));
 
 /** Runs one command line. On Windows npm and the commands it installs are scripts for a shell. */
@@ -44,7 +43,8 @@ try {
   const file = readdirSync(cwd).find((name) => name.endsWith(".tgz"));
   writeFileSync(path.join(cwd, "package.json"), '{ "name": "app", "private": true }\n');
   run("git init --quiet");
-  run(`npm install --no-audit --no-fund "./${file}" "@itsaorg/vishwakarma@${vk}"`);
+  // npm brings vk along, because it is a peer.
+  run(`npm install --no-audit --no-fund "./${file}"`);
 
   const bin = path.join("node_modules", ".bin");
   const brk = `"${path.join(bin, "brk")}"`;
@@ -54,11 +54,15 @@ try {
     run(`"${path.join(bin, "barbarik")}" --version`) === manifest.version,
   );
   expect("brk info finds vk", JSON.parse(run(`${brk} info --json`)).ok === true);
+  const other = `node "${path.join(source, "dist/cli/main.js")}"`;
+  const { brk: copy } = JSON.parse(run(`${other} info --json`));
+  expect("another copy hands off to the one of the repo", copy.source === "repo");
   run(`${brk} init --yes`);
   const files = [
     ".claude/agents/chari.md",
     ".agents/agents/chari.md",
     ".claude/skills/astra/SKILL.md",
+    "AGENTS.md",
   ];
   expect(
     "brk init writes subagents and skills",

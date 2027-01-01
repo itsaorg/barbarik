@@ -3,6 +3,7 @@
 
 import type { z } from "zod";
 import type { brkConfigSchema } from "../config/schema.js";
+import type { deviceSchema } from "../device/schema.js";
 
 /** A validated `brk.json`, with defaults filled in. */
 export type BrkConfig = z.infer<typeof brkConfigSchema>;
@@ -35,12 +36,23 @@ export type Exec = (
   options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
 ) => ExecResult;
 
+/** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
+export type Run = (command: [string, ...string[]], cwd: string) => number | null;
+
+/** What `brk setup` did about one thing. */
+export interface SetupStep {
+  id: string;
+  status: "ready" | "done" | "planned" | "skipped" | "failed";
+  detail: string;
+}
+
 /** Options every command accepts. */
 export interface GlobalOptions {
   yes: boolean;
   json: boolean;
   dryRun: boolean;
   verbose: boolean;
+  quiet?: boolean;
 }
 
 /** Everything a command needs from the outside, so tests can replace it. */
@@ -50,9 +62,16 @@ export interface CliContext {
   platform: NodeJS.Platform;
   /** Whether a person can answer questions. */
   interactive: boolean;
+  /** Whether stderr is a terminal, so a person sees each step. */
+  terminal?: boolean;
+  /** Says what a long command does or waits for. `runCli` lets `--quiet` turn it off. */
+  progress: (text: string) => void;
   /** The home folder of the person. */
   home: string;
+  /** The packages inside this copy of Barbarik. */
+  ownModules: string;
   exec: Exec;
+  run: Run;
   /** Waits. Tests return at once. */
   sleep: (seconds: number) => Promise<void>;
   stdout: (text: string) => void;
@@ -69,6 +88,33 @@ export interface CommandResult {
 
 /** Asks a yes or no question. */
 export type Confirm = (message: string) => Promise<boolean>;
+
+/** The coding agents that Barbarik can start. */
+export type AgentId = "claude" | "antigravity" | "grok";
+
+/** What one person allows on one device. It never goes into a repo. */
+export type Device = z.infer<typeof deviceSchema>;
+
+/** What a repo says about the agents that work in it. */
+export type RepoRules = BrkConfig["rules"];
+
+/** What a run may do, after the rules of the repo and of the person. */
+export interface Allowance {
+  agents: Partial<Record<AgentId, { plan: string; runsPerDay: number }>>;
+  /** Null until a person answered the questions. */
+  limits: Pick<Device["limits"], "minutesPerRun" | "turnsPerRun" | "atOnce"> | null;
+  hours: string | null;
+}
+
+/** Asks a person. Tests answer instead. */
+export interface Questions {
+  confirm: Confirm;
+  pickOne: <T>(message: string, choices: { name: string; value: T }[]) => Promise<T>;
+  pickSome: <T>(
+    message: string,
+    choices: { name: string; value: T; checked?: boolean }[],
+  ) => Promise<T[]>;
+}
 
 /** The tools that Barbarik writes subagents for. */
 export type AgentTool = "claude" | "antigravity";
@@ -174,6 +220,12 @@ export interface Workspace {
 export type RepoPlace =
   { state: "present" } | { state: "missing" } | { state: "blocked"; reason: string };
 
+/** A skill in this package, with the text that goes to a repo or a device. */
+export interface PackagedSkill {
+  name: string;
+  content: string;
+}
+
 /** Everything that goes into the file of a subagent. */
 export interface AgentFile extends SubagentSpec {
   name: string;
@@ -229,6 +281,14 @@ export interface InitPlan {
 export type Runner = (
   action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
 ) => Promise<void>;
+
+/** A copy of Barbarik that a repo pins. */
+export interface LocalInstall {
+  root: string;
+  /** The JavaScript file to run with Node.js. */
+  main: string;
+  version: string;
+}
 
 /** The copy of vk that Barbarik calls. */
 export interface VkInstall {

@@ -8,8 +8,12 @@ import { SUBAGENTS } from "./catalog.js";
 /** The words that show a file is Barbarik's. A file without them belongs to the repo. */
 export const MARKER = "Made by Barbarik";
 
+/** The comment at the top of a file that Barbarik writes, with the command that writes it. */
+export const headerFor = (command: string): string =>
+  `# ${MARKER} with \`${command}\`, which replaces edits. To keep your own version, delete this line.`;
+
 /** The comment at the top of every file that Barbarik writes into a repo. */
-export const HEADER = `# ${MARKER} with \`brk init\`, which replaces edits. To keep your own version, delete this line.`;
+export const HEADER = headerFor("brk init");
 
 const CLOUD: Partial<Record<ModelName, "flash" | "pro">> = {
   haiku: "flash",
