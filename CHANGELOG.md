@@ -1,12 +1,120 @@
 # @itsaorg/barbarik
 
+## 0.3.0
+
+### ✨ Minor Changes
+
+- aebbc6a: ✨ Work on your cards with brk run
+
+  - [✨ Added](#-added)
+
+  #### ✨ Added
+  - ✨ `brk run` takes the Ready cards that are assigned to you in the repos on your watch list, one after the other, to an open pull request
+  - ✨ `brk run --once` does one card, and `--dry-run` shows which one
+  - ✨ It starts your own Claude Code or Antigravity, checks the commits itself, and never merges
+
+- 38a53e5: 🔒 Keep agents in their place
+
+  - [🔒 Security](#-security)
+
+  #### 🔒 Security
+  - 🔒 An agent runs without your tokens, and with `git push`, `gh` and npm signed out
+  - 🔒 Git settings and hooks that an agent changed are put back, and nothing is published
+  - 🔒 Each text from GitHub is marked with its author, and only people with write access can ask for something
+  - 🔒 Changes to workflows, hooks and rules open as a draft that names the files
+  - 🔒 `brk run` does not start in a repo whose `main` or `develop` takes direct pushes, unless you run `brk watch add --unprotected`
+
+- 76042f1: 🚦 Keep to limits, try again, and say why it waits
+
+  - [✨ Added](#-added-1)
+
+  #### ✨ Added
+  - ✨ `brk run` keeps the runs a day, the hours and the other limits of you and of the repo
+  - ✨ A failed card gets a second try with the reason. After that it is Blocked, with a comment
+  - ✨ When a plan has no room left or a sign-in ended, another agent that you allow goes on in the same folder
+  - ✨ `brk pause` and `brk resume` stop and start new work
+  - ✨ `brk service status` shows what Barbarik does and why something waits, and `brk log` shows each run
+
+- c817704: 🩹 Go on after sleep, a restart or a crash
+
+  - [✨ Added](#-added-2)
+
+  #### ✨ Added
+  - ✨ `brk run` goes on with the card that it had when the computer slept, restarted or crashed
+  - ✨ Finished work is published later when GitHub cannot be reached
+  - ✨ Only one `brk run` works on a device, and an agent that is left over is ended first
+  - ✨ A failed card that you set to Ready again goes on in its old folder
+
+- 87ad799: 🔧 Follow up on pull requests
+
+  - [✨ Added](#-added-3)
+
+  #### ✨ Added
+  - ✨ `brk run` repairs failed checks, conflicts and requested changes on the pull requests that it opened
+  - ✨ A comment that starts with `brk:` asks for a change, also on your own pull request
+  - ✨ When somebody asks you for a review, a draft waits for you in `~/.barbarik/reviews/`
+  - ✨ After two repairs that did not help, a comment asks for a person
+
+- e96d1b5: 📬 Five skills around a release
+
+  - [✨ Added](#-added-4)
+
+  #### ✨ Added
+  - ✨ `/triage-issue` suggests labels and questions for a new issue
+  - ✨ `/follow-up-pr` repairs failed checks, conflicts and requested changes
+  - ✨ `/repair-deps` checks Dependabot pull requests and repairs the ones that fail
+  - ✨ `/prepare-release` gets a release ready and stops before anything is published
+  - ✨ `/check-deploy` proves that a release arrived and works
+
+  Run `brk init` to get them.
+
+- 0f11dec: 📅 Regular work
+
+  - [✨ Added](#-added-5)
+
+  #### ✨ Added
+  - ✨ `brk run` checks sign-ins, removes the folders of merged pull requests and looks for new versions, without using a plan
+  - ✨ `brk schedule add` writes a schedule into `.barbarik/schedules/`, for new issues, a red `develop`, Dependabot, old branches or outdated docs
+  - ✨ `brk schedule on` lets a maintainer run it on a device. Of several devices, one gets each run
+  - ✨ Each schedule reports in one issue, and only when there is something new
+
+- 06fb631: 🔌 Start at the login
+
+  - [✨ Added](#-added-6)
+
+  #### ✨ Added
+  - ✨ `brk service on` starts Barbarik at every login, without a window and without administrator rights
+  - ✨ `brk service off` stops it and removes everything it added
+  - ✨ `brk setup` offers it once, and remembers a no
+  - ✨ The background ends by itself after an update, so that the new version starts
+
+  It was tried on Windows. Linux is checked with systemd, and nobody has tried macOS yet.
+
+- c2775e2: 🍴 Work from a fork
+
+  - [✨ Added](#-added-7)
+
+  #### ✨ Added
+  - ✨ `brk watch add` offers your own fork for a repo where you cannot push
+  - ✨ There, an issue that a maintainer assigned to you is enough to start. The pull request goes to the original repo, and repairs go to the same branch
+  - ✨ Requests of members and collaborators count, and everything else stays information
+
+- 0073754: 🖥️ A page for the watcher
+
+  - [✨ Added](#-added-8)
+
+  #### ✨ Added
+  - ✨ `brk ui` shows the current run, what waits and why, the limits, the watched repos and the log in your browser
+  - ✨ Pause and resume work from the page, and closing it does not stop the agents
+  - ✨ It answers only this device, with a key that is new at every start, and refuses other websites
+
 ## 0.2.0
 
 ### ✨ Minor Changes
 
 - 6df7075: 🤝 Use the brk that a repo pins
 
-  - [✨ Added](#-added)
+  - [✨ Added](#-added-9)
 
   #### ✨ Added
   - ✨ Inside a repo that pins Barbarik, a global `brk` runs the pinned copy, with the same arguments and exit code
@@ -14,7 +122,7 @@
 
 - d5de45b: 📜 Rules in AGENTS.md, three skills for the device, and vk as a peer
 
-  - [✨ Added](#-added-1)
+  - [✨ Added](#-added-10)
   - [🔧 Changed](#-changed)
   - [📌 Good to know](#-good-to-know)
 
@@ -30,7 +138,7 @@
 
 - 814c59e: 👤 Remember what agents may use on a device
 
-  - [✨ Added](#-added-2)
+  - [✨ Added](#-added-11)
   - [📌 Good to know](#-good-to-know-1)
 
   #### ✨ Added
@@ -42,7 +150,7 @@
 
 - e1812df: 📏 Let a repo limit what agents may do
 
-  - [✨ Added](#-added-3)
+  - [✨ Added](#-added-12)
   - [📌 Good to know](#-good-to-know-2)
 
   #### ✨ Added
@@ -54,7 +162,7 @@
 
 - 3a1b613: 🚀 Set up a device and a repo with one command
 
-  - [✨ Added](#-added-4)
+  - [✨ Added](#-added-13)
   - [📌 Good to know](#-good-to-know-3)
 
   #### ✨ Added
@@ -66,7 +174,7 @@
 
 - 618c0a8: 👀 Show each step like vk
 
-  - [✨ Added](#-added-5)
+  - [✨ Added](#-added-14)
   - [🔧 Changed](#-changed-1)
   - [📌 Good to know](#-good-to-know-4)
 
@@ -97,7 +205,7 @@
 
 - 594d660: ✨ Add the brk command
 
-  - [✨ Added](#-added-6)
+  - [✨ Added](#-added-15)
   - [📌 Good to know](#-good-to-know-5)
 
   #### ✨ Added
@@ -111,7 +219,7 @@
 
 - 6c10795: ✨ Add the four subagents
 
-  - [✨ Added](#-added-7)
+  - [✨ Added](#-added-16)
   - [📌 Good to know](#-good-to-know-6)
 
   #### ✨ Added
@@ -124,7 +232,7 @@
 
 - c5675e9: ✨ Add the six workflows
 
-  - [✨ Added](#-added-8)
+  - [✨ Added](#-added-17)
   - [🔧 Changed](#-changed-2)
   - [📌 Good to know](#-good-to-know-7)
 
@@ -139,7 +247,7 @@
 
 - b059d66: ✨ Add brk next, claim and dispatch
 
-  - [✨ Added](#-added-9)
+  - [✨ Added](#-added-18)
 
   #### ✨ Added
   - ✨ `brk next` shows the ready cards that an agent can take, and `--watch` waits for one
@@ -148,7 +256,7 @@
 
 - 2111eea: ✨ Add local models
 
-  - [✨ Added](#-added-10)
+  - [✨ Added](#-added-19)
   - [📌 Good to know](#-good-to-know-8)
 
   #### ✨ Added
@@ -161,7 +269,7 @@
 
 - 4752072: ✨ Choose a model for each task
 
-  - [✨ Added](#-added-11)
+  - [✨ Added](#-added-20)
   - [🔧 Changed](#-changed-3)
 
   #### ✨ Added
@@ -175,7 +283,7 @@
 
 - 955948b: ✨ Set up a machine and a folder of repos
 
-  - [✨ Added](#-added-12)
+  - [✨ Added](#-added-21)
 
   #### ✨ Added
   - ✨ `brk ws:bootstrap` clones the repos of a list that are missing, and never touches one that is there
@@ -185,7 +293,7 @@
 
 - 0778d06: ✨ Add ten skills for everyday work
 
-  - [✨ Added](#-added-13)
+  - [✨ Added](#-added-22)
   - [🔧 Changed](#-changed-4)
 
   #### ✨ Added
@@ -197,7 +305,7 @@
 
 - 06148ff: ✨ Add packs of skills and subagents
 
-  - [✨ Added](#-added-14)
+  - [✨ Added](#-added-23)
   - [📌 Good to know](#-good-to-know-9)
 
   #### ✨ Added
