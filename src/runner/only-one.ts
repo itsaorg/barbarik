@@ -1,0 +1,80 @@
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
+
+import { createHash } from "node:crypto";
+import { mkdirSync, rmSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { CliError } from "../cli/cli-error.js";
+import { ExitCode } from "../cli/exit-code.js";
+
+/** One address for each home folder. The name of the person is not in it. */
+export function addressOf(home: string): string {
+  const name = `brk-run-${createHash("sha256").update(path.resolve(home)).digest("hex").slice(0, 16)}`;
+  return process.platform === "win32" ? `\\\\.\\pipe\\${name}` : path.join(tmpdir(), name, "lock");
+}
+
+const answers = (address: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = net.connect(address);
+    socket.once("connect", () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", () => {
+      resolve(false);
+    });
+  });
+
+const listen = (address: string): Promise<net.Server | null> =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer((socket) => socket.destroy());
+    server.once("error", (error: NodeJS.ErrnoException) => {
+      // Windows says EACCES when the pipe belongs to another program.
+      if (error.code === "EADDRINUSE" || error.code === "EACCES") {
+        resolve(null);
+      } else {
+        reject(error);
+      }
+    });
+    server.listen(address, () => {
+      resolve(server);
+    });
+  });
+
+/**
+ * Makes sure that one `brk run` works on this device. The system ends the lock together with the
+ * program, also after a crash, so no old lock can stay. Returns how to give it back.
+ */
+export async function beTheOnlyOne(home: string): Promise<() => Promise<void>> {
+  const address = addressOf(home);
+  const isFile = process.platform !== "win32";
+  if (isFile) {
+    mkdirSync(path.dirname(address), { recursive: true, mode: 0o700 });
+  }
+  let server = await listen(address);
+  if (!server && isFile && !(await answers(address))) {
+    rmSync(address, { force: true });
+    server = await listen(address);
+  }
+  if (!server) {
+    throw new CliError(
+      "Another brk run works on this device already. See: brk service status",
+      ExitCode.blocked,
+    );
+  }
+  const held = server;
+  // The lock alone does not keep the program open.
+  held.unref();
+  return () =>
+    new Promise((resolve) => {
+      held.close(() => {
+        if (isFile) {
+          rmSync(path.dirname(address), { recursive: true, force: true });
+        }
+        resolve();
+      });
+    });
+}

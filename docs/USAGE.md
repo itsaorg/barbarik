@@ -318,6 +318,21 @@ flowchart LR
 
 The log is in `~/.barbarik/runs.json` on your device and holds the last 500 runs.
 
+### After sleep, a restart or a crash
+
+Start `brk run` again. It reads its log and goes on:
+
+| What was going on                | What happens now                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| An agent worked on a card        | The same card goes on in the same folder, with everything that was written            |
+| The pull request was not open    | `brk` opens it. The agent does not work again                                         |
+| The card was claimed just before | It goes on when that claim ends, after 30 minutes at most                             |
+| An agent still runs              | `brk` ends it first, so two never work in one folder                                  |
+| Another device took the card     | `brk` leaves it alone                                                                 |
+| GitHub cannot be reached         | It waits longer each time, up to 5 minutes, and starts nothing. Finished work is kept |
+
+Only one `brk run` works on a device. A second one stops with exit code 2. When you set a failed card to Ready again, the work goes on in its old folder.
+
 ### What keeps an agent in its place
 
 Anybody can write on a public repo, and an agent reads it. So these locks do not depend on what the agent decides:

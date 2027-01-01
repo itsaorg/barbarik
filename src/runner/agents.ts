@@ -158,6 +158,7 @@ export async function startAgent(
   const result = await context.launch(AGENTS[id].command, args, task.folder, {
     ...(input === undefined ? {} : { input }),
     env: task.env,
+    ...(task.onStart ? { onStart: task.onStart } : {}),
     timeoutMs: task.minutes * 60_000,
     signal,
   });

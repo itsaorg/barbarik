@@ -65,12 +65,16 @@ export function findCards(
   const isNew = ({ place, card }: { place: Watched; card: Card }): number =>
     unfinished.some((item) => item.repo === place.repo && item.card.number === card.number) ? 0 : 1;
   // A card that this device still has claimed is not Ready, so no list shows it.
-  const held = unfinished.flatMap(({ repo, card, claim }) => {
+  const held = unfinished.flatMap(({ repo, card, claim, path }) => {
     const place = watched.find((item) => item.repo === repo);
-    return claim !== null && place ? [{ place, card }] : [];
+    return (claim !== null || path === "") && place ? [{ place, card }] : [];
   });
+  const isHeld = (one: { place: Watched; card: Card }): boolean =>
+    held.some(({ place, card }) => place === one.place && card.number === one.card.number);
   return {
-    found: [...held, ...found].sort((a, b) => isNew(a) - isNew(b) || rank(a.card) - rank(b.card)),
+    found: [...held, ...found.filter((item) => !isHeld(item))].sort(
+      (a, b) => isNew(a) - isNew(b) || rank(a.card) - rank(b.card),
+    ),
     problems,
   };
 }
@@ -88,7 +92,10 @@ export function planJob(
   const { agents, limits } = allowance(config.rules, device);
   const unfinished =
     journal.unfinished.find(
-      (item) => item.repo === repo && item.card.number === card.number && existsSync(item.path),
+      (item) =>
+        item.repo === repo &&
+        item.card.number === card.number &&
+        (item.path === "" || existsSync(item.path)),
     ) ?? null;
   // The board keeps the last agent, which is not a wish of the person.
   const wish = unfinished ? unfinished.card.agent : card.agent;

@@ -51,13 +51,19 @@ export function viewCard(root: string, number: string, context: CliContext): Car
 export function claimCard(
   root: string,
   card: Card,
-  { agent, role, lease }: Who & { agent: string; lease?: number | undefined },
+  {
+    agent,
+    role,
+    lease,
+    takeOver = false,
+  }: Who & { agent: string; lease?: number | undefined; takeOver?: boolean },
   dryRun: boolean,
   context: CliContext,
 ): string | null {
   const extra = [
     ...(role ? ["--role", role] : []),
     ...(lease === undefined ? [] : ["--lease", String(lease)]),
+    ...(takeOver ? ["--take-over"] : []),
     ...(dryRun ? ["--dry-run"] : []),
   ];
   const args = ["gh:issue:claim", String(card.number), "--agent", agent, ...extra, "--yes"];

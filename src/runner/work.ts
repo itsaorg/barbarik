@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { z } from "zod";
-import { takeCard } from "../cards/take.js";
+import { describeCard } from "../cards/match.js";
+import { retakeCard, takeCard } from "../cards/take.js";
 import { readTalk } from "../cards/talk.js";
 import { claimCard, comment, moveCard, releaseCard, renewClaim } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
@@ -19,10 +21,12 @@ import type {
   Job,
   Pause,
   SubagentName,
+  TakenCard,
   Unfinished,
   WorkResult,
 } from "../types/index.js";
 import { needPerson } from "../rules/person-paths.js";
+import { endLeftover } from "../util/programs.js";
 import { launchVk } from "../vk/call.js";
 import { findVk } from "../vk/find.js";
 import { startAgent, writeTemp } from "./agents.js";
@@ -46,6 +50,11 @@ const LOGGED: Record<WorkResult["outcome"], CardRun["outcome"]> = {
   lost: "stopped",
   stopped: "stopped",
 };
+/** What programs say when they cannot reach the other side. */
+const OFFLINE =
+  /could not resolve|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|error connecting to|no such host|network is unreachable|dial tcp|TLS handshake|HTTP 50[234]/i;
+const isOffline = (error: unknown): boolean =>
+  error instanceof Error && OFFLINE.test(error.message);
 const any = z.looseObject({});
 const publishSchema = z.object({ url: z.string().nullable() });
 
@@ -97,6 +106,19 @@ function remember(entry: Unfinished, context: CliContext): void {
   }));
 }
 
+/** Nothing is left to do on a card. */
+function forget(entry: Unfinished, context: CliContext): void {
+  updateJournal(context.home, ({ unfinished }) => ({
+    unfinished: unfinished.filter((item) => !same(item, entry)),
+  }));
+}
+
+const emptyEntry = (repo: string, card: Card): Unfinished => ({
+  ...{ repo, card, branch: "", path: "", role: null, claim: null, start: "" },
+  ...{ problems: [], isReady: false, answer: null, process: null },
+  since: new Date().toISOString(),
+});
+
 /** Claims a card, in the folder of an earlier try when there is one. */
 function take(job: Job, context: CliContext): Unfinished {
   const { root, repo, card, unfinished } = job;
@@ -114,17 +136,33 @@ function take(job: Job, context: CliContext): Unfinished {
     }
     return unfinished;
   }
-  if (unfinished) {
+  if (unfinished?.path) {
     const role = unfinished.role ?? undefined;
     const claim = claimCard(root, card, { agent, role, lease: LEASE_MINUTES }, false, context);
     return { ...unfinished, claim };
   }
-  const taken = takeCard(root, card, { agent, lease: LEASE_MINUTES }, false, context);
+  // Written before the claim, so that a crash right after it does not lose the card.
+  const entry = unfinished ?? emptyEntry(repo, card);
+  remember(entry, context);
+  const who = { agent, lease: LEASE_MINUTES };
+  let taken: TakenCard;
+  try {
+    taken = unfinished
+      ? retakeCard(root, card, who, context)
+      : takeCard(root, card, who, false, context);
+  } catch (error) {
+    const isOld = Date.now() - new Date(entry.since).getTime() > 2 * LEASE_MINUTES * 60_000;
+    if (
+      error instanceof CliError &&
+      error.exitCode === ExitCode.blocked &&
+      (!unfinished || isOld)
+    ) {
+      forget(entry, context);
+    }
+    throw error;
+  }
   const start = readGit(taken.path, ["rev-parse", "HEAD"], context).trim();
-  return {
-    ...taken,
-    ...{ repo, card, start, problems: [], isReady: false, answer: null },
-  };
+  return { ...entry, ...taken, start };
 }
 
 /** Lets the agent work and checks the result. The answer comes back when the commits are fine. */
@@ -149,10 +187,15 @@ async function letWork(
       turns: limits.turnsPerRun,
       minutes: limits.minutesPerRun,
       env: guardEnv(agent, job.plan, context),
+      onStart: (pid) => {
+        entry.process = { pid, startedAt: new Date().toISOString() };
+        remember(entry, context);
+      },
     },
     context,
     signal,
   );
+  entry.process = null;
   const { answer, reason, pause, signInEnds } = result;
   if (signInEnds) {
     updateJournal(context.home, (journal) => ({
@@ -210,9 +253,42 @@ export function giveBack(repo: string, card: Card, context: CliContext): void {
     (item) => item.claim !== null && item.repo === repo && item.card.number === card.number,
   );
   if (entry) {
-    remember({ ...entry, claim: null }, context);
     releaseCard(entry.path, card, context);
+    remember({ ...entry, claim: null }, context);
   }
+}
+
+/**
+ * Cleans up after a `brk run` that crashed: ends its agent, closes its log, and forgets folders
+ * that are gone. The cards themselves go on with the next look.
+ */
+export function recover(context: CliContext): void {
+  const { unfinished, runs } = readJournal(context.home);
+  const left = unfinished.filter(({ process }) => process !== null);
+  for (const { process, card } of left) {
+    if (process && endLeftover(process.pid, process.startedAt)) {
+      context.progress(`Ended the agent that still worked on ${describeCard(card)}.`);
+    }
+  }
+  const isBroken = runs.some(({ outcome }) => outcome === "running");
+  const gone = unfinished.filter((item) => item.path !== "" && !existsSync(item.path));
+  if (left.length === 0 && !isBroken && gone.length === 0) {
+    return;
+  }
+  const endedAt = new Date().toISOString();
+  updateJournal(context.home, () => ({
+    runs: runs.map((run) =>
+      run.outcome === "running"
+        ? { ...run, outcome: "stopped" as const, endedAt, detail: "brk run ended before the agent" }
+        : run,
+    ),
+    // A claim without its folder starts again from the beginning.
+    unfinished: unfinished
+      .filter((item) => !gone.includes(item) || item.claim !== null)
+      .map((item) =>
+        gone.includes(item) ? emptyEntry(item.repo, item.card) : { ...item, process: null },
+      ),
+  }));
 }
 
 /** One try. It ends with a pull request, with questions, or with a reason why not. */
@@ -247,10 +323,15 @@ async function tryCard(
     entry.answer = { ...found, title, body };
     remember(entry, context);
   }
-  const { answer } = entry;
-  // When this fails, the agent has to look at it, and answers again.
-  entry.answer = null;
-  return publish(job, entry, answer, context, signal);
+  try {
+    return await publish(job, entry, entry.answer, context, signal);
+  } catch (error) {
+    if (!isOffline(error) && !signal.aborted) {
+      // The agent has to look at it, and answers again.
+      entry.answer = null;
+    }
+    throw error;
+  }
 }
 
 /** Decides what a failure means for the card. */
@@ -316,7 +397,7 @@ export async function workOn(
     result = await tryCard(job, entry, context, signal);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    result = { outcome: "failed", detail, url: null };
+    result = { outcome: isOffline(error) ? "paused" : "failed", detail, url: null };
   } finally {
     lease?.end();
   }
@@ -330,13 +411,19 @@ export async function workOn(
     result = judge(job, entry, result, context);
   }
   if (result.outcome === "paused" || result.outcome === "stopped") {
-    releaseCard(root, card, context);
-    entry.claim = null;
+    try {
+      releaseCard(root, card, context);
+      entry.claim = null;
+    } catch (error) {
+      // Without GitHub the claim stays, and the next look goes on with it.
+      context.progress(error instanceof Error ? error.message : String(error));
+    }
   }
-  if (["published", "blocked", "failed"].includes(result.outcome)) {
-    updateJournal(context.home, ({ unfinished }) => ({
-      unfinished: unfinished.filter((item) => !same(item, entry)),
-    }));
+  if (result.outcome === "published") {
+    forget(entry, context);
+  } else if (isOver || result.outcome === "failed") {
+    // When a person sets it to Ready again, the work goes on in the same folder.
+    remember({ ...entry, claim: null, problems: [], answer: null }, context);
   } else {
     remember(entry, context);
   }

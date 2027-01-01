@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { runCli } from "../src/cli/program.js";
-import type { CliContext, LaunchResult } from "../src/types/index.js";
+import type { CliContext, Launch, LaunchResult } from "../src/types/index.js";
 import { exec } from "../src/util/exec.js";
 import { launch } from "../src/util/launch.js";
 import { fakeContext, fakeVk, tempTree } from "./helpers.js";
@@ -37,11 +37,12 @@ if (name === "setup") say({});
 if (name === "gh:issue:list") say({ changed: true, etag: null, cards: state.cards.filter(({ status }) => status === "ready") });
 if (name === "gh:issue:view") say({ card });
 if (name === "gh:issue:claim") {
-  if (card.status !== "ready") say("It is not ready.", 2);
+  const isOver = rest.includes("--take-over") && card.status === "in-progress" && state.leaseOver;
+  if (card.status !== "ready" && !isOver) say("It is not ready.", 2);
   if (!dry) Object.assign(card, { status: "in-progress", agent: option("--agent") });
   say({ claim: dry ? undefined : { id: "claim-1" } });
 }
-if (name === "gh:issue:renew") say({});
+if (name === "gh:issue:renew") card.status === "in-progress" ? say({}) : say("This claim no longer counts.", 2);
 if (name === "gh:issue:move") { card.status = option("--status"); say({}); }
 if (name === "gh:comment:create") {
   (state.comments ??= []).push({ number: Number(rest[0]), body: readFileSync(option("--body-file"), "utf8") });
@@ -139,6 +140,8 @@ interface BoardState {
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
   failCode?: number;
+  /** Whether the lease of every claimed card has ended. */
+  leaseOver?: boolean;
 }
 
 /**
@@ -227,6 +230,7 @@ export function fakeBoard(
         },
       };
       calls.push(call);
+      options.onStart?.(process.pid);
       const result = await work(call);
       return "stdout" in result
         ? (result as LaunchResult)
@@ -239,6 +243,7 @@ export function fakeBoard(
     origin,
     state,
     agentCalls: calls,
+    launch: overrides.launch as Launch,
     /** What was asked of vk, without the questions. */
     vkCalls: () => readFileSync(path.join(home, "calls.txt"), "utf8").trim().split("\n"),
     change: (edit: (now: BoardState) => void) => {

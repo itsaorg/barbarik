@@ -11,7 +11,8 @@ import { RUNNER_IDS } from "../runner/agents.js";
 import { readJournal, updateJournal } from "../runner/journal.js";
 import { isInHours, showTime } from "../runner/limits.js";
 import { findCards, planJob } from "../runner/pick.js";
-import { giveBack, workOn } from "../runner/work.js";
+import { beTheOnlyOne } from "../runner/only-one.js";
+import { giveBack, recover, workOn } from "../runner/work.js";
 import { askSignIns } from "../setup/sign-in.js";
 import type {
   Card,
@@ -141,6 +142,7 @@ export async function runCards(
   options: GlobalOptions & { once?: boolean },
   context: CliContext,
 ): Promise<CommandResult> {
+  const giveLockBack = options.dryRun ? null : await beTheOnlyOne(context.home);
   const stopped = context.whenStopped();
   const isStopped = (): boolean => stopped.aborted;
   const seen = new Map<string, Seen>();
@@ -148,6 +150,9 @@ export async function runCards(
   const problems = new Set<string>();
   let wait = FIRST_WAIT;
   try {
+    if (!options.dryRun) {
+      recover(context);
+    }
     for (;;) {
       const { job, result, reasons } = await look(seen, options.dryRun, context, stopped);
       for (const reason of reasons.filter((text) => !problems.has(text))) {
@@ -190,6 +195,7 @@ export async function runCards(
     if (!options.dryRun) {
       updateJournal(context.home, () => ({ now: null }));
     }
+    await giveLockBack?.();
   }
   return {
     data: { dryRun: false, cards: done.map(({ card, result }) => ({ card, ...result })) },
