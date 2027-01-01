@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from "zod";
-import type { Card, CardDetails, CliContext, Who } from "../types/index.js";
+import type { Card, CliContext, Who } from "../types/index.js";
 import { callVk } from "../vk/call.js";
 
 const cardSchema = z.object({
@@ -20,10 +20,6 @@ const listSchema = z.object({
   changed: z.boolean(),
   etag: z.string().nullable(),
   cards: z.array(cardSchema).optional(),
-});
-const detailsSchema = cardSchema.extend({
-  body: z.string().nullish(),
-  assignees: z.array(z.string()).default([]),
 });
 const claimSchema = z.object({ claim: z.object({ id: z.string() }).nullish() });
 const any = z.looseObject({});
@@ -46,13 +42,6 @@ export function listReady(
 export function viewCard(root: string, number: string, context: CliContext): Card {
   const shape = z.object({ card: cardSchema });
   return callVk(root, ["gh:issue:view", number], shape, context).data.card;
-}
-
-/** Reads one card of this repo with its text. */
-export function readCard(root: string, card: Card, context: CliContext): CardDetails {
-  const shape = z.object({ card: detailsSchema });
-  const found = callVk(root, ["gh:issue:view", String(card.number)], shape, context).data.card;
-  return { ...found, body: found.body ?? "" };
 }
 
 /**

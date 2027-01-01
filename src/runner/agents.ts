@@ -7,6 +7,7 @@ import { z } from "zod";
 import { BRK_FOLDER } from "../config/files.js";
 import { AGENTS } from "../device/agents.js";
 import type { AgentResult, AgentTask, CliContext, LaunchResult, RunnerId } from "../types/index.js";
+import { ANTIGRAVITY_SETTINGS, CLAUDE_SETTINGS } from "./guard.js";
 
 export const RUNNER_IDS: RunnerId[] = ["claude", "antigravity"];
 
@@ -57,6 +58,7 @@ function commandOf(id: RunnerId, task: AgentTask): { args: string[]; input?: str
         ...["--permission-mode", "auto", "--permission-prompts", "none"],
         // Only the settings of the repo count, so every device works the same way.
         ...["--setting-sources", "project", "--strict-mcp-config"],
+        ...["--settings", CLAUDE_SETTINGS],
         // Otherwise every card leaves a folder in the home of the person.
         "--no-session-persistence",
         ...["--max-turns", String(task.turns)],
@@ -69,10 +71,12 @@ function commandOf(id: RunnerId, task: AgentTask): { args: string[]; input?: str
   // Antigravity does not read a prompt from stdin, and Windows limits the length of a command.
   const prompt = writeTemp(task.folder, "task.md", task.prompt);
   const schema = writeTemp(task.folder, "answer.json", ANSWER);
+  const settings = writeTemp(task.folder, "settings.json", ANTIGRAVITY_SETTINGS);
   return {
     args: [
       ...["--print", `Read ${prompt} in this folder and do what it says.`],
-      ...["--mode", "auto"],
+      ...["--mode", "auto", "--sandbox"],
+      ...["--settings", path.join(task.folder, settings)],
       ...["--output-format", "json", "--json-schema", path.join(task.folder, schema)],
     ],
   };
@@ -141,6 +145,7 @@ export async function startAgent(
   const { args, input } = commandOf(id, task);
   const result = await context.launch(AGENTS[id].command, args, task.folder, {
     ...(input === undefined ? {} : { input }),
+    env: task.env,
     timeoutMs: task.minutes * 60_000,
     signal,
   });

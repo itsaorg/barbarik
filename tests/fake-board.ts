@@ -76,6 +76,8 @@ export const readyCard = (number: number, more: Record<string, unknown> = {}) =>
   labels: [],
   assignees: ["ana"],
   body: "Add a file.",
+  author: "ana",
+  talk: [] as { login: string; body: string }[],
   ...more,
 });
 
@@ -95,6 +97,41 @@ export const answer = (outcome: string, title = "feat: add a file", body = "It a
   is_error: false,
   structured_output: { outcome, title, body },
 });
+
+/** What `gh api` says about `acme/app`. Only ana may change the repo. */
+function fakeGh(args: string[], login: string, open: boolean, state: BoardState) {
+  const say = (stdout: string, code = 0) => ({ code, stdout, stderr: "" });
+  const address = args[1] ?? "";
+  if (address === "user") {
+    return say(`${login}\n`);
+  }
+  if (address.endsWith("/permission")) {
+    return say(address.includes("/ana/") ? "admin\n" : "read\n");
+  }
+  if (address.includes("/rules/branches/")) {
+    return say(open ? "\n" : "deletion pull_request\n");
+  }
+  if (address.includes("/branches/")) {
+    return say("false\n");
+  }
+  if (address === "graphql") {
+    const number = Number(args.find((arg) => arg.startsWith("number="))?.slice(7));
+    const card = state.cards.find((item) => item.number === number);
+    const nodes = (card?.talk ?? []).map(({ login: who, body }) => ({
+      author: { login: who },
+      body,
+      isMinimized: false,
+    }));
+    const issueOrPullRequest = {
+      title: card?.title,
+      body: card?.body,
+      author: { login: card?.author },
+      comments: { nodes },
+    };
+    return say(JSON.stringify({ data: { repository: { issueOrPullRequest } } }));
+  }
+  return say("", 1);
+}
 
 interface BoardState {
   cards: ReturnType<typeof readyCard>[];
@@ -116,11 +153,14 @@ export function fakeBoard(
     device = {},
     login = "ana",
     real = false,
+    open = false,
   }: {
     files?: Record<string, unknown>;
     device?: Record<string, unknown>;
     login?: string;
     real?: boolean;
+    /** Whether main and develop take direct pushes. */
+    open?: boolean;
   } = {},
 ) {
   const repo = gitRepo({ "README.md": "hello\n", ...files });
@@ -149,7 +189,7 @@ export function fakeBoard(
     env: { Path: global },
     exec: (program, args, cwd, options) =>
       program === "gh"
-        ? { code: 0, stdout: `${login}\n`, stderr: "" }
+        ? fakeGh(args, login, open, state())
         : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.

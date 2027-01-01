@@ -50,7 +50,10 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .command("add")
     .description("Let Barbarik work on your cards in a repo")
     .argument("[folder]", "Without it: the repo that you are in")
-    .action((folder?: string) => run((options) => watchAdd(folder, context, options, askConfirm)));
+    .option("--unprotected", "Also work when main and develop take direct pushes")
+    .action((folder: string | undefined, local: { unprotected?: boolean }) =>
+      run((options) => watchAdd(folder, context, { ...options, ...local }, askConfirm)),
+    );
   watch
     .command("remove")
     .description("Take a repo off the list")

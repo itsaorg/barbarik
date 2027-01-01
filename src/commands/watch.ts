@@ -16,7 +16,7 @@ import { repoName } from "../vk/repo-name.js";
 export async function watchAdd(
   folder: string | undefined,
   context: CliContext,
-  options: GlobalOptions,
+  options: GlobalOptions & { unprotected?: boolean },
   confirm: Confirm,
 ): Promise<CommandResult> {
   const start = findRepoRoot(path.resolve(context.cwd, folder ?? "."));
@@ -30,14 +30,15 @@ export async function watchAdd(
   const watched = readDevice(context.home)?.watched ?? [];
   const known = watched.find((item) => sameRepo(item.repo, repo));
   const account = signedInAs(root, context);
-  const entry = { ...known, repo, folder: root, account };
+  const unprotected = options.unprotected ?? known?.unprotected ?? false;
+  const entry = { ...known, repo, folder: root, account, unprotected };
   const result = (added: boolean, text: string[]): CommandResult => ({
-    data: { added, dryRun: options.dryRun, repo, folder: root, account },
+    data: { added, dryRun: options.dryRun, repo, folder: root, account, unprotected },
     text,
     warnings:
       account === null ? ["gh is not signed in, so nobody knows whose cards these are."] : [],
   });
-  if (known?.folder === root && known.account === account) {
+  if (known?.folder === root && known.account === account && known.unprotected === unprotected) {
     return result(false, [`${repo} is already watched.`]);
   }
   if (options.dryRun) {
