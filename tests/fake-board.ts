@@ -49,6 +49,7 @@ if (name === "gh:comment:create") {
   say({});
 }
 if (name === "gh:pr:list") {
+  if (state.ownPulls && rest.includes("--author")) say({ pulls: state.ownPulls });
   const own = (state.pulls ?? []).map(({ branch, title, draft }, at) => ({
     number: 101 + at, title, url: "https://github.com/acme/app/pull/" + (101 + at), branch, draft,
     base: "develop", commit: git("rev-parse", "refs/remotes/origin/" + branch), checks: "pending", conflict: false,
@@ -125,11 +126,33 @@ export const answer = (outcome: string, title = "feat: add a file", body = "It a
 /** What `gh api` says about `acme/app`. Only ana may change the repo. */
 function fakeGh(
   args: string[],
-  { login, open, diff }: { login: string; open: boolean; diff: string },
+  {
+    login,
+    open,
+    diff,
+    fork,
+  }: {
+    login: string;
+    open: boolean;
+    diff: string;
+    fork: string | undefined;
+  },
   state: BoardState,
 ) {
   const say = (stdout: string, code = 0) => ({ code, stdout, stderr: "" });
   const address = args[1] ?? "";
+  if (fork !== undefined) {
+    const text = args.join(" ");
+    if (text.includes(".permissions.push")) {
+      return say("false\n");
+    }
+    if (text.includes("--method POST repos/acme/app/forks")) {
+      return say(JSON.stringify({ full_name: "ana/app", clone_url: fork, ssh_url: "x" }));
+    }
+    if (address.endsWith("/permission")) {
+      return { code: 1, stdout: "", stderr: "Must have push access to view this" };
+    }
+  }
   const given = state.gh?.[`${args[0] ?? ""} ${address}`];
   if (given !== undefined) {
     return say(typeof given === "string" ? given : JSON.stringify(given));
@@ -201,6 +224,8 @@ interface BoardState {
   pullStates?: Record<number, Record<string, unknown>>;
   /** What people wrote on pull request 101 and so on. */
   pullTalk?: Record<number, { comments?: object[]; reviews?: object[] }>;
+  /** Pull requests of this person, instead of the ones that vk made. */
+  ownPulls?: object[];
   /** Pull requests that wait for a review by this person. */
   reviews?: object[];
   /** Whether the lease of every claimed card has ended. */
@@ -221,12 +246,15 @@ export function fakeBoard(
     real = false,
     open = false,
     chores = false,
+    fork,
     diff = "diff --git a/b.txt b/b.txt\n+evil\n",
   }: {
     files?: Record<string, unknown>;
     device?: Record<string, unknown>;
     login?: string;
     real?: boolean;
+    /** The fork of ana, who may then not push to `acme/app`. */
+    fork?: string;
     /** Whether main and develop take direct pushes. */
     open?: boolean;
     /** Whether the regular work of the device is due. */
@@ -255,6 +283,7 @@ export function fakeBoard(
   const file = path.join(home, "board.json");
   const state = () => JSON.parse(readFileSync(file, "utf8")) as BoardState;
   const calls: AgentCall[] = [];
+  const ghCalls: string[] = [];
   const overrides: Partial<CliContext> = {
     cwd: repo.root,
     home,
@@ -262,11 +291,11 @@ export function fakeBoard(
     env: { Path: global },
     exec: (program, args, cwd, options) =>
       program === "gh"
-        ? fakeGh(args, { login, open, diff }, state())
+        ? (ghCalls.push(args.join(" ")), fakeGh(args, { login, open, diff, fork }, state()))
         : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.
-      if (real || program === process.execPath) {
+      if (real || program === process.execPath || program === "git") {
         return launch(program, args, cwd, { ...options, env: { ...options.env, ...env } });
       }
       const git = (...list: string[]) =>
@@ -313,6 +342,7 @@ export function fakeBoard(
     origin,
     state,
     agentCalls: calls,
+    ghCalls: () => ghCalls,
     launch: overrides.launch as Launch,
     /** What was asked of vk, without the questions. */
     vkCalls: () => readFileSync(path.join(home, "calls.txt"), "utf8").trim().split("\n"),

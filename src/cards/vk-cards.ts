@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import type { Card, CliContext, Who } from "../types/index.js";
+import { checkAssigned, noteAssigned } from "./assigned.js";
 import { callVk } from "../vk/call.js";
 
 const cardSchema = z.object({
@@ -60,6 +61,11 @@ export function claimCard(
   dryRun: boolean,
   context: CliContext,
 ): string | null {
+  if (card.assigned !== undefined) {
+    // Without write access nobody can claim, so the assignment is the claim.
+    checkAssigned(root, card, context);
+    return dryRun ? null : "assigned";
+  }
   const extra = [
     ...(role ? ["--role", role] : []),
     ...(lease === undefined ? [] : ["--lease", String(lease)]),
@@ -72,6 +78,10 @@ export function claimCard(
 
 /** Shows that the agent still works. The exit code is 2 when the claim no longer counts. */
 export function renewClaim(root: string, card: Card, claim: string, context: CliContext): void {
+  if (card.assigned !== undefined) {
+    checkAssigned(root, card, context);
+    return;
+  }
   callVk(root, ["gh:issue:renew", String(card.number), "--claim", claim], any, context);
 }
 
@@ -82,6 +92,12 @@ export function moveCard(
   status: "ready" | "in-review" | "blocked",
   context: CliContext,
 ): void {
+  if (card.assigned !== undefined) {
+    if (status !== "ready") {
+      noteAssigned(card, status === "blocked" ? "blocked" : "published", context);
+    }
+    return;
+  }
   callVk(root, ["gh:issue:move", String(card.number), "--status", status, "--yes"], any, context);
 }
 

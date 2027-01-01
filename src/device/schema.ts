@@ -56,6 +56,11 @@ export const deviceSchema = z.looseObject({
           .default(null),
         // The person took the risk of a repo without branch rules.
         unprotected: z.boolean().default(false),
+        // Without write access, branches go to the fork of the person.
+        fork: z
+          .looseObject({ repo: githubRepo, url: z.string().min(1) })
+          .nullable()
+          .default(null),
         // The schedules of the repo that this device runs.
         schedules: z.array(z.string()).default([]),
       }),

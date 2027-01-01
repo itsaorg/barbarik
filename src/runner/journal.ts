@@ -25,6 +25,7 @@ const cardSchema = z.object({
   role: z.string().nullable(),
   agent: z.string().nullable(),
   labels: z.array(z.string()),
+  assigned: z.string().optional(),
 });
 const processSchema = z.object({ pid: z.int(), startedAt: z.string() }).nullable().default(null);
 const pause = z.object({
@@ -77,6 +78,7 @@ const shape = z.object({
         number: z.int(),
         url: z.string(),
         branch: z.string(),
+        remote: z.string().default("origin"),
         path: z.string(),
         role: z.string().nullable(),
         problems: z.array(z.string()),
@@ -107,6 +109,16 @@ const shape = z.object({
         path: z.string(),
         branch: z.string(),
         number: z.int(),
+      }),
+    )
+    .default([]),
+  assigned: z
+    .array(
+      z.object({
+        repo: z.string(),
+        number: z.int(),
+        state: z.enum(["published", "blocked"]),
+        at: z.string(),
       }),
     )
     .default([]),
@@ -159,7 +171,7 @@ export function updateJournal(home: string, change: (journal: Journal) => Partia
 /** Follows a pull request that Barbarik opened. */
 export function watchPull(
   root: string,
-  pull: Pick<OwnPull, "repo" | "number" | "url" | "branch" | "path" | "role">,
+  pull: Pick<OwnPull, "repo" | "number" | "url" | "branch" | "remote" | "path" | "role">,
   { home }: CliContext,
 ): void {
   const isOther = (item: OwnPull): boolean =>

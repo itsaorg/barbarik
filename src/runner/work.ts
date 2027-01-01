@@ -25,6 +25,7 @@ import { writeTemp } from "./agents.js";
 import { readJournal, updateJournal, watchPull } from "./journal.js";
 import { keepClaim, LEASE_MINUTES } from "./lease.js";
 import { cardPrompt } from "./prompt.js";
+import { openPull } from "./push.js";
 import {
   checkWork,
   forEverybody,
@@ -41,7 +42,6 @@ import {
 } from "./session.js";
 
 const any = z.looseObject({});
-const publishSchema = z.object({ url: z.string().nullable() });
 
 const same = (one: Unfinished, other: Unfinished): boolean =>
   one.repo === other.repo && one.card.number === other.card.number;
@@ -136,32 +136,28 @@ async function letWork(
 
 /** Pushes the branch and opens the pull request. */
 async function publish(
-  { root, repo, card, config }: Job,
+  job: Job,
   entry: Unfinished,
   answer: AgentAnswer,
   context: CliContext,
   signal: AbortSignal,
 ): Promise<WorkResult> {
-  const { path: folder, branch, start } = entry;
-  const [type = "feature"] = branch.split("/");
+  const { root, repo, card, config, fork } = job;
+  const { path: folder, branch, start, role } = entry;
   const person = personFiles(folder, start, config, context);
-  const text = `${answer.body.trim()}\n${personNote(person)}`;
-  const args = [
-    ...[`gf:${type}:publish`, "--title", answer.title || card.title],
-    ...["--body-file", writeTemp(folder, "pull-request.md", text)],
-    ...(person.length > 0 ? ["--draft"] : []),
-  ];
-  const { data } = await launchVk(folder, [...args, "--yes"], publishSchema, context, {
-    timeoutMs: LONG,
-    signal,
-  });
+  // vk adds this line itself, and nobody else does it for a fork.
+  const closes = fork && !/closes #/i.test(answer.body) ? `\nCloses #${String(card.number)}\n` : "";
+  const text = `${answer.body.trim()}\n${closes}${personNote(person)}`;
+  const file = writeTemp(folder, "pull-request.md", text);
+  const pull = { title: answer.title || card.title, file, isDraft: person.length > 0 };
+  const url = await openPull(job, folder, branch, pull, context, signal);
   moveCard(root, card, "in-review", context);
-  const number = Number(data.url?.split("/").at(-1));
-  if (data.url !== null && number > 0) {
-    const { role } = entry;
-    watchPull(root, { repo, number, url: data.url, branch, path: folder, role }, context);
+  const number = Number(url?.split("/").at(-1));
+  if (url !== null && number > 0) {
+    const remote = fork?.url ?? "origin";
+    watchPull(root, { repo, number, url, branch, remote, path: folder, role }, context);
   }
-  return { outcome: "published", detail: answer.title, url: data.url };
+  return { outcome: "published", detail: answer.title, url };
 }
 
 /** Writes on the card why it waits for a person, and moves it to Blocked. */

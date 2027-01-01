@@ -288,6 +288,8 @@ export interface Card {
   role: string | null;
   agent: string | null;
   labels: string[];
+  /** The login whose assignment counts as the claim, in a repo without write access. */
+  assigned?: string;
 }
 
 /** A claimed card with its branch. `claim` is null when vk gave no id. */
@@ -359,6 +361,8 @@ export interface Assignment {
   repo: string;
   agent: RunnerId;
   plan: string;
+  /** Where branches go without write access. */
+  fork: Fork | null;
   config: BrkConfig;
   limits: NonNullable<Allowance["limits"]>;
 }
@@ -453,6 +457,8 @@ export interface OwnPull {
   number: number;
   url: string;
   branch: string;
+  /** `origin`, or the address of a fork. */
+  remote: string;
   path: string;
   role: string | null;
   /** What did not work since everything was fine, or since a person asked for something new. */
@@ -541,6 +547,17 @@ export interface LookedAt {
 /** Regular work of the device, which needs no agent. */
 export type Chore = "sign-ins" | "clean-up" | "updates";
 
+/** The copy of a repo that belongs to the person, and the address where Git pushes to. */
+export type Fork = NonNullable<Device["watched"][number]["fork"]>;
+
+/** What became of an issue in a repo without write access. The board there cannot be changed. */
+export interface AssignedCard {
+  repo: string;
+  number: number;
+  state: "published" | "blocked";
+  at: string;
+}
+
 /** A folder that Barbarik made for a pull request. */
 export interface OwnFolder {
   repo: string;
@@ -558,6 +575,7 @@ export interface Journal {
   pulls: OwnPull[];
   reviews: ReviewDraft[];
   folders: OwnFolder[];
+  assigned: AssignedCard[];
   /** When each chore was done last, and what a person should know from it. */
   chores: Partial<Record<Chore, { at: string; notes: string[] }>>;
   pauses: Partial<Record<RunnerId, Pause>>;

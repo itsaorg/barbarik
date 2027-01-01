@@ -3,6 +3,7 @@
 
 import { existsSync } from "node:fs";
 import { describeCard } from "../cards/match.js";
+import { listAssigned } from "../cards/assigned.js";
 import { listReady } from "../cards/vk-cards.js";
 import { AGENTS } from "../device/agents.js";
 import { allowance } from "../rules/allowance.js";
@@ -49,6 +50,10 @@ export function findCards(
         );
         return [];
       }
+      if (place.fork) {
+        reachable.push(place);
+        return listAssigned(folder, repo, now, context).map((card) => ({ place, card }));
+      }
       const before = seen.get(repo);
       const { cards, etag } = listReady(folder, before?.etag ?? null, context, "@me");
       const mine = (cards ?? before?.cards ?? []).filter(
@@ -84,7 +89,7 @@ export function findCards(
 
 /** Which agent may work in a repo now, or why none can. */
 export function chooseAgent(
-  { repo, folder, unprotected }: Watched,
+  { repo, folder, unprotected, fork }: Watched,
   what: string,
   wish: string | null,
   device: Device,
@@ -112,12 +117,13 @@ export function chooseAgent(
   if (agent === undefined) {
     return `${what}: ${reasons.join(", and ")}.`;
   }
-  const open = unprotected ? [] : openBranches(folder, repo, context);
+  // Without write access nobody can push there anyway.
+  const open = unprotected || fork ? [] : openBranches(folder, repo, context);
   if (open.length > 0) {
     return `${what}: ${open.join(" and ")} of ${repo} can be changed without a pull request, so no agent starts there. Guard them with: vk gh:org:ruleset`;
   }
   const plan = agents[agent]?.plan ?? "subscription";
-  return { root: folder, repo, agent, plan, config, limits };
+  return { root: folder, repo, agent, plan, fork, config, limits };
 }
 
 /** Who does a card here, or why nobody can. */
