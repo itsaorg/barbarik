@@ -55,7 +55,10 @@ export function fakeContext(
     ownModules: "nowhere",
     exec: () => ({ code: null, stdout: "", stderr: "no programs in tests" }),
     run: () => null,
+    launch: () =>
+      Promise.resolve({ code: null, stdout: "", stderr: "no programs in tests", stopped: null }),
     sleep: () => Promise.resolve(),
+    whenStopped: () => new AbortController().signal,
     stdout: (text) => {
       out += text;
     },

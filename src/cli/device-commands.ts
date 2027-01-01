@@ -3,6 +3,7 @@
 
 import type { Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
+import { runCards } from "../commands/run.js";
 import { setup } from "../commands/setup.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
@@ -34,6 +35,14 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .argument("<value>", "Such as subscription, 12, 09:00-18:00, or off")
     .action((name: string, value: string) =>
       run((options) => deviceSet(name, value, context, options)),
+    );
+
+  program
+    .command("run")
+    .description("Let your agents work on the cards that are assigned to you")
+    .option("--once", "Do one card, then end")
+    .action((local: { once?: boolean }) =>
+      run((options) => runCards({ ...options, ...local }, context)),
     );
 
   const watch = program.command("watch").description("Choose the repos Barbarik may work in");

@@ -1,0 +1,220 @@
+// Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+// SPDX-License-Identifier: Apache-2.0
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { runCli } from "../src/cli/program.js";
+import type { CliContext, LaunchResult } from "../src/types/index.js";
+import { exec } from "../src/util/exec.js";
+import { launch } from "../src/util/launch.js";
+import { fakeContext, fakeVk, tempTree } from "./helpers.js";
+import { gitRepo } from "./repo.js";
+
+/** A vk with a board in a JSON file. It makes real worktrees and really pushes. */
+const VK = String.raw`
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+const [name, ...rest] = process.argv.slice(2);
+const home = process.env.FAKE_BOARD;
+const file = path.join(home, "board.json");
+const state = JSON.parse(readFileSync(file, "utf8"));
+const option = (key) => rest.includes(key) ? rest[rest.indexOf(key) + 1] : undefined;
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: "pipe" }).trim();
+const say = (data, code = 0) => {
+  writeFileSync(file, JSON.stringify(state));
+  console.log(JSON.stringify(code ? { ok: false, error: { message: data } } : { ok: true, ...data }));
+  process.exit(code);
+};
+const dry = rest.includes("--dry-run");
+if (!dry) appendFileSync(path.join(home, "calls.txt"), [name, ...rest].join(" ") + "\n");
+if (state.fail?.[name]) say(state.fail[name], state.failCode ?? 1);
+const card = state.cards.find(({ number }) => String(number) === rest[0]);
+const [flow, type, step] = name.split(":");
+if (name === "info") say({ owner: "acme", repo: "app", config: { value: { gitFlow: { branches: { develop: "develop" } } } } });
+if (name === "setup") say({});
+if (name === "gh:issue:list") say({ changed: true, etag: null, cards: state.cards.filter(({ status }) => status === "ready") });
+if (name === "gh:issue:view") say({ card });
+if (name === "gh:issue:claim") {
+  if (card.status !== "ready") say("It is not ready.", 2);
+  if (!dry) Object.assign(card, { status: "in-progress", agent: option("--agent") });
+  say({ claim: dry ? undefined : { id: "claim-1" } });
+}
+if (name === "gh:issue:renew") say({});
+if (name === "gh:issue:move") { card.status = option("--status"); say({}); }
+if (name === "gh:comment:create") {
+  (state.comments ??= []).push({ number: Number(rest[0]), body: readFileSync(option("--body-file"), "utf8") });
+  say({});
+}
+if (flow === "gf" && step === "start") {
+  const branch = type + "/" + rest[0];
+  const folder = path.join(home, "worktrees", branch);
+  if (git("branch", "--list", branch)) say(branch + " already exists.", 2);
+  if (!dry) git("worktree", "add", "-q", "-b", branch, folder, "origin/develop");
+  say({ branch, path: folder });
+}
+if (flow === "gf" && step === "publish") {
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  git("push", "-q", "origin", branch);
+  (state.pulls ??= []).push({ branch, title: option("--title"), body: readFileSync(option("--body-file"), "utf8"), draft: rest.includes("--draft") });
+  say({ url: "https://github.com/acme/app/pull/" + state.pulls.length });
+}
+say("The fake vk does not know " + name);
+`;
+
+/** A card of `acme/app` that is Ready and assigned to ana. */
+export const readyCard = (number: number, more: Record<string, unknown> = {}) => ({
+  repo: "acme/app",
+  number,
+  title: `✨ FR: Card ${String(number)}`,
+  url: null,
+  status: "ready",
+  priority: null,
+  role: null,
+  agent: null,
+  labels: [],
+  assignees: ["ana"],
+  body: "Add a file.",
+  ...more,
+});
+
+/** What the fake agent got, and how it can change the repo. */
+export interface AgentCall {
+  program: string;
+  args: string[];
+  folder: string;
+  prompt: string;
+  env: Record<string, string | undefined>;
+  signal: AbortSignal | undefined;
+  /** Writes a file, and commits it unless told otherwise. */
+  write: (file: string, text: string, commit?: boolean) => void;
+}
+
+export const answer = (outcome: string, title = "feat: add a file", body = "It adds a file.") => ({
+  is_error: false,
+  structured_output: { outcome, title, body },
+});
+
+interface BoardState {
+  cards: ReturnType<typeof readyCard>[];
+  comments?: { number: number; body: string }[];
+  pulls?: { branch: string; title: string; body: string; draft: boolean }[];
+  fail?: Record<string, string>;
+  failCode?: number;
+}
+
+/**
+ * A watched repo with an origin and a board, and agents that do what `work` says. Return the JSON
+ * that the agent prints, or a whole result.
+ */
+export function fakeBoard(
+  cards: ReturnType<typeof readyCard>[],
+  work: (call: AgentCall) => Promise<object> | object = () => answer("done"),
+  {
+    files = {},
+    device = {},
+    login = "ana",
+    real = false,
+  }: {
+    files?: Record<string, unknown>;
+    device?: Record<string, unknown>;
+    login?: string;
+    real?: boolean;
+  } = {},
+) {
+  const repo = gitRepo({ "README.md": "hello\n", ...files });
+  const origin = path.join(tempTree(), "app.git");
+  repo.git("clone", "-q", "--bare", repo.root, origin);
+  repo.git("remote", "add", "origin", origin);
+  repo.git("fetch", "-q", "origin");
+  const global = tempTree({ ...fakeVk(VK), "claude.exe": "", "agy.exe": "" });
+  const home = tempTree({
+    "board.json": { cards },
+    "calls.txt": "",
+    ".barbarik/device.json": {
+      agents: { claude: {} },
+      watched: [{ repo: "acme/app", folder: repo.root, account: "ana" }],
+      ...device,
+    },
+  });
+  const env = { FAKE_BOARD: home };
+  const file = path.join(home, "board.json");
+  const state = () => JSON.parse(readFileSync(file, "utf8")) as BoardState;
+  const calls: AgentCall[] = [];
+  const overrides: Partial<CliContext> = {
+    cwd: repo.root,
+    home,
+    platform: "win32",
+    env: { Path: global },
+    exec: (program, args, cwd, options) =>
+      program === "gh"
+        ? { code: 0, stdout: `${login}\n`, stderr: "" }
+        : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
+    launch: async (program, args, cwd, options = {}) => {
+      // With `real`, the agent of this machine does the work.
+      if (real || program === process.execPath) {
+        return launch(program, args, cwd, { ...options, env: { ...options.env, ...env } });
+      }
+      const git = (...list: string[]) =>
+        exec(
+          "git",
+          [
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            ...list,
+          ],
+          cwd,
+        );
+      const call: AgentCall = {
+        program,
+        args,
+        folder: cwd,
+        prompt: options.input ?? "",
+        env: options.env ?? {},
+        signal: options.signal,
+        write: (name, text, commit = true) => {
+          mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true });
+          writeFileSync(path.join(cwd, name), text);
+          if (commit) {
+            git("add", "--all");
+            git("commit", "-qm", `feat: add ${name}`);
+          }
+        },
+      };
+      calls.push(call);
+      const result = await work(call);
+      return "stdout" in result
+        ? (result as LaunchResult)
+        : { code: 0, stdout: JSON.stringify(result), stderr: "", stopped: null };
+    },
+  };
+  return {
+    repo,
+    home,
+    origin,
+    state,
+    agentCalls: calls,
+    /** What was asked of vk, without the questions. */
+    vkCalls: () => readFileSync(path.join(home, "calls.txt"), "utf8").trim().split("\n"),
+    change: (edit: (now: BoardState) => void) => {
+      const now = state();
+      edit(now);
+      writeFileSync(file, JSON.stringify(now));
+    },
+    /** Runs brk with `--json`. */
+    brk: async (args: string[], more: Partial<CliContext> = {}) => {
+      const context = fakeContext({ ...overrides, ...more });
+      const code = await runCli([...args, "--json"], context);
+      return {
+        code,
+        data: JSON.parse(context.out()) as Record<string, unknown>,
+        err: context.err(),
+      };
+    },
+  };
+}

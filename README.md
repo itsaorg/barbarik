@@ -41,6 +41,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk next`            | Show the ready cards that an agent can take                   |
 | `brk claim`           | Claim a card, so that no other agent works on it              |
 | `brk dispatch`        | Claim a card and open its worktree                            |
+| `brk run`             | Let your agents take your cards to open pull requests         |
 | `brk diff`            | Write the changes of this branch for a review                 |
 | `brk route`           | Say which model a subagent uses for a task, and why           |
 | `brk scout`           | Let a local model answer a question about the repo            |
