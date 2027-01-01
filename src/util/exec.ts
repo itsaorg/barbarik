@@ -17,9 +17,11 @@ export const exec: Exec = (file, args, cwd, { input, env, timeoutMs = 60_000 } =
     // A long list of cards is larger than the 1 MB that Node.js allows on its own.
     maxBuffer: 64 * 1024 * 1024,
   });
+  // A program that is missing leaves this out, whatever the types of Node.js say.
+  const { stdout } = result as { stdout?: string | null };
   return {
     code: result.error ? null : result.status,
-    stdout: result.stdout,
+    stdout: stdout ?? "",
     // Without output from the program, the reason why it did not start is all there is.
     stderr: result.stderr || (result.error?.message ?? ""),
   };
