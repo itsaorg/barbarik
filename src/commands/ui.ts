@@ -13,12 +13,15 @@ import type {
   GlobalOptions,
   PageJobs,
 } from "../types/index.js";
+import { historyOf } from "../ui/history.js";
 import { createJobs } from "../ui/jobs.js";
+import { readPages } from "../ui/pages.js";
 import { servePage } from "../ui/server.js";
+import { readSystem } from "../ui/system.js";
 import { findRepoRoot } from "../util/repo-root.js";
 import { pause, resume, serviceStatus } from "./service.js";
 
-const LAST_RUNS = 50;
+const LAST_RUNS = 100;
 const LOGIN_MS = 60_000;
 
 /** The folders that the page may use: where `brk ui` started, and the watched repos. */
@@ -32,8 +35,10 @@ function foldersOf(context: CliContext): string[] {
 /** Everything that the page shows by itself. The rest comes from the commands that it runs. */
 function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object {
   const device = readDevice(context.home);
+  const folders = foldersOf(context);
+  const { runs } = readJournal(context.home);
   return {
-    folders: foldersOf(context),
+    folders,
     jobs: jobs.list(),
     status: serviceStatus(context, atLogin).data,
     limits: device?.limits ?? null,
@@ -41,7 +46,9 @@ function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object 
     watched: (device?.watched ?? []).map(({ repo, folder, account }) => ({
       ...{ repo, folder, account, isThere: existsSync(folder) },
     })),
-    runs: readJournal(context.home).runs.slice(-LAST_RUNS).reverse(),
+    runs: runs.slice(-LAST_RUNS).reverse(),
+    history: historyOf(runs),
+    system: readSystem([context.home, ...folders]),
   };
 }
 
@@ -51,10 +58,12 @@ export async function ui(
   { open, dryRun }: GlobalOptions & { open: boolean },
   openAddress: (address: string) => Promise<boolean>,
   commands: CommandInfo[],
+  pagesFolder?: string,
 ): Promise<CommandResult> {
   if (dryRun) {
     return { data: { dryRun }, text: ["Would show the page in your browser."] };
   }
+  const pages = readPages(pagesFolder);
   const options = { yes: true, json: false, dryRun: false, verbose: false };
   // The page asks every few seconds, and this answer needs a program of the system.
   let login = { isOn: false, until: 0 };
@@ -65,12 +74,15 @@ export async function ui(
     return login.isOn;
   };
   const jobs = createJobs(context, () => foldersOf(context), commands);
-  const server = await servePage({
-    jobs,
-    state: () => stateOf(context, atLogin(), jobs),
-    pause: () => void pause(context, options),
-    resume: () => void resume(context, options),
-  });
+  const server = await servePage(
+    {
+      jobs,
+      state: () => stateOf(context, atLogin(), jobs),
+      pause: () => void pause(context, options),
+      resume: () => void resume(context, options),
+    },
+    pages,
+  );
   try {
     const isOpen = open && (await openAddress(server.ticketAddress()));
     context.progress(

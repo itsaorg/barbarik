@@ -43,7 +43,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk claim`           | Claim a card, so that no other agent works on it              |
 | `brk dispatch`        | Claim a card and open its worktree                            |
 | `brk run`             | Let your agents take your cards to open pull requests         |
-| `brk ui`              | Control `vk` and `brk` from one page in your browser          |
+| `brk ui`              | A dashboard for `vk` and `brk` in your browser                |
 | `brk commands`        | List every command, with `--json` also for other programs     |
 | `brk service on`      | Start `brk run` at every login, in the background             |
 | `brk service off`     | Stop that, and remove everything it added                     |

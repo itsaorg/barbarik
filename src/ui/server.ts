@@ -2,28 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
-import type { PageActions, PageServer } from "../types/index.js";
+import type { Page, PageActions, PageServer } from "../types/index.js";
+import { contentRules } from "./pages.js";
 
 const HOST = "127.0.0.1";
 const TICKET_MS = 60_000;
+const JSON_TYPE = "application/json; charset=utf-8";
 const MAX_BODY = 1024 * 1024;
-const PAGES: Record<string, [file: string, type: string]> = {
-  "/": ["index.html", "text/html"],
-  "/page.css": ["page.css", "text/css"],
-  "/page.js": ["page.js", "text/javascript"],
-  "/shared.js": ["shared.js", "text/javascript"],
-  "/work.js": ["work.js", "text/javascript"],
-  "/commands.js": ["commands.js", "text/javascript"],
-};
 const HEADERS = {
   "cache-control": "no-store",
-  "content-security-policy":
-    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "cross-origin-opener-policy": "same-origin",
   "cross-origin-resource-policy": "same-origin",
   "referrer-policy": "no-referrer",
@@ -38,6 +29,9 @@ const requestSchema = z.strictObject({
   mode: z.enum(["preview", "run", "data"]),
   steps: z.boolean(),
 });
+
+/** The rules of an answer that is no page. It may load nothing. */
+const NO_PAGE = contentRules("");
 
 /** Reads what the page sent, and stops at a size that no form reaches. */
 async function readBody(request: http.IncomingMessage): Promise<unknown> {
@@ -63,17 +57,20 @@ const isSame = (a: string, b: string): boolean => timingSafeEqual(digest(a), dig
  * key that is new at every start, and a check that the browser asks for this page itself. A
  * website can neither send the header with the key nor take over the name of this address.
  */
-export async function servePage(actions: PageActions): Promise<PageServer> {
+export async function servePage(
+  actions: PageActions,
+  pages: Map<string, Page>,
+): Promise<PageServer> {
   const key = newKey();
   const tickets = new Map<string, number>();
   let origin = "";
 
   const reply = async (
     request: http.IncomingMessage,
-  ): Promise<[code: number, type: string, body: string]> => {
+  ): Promise<[code: number, type: string, body: string | Buffer, rules?: string]> => {
     const json = (code: number, body: object): [number, string, string] => [
       code,
-      "application/json",
+      JSON_TYPE,
       JSON.stringify(body),
     ];
     const { method = "", url = "", headers } = request;
@@ -85,10 +82,10 @@ export async function servePage(actions: PageActions): Promise<PageServer> {
     ) {
       return json(403, { error: "Only the page of brk ui may ask here." });
     }
-    const page = Object.hasOwn(PAGES, url) ? PAGES[url] : undefined;
-    if (page && method === "GET") {
-      const [file, type] = page;
-      return [200, type, readFileSync(new URL(`../../ui/${file}`, import.meta.url), "utf8")];
+    // Next.js first looks whether a page is there, and adds a question when it loads a part of it.
+    const page = pages.get(url.replace(/\?.*$/, ""));
+    if (page && (method === "GET" || method === "HEAD")) {
+      return [200, page.type, page.body, page.rules];
     }
     const given = String(headers["x-brk-key"] ?? "");
     if (method === "POST" && url === "/api/enter") {
@@ -137,12 +134,16 @@ export async function servePage(actions: PageActions): Promise<PageServer> {
             : error instanceof Error
               ? error.message
               : String(error);
-        return [isWrong ? 400 : 500, "application/json", JSON.stringify({ error: text })];
+        return [isWrong ? 400 : 500, JSON_TYPE, JSON.stringify({ error: text })];
       })
-      .then(([code, type, body]) => {
+      .then(([code, type, body, rules = NO_PAGE]) => {
         request.resume();
         response
-          .writeHead(code, { ...HEADERS, "content-type": `${type}; charset=utf-8` })
+          .writeHead(code, {
+            ...HEADERS,
+            "content-security-policy": rules,
+            "content-type": type,
+          })
           .end(body);
       });
   });

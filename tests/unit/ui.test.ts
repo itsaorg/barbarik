@@ -1,11 +1,16 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import http from "node:http";
+import process from "node:process";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { ui } from "../../src/commands/ui.js";
 import { readJournal } from "../../src/runner/journal.js";
+import type { CardRun } from "../../src/types/index.js";
+import { historyOf } from "../../src/ui/history.js";
+import { contentRules, readPages } from "../../src/ui/pages.js";
+import { readSystem } from "../../src/ui/system.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
 /** Starts `brk ui`, and ends it after the test. */
@@ -23,7 +28,14 @@ async function start() {
     opened.push(address);
     return Promise.resolve(true);
   };
-  const end = ui(context, { ...FLAGS, open: true }, openIt, []);
+  const pages = tempTree({
+    "index.html": `<script src="/a.js"></script><script>start()</script>`,
+    "tools/git/index.html": "<p>Git</p>",
+    "tools/git/__next.tools/part.txt": "part",
+    "_next/a.js": "",
+    "secret.key": "",
+  });
+  const end = ui(context, { ...FLAGS, open: true }, openIt, [], pages);
   onTestFinished(async () => {
     stop.abort();
     await end;
@@ -147,12 +159,16 @@ describe("brk ui", () => {
 
   it("serves only its own files, and ends cleanly", async () => {
     const { ask, stop, end } = await start();
-    for (const path of ["/", "/page.css", "/page.js", "/shared.js", "/work.js", "/commands.js"]) {
+    for (const path of ["/", "/?_rsc=1", "/_next/a.js", "/tools/git", "/tools/git/"]) {
       expect((await ask(path)).code).toBe(200);
+      expect(await ask(path, "HEAD")).toMatchObject({ code: 200, body: "" });
     }
-    for (const path of ["/../package.json", "/%2e%2e/package.json", "/constructor", "/x"]) {
+    // Next.js writes folders on Windows and asks with dots.
+    expect((await ask("/tools/git/__next.tools.part.txt")).body).toBe("part");
+    for (const path of ["/../package.json", "/%2e%2e/package.json", "/secret.key", "/x"]) {
       expect((await ask(path)).code).toBe(401);
     }
+    expect((await ask("/", "POST")).code).toBe(401);
     stop.abort();
     expect((await end).text).toEqual(["The page has ended. The agents go on."]);
     await expect(ask("/")).rejects.toThrow(/ECONNREFUSED/);
@@ -166,16 +182,49 @@ describe("brk ui", () => {
   });
 });
 
-describe("the page", () => {
-  const read = (name: string) => readFileSync(`ui/${name}`, "utf8");
+describe("the pages", () => {
+  it("run only their own scripts", () => {
+    const hash = createHash("sha256").update("start()").digest("base64");
+    const rules = contentRules(
+      `<script src="/a.js" async=""></script><script>start()</script><script id="x">start()</script>`,
+    );
+    expect(rules).toContain(`script-src 'self' 'sha256-${hash}';`);
+    expect(rules).toMatch(/default-src 'none'.*frame-ancestors 'none'/);
+    expect(rules).not.toContain("unsafe");
+    expect(contentRules("")).toContain("script-src 'self';");
+  });
 
-  it("has every part that the script uses, and never writes HTML", () => {
-    const html = read("index.html");
-    const script = ["page.js", "shared.js", "work.js", "commands.js"].map(read).join("\n");
-    for (const [, id = ""] of script.matchAll(/byId\("([^"]+)"\)/g)) {
-      expect(html).toContain(`id="${id}"`);
-    }
-    expect(script).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-    expect(html + read("page.css")).not.toMatch(/https?:\/\//);
+  it("are missed when nobody built them", () => {
+    expect(() => readPages(tempTree())).toThrow(/npm run dashboard:build/);
+  });
+});
+
+describe("the numbers for the charts", () => {
+  const now = new Date(2027, 0, 2, 9);
+  const run = (day: number, agent: CardRun["agent"], outcome: CardRun["outcome"]): CardRun => ({
+    ...{ id: "1", subagent: "shilpi", model: "sonnet", card: null, endedAt: null, detail: "" },
+    ...{ url: null, agent, outcome, startedAt: new Date(2027, 0, day, 23).toISOString() },
+  });
+
+  it("count the runs of the last 14 days by agent and by their end", () => {
+    const { days, outcomes } = historyOf(
+      [
+        ...[run(-13, "claude", "done"), run(-11, "claude", "done"), run(1, "claude", "failed")],
+        ...[run(1, "antigravity", "blocked"), run(2, "claude", "running")],
+      ],
+      now,
+    );
+    expect(days).toHaveLength(14);
+    expect(days[0]).toEqual({ day: "2026-12-20", claude: 1, antigravity: 0 });
+    expect(days[12]).toEqual({ day: "2027-01-01", claude: 1, antigravity: 1 });
+    expect(days[13]).toEqual({ day: "2027-01-02", claude: 1, antigravity: 0 });
+    expect(outcomes).toEqual({ done: 1, failed: 1, blocked: 1, stopped: 0 });
+  });
+
+  it("show each disk once, and the memory", () => {
+    const { memory, cpu, disks } = readSystem([process.cwd(), process.cwd()]);
+    expect(disks).toHaveLength(1);
+    expect(memory.free).toBeLessThan(memory.total);
+    expect(cpu.idle).toBeGreaterThan(0);
   });
 });
