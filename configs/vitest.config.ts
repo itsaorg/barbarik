@@ -28,6 +28,7 @@ export default defineConfig({
       "tests/unit/**/*.test.ts",
       "tests/integration/**/*.test.ts",
       "tests/consumer/**/*.test.ts",
+      "dashboard/tests/**/*.test.ts",
     ],
     coverage: {
       provider: "v8",

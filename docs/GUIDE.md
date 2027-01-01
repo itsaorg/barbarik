@@ -75,14 +75,16 @@ The answers are in `~/.barbarik/device.json`, only on this device. A new device 
 brk ui
 ```
 
-Your browser opens a page for both tools. It has four parts:
+Your browser opens a dashboard for both tools. It has six pages:
 
-| Part                | What you do there                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| Agents              | See what runs, what waits and why. Pause, go on, and switch the start at the login on or off |
-| Work in this folder | Go from an issue to a release with eight buttons, and see the open cards and pull requests   |
-| This device         | Install and update tools, change the limits, and see what needs a repair                     |
-| All commands        | Find every command of `vk` and `brk`, fill in its form, and run it                           |
+| Page          | What you do there                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Overview      | See everything at a glance: the agents, their runs of 14 days, and what needs you              |
+| Work          | Go from an issue to a release with eight buttons, and see the board and the open pull requests |
+| Agents        | See what runs, what waits and why. Set the limits, the watched repos and the regular work      |
+| Tools         | Open a card for each tool: its version, its sign-in, what it can do, and every command for it  |
+| This computer | See the load, the disk space and the checks. Install, update and sign in to tools              |
+| Commands      | Find every command of `vk` and `brk`, fill in its form, and run it                             |
 
 - At the top you choose the folder. The list has the one where you started `brk ui`, and every repo on your watch list.
 - **Preview** shows what a command would do, and changes nothing. **Run** asks once more before it changes something.

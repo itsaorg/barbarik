@@ -198,3 +198,9 @@ prompt.txt
 
 # 📌 .vishwakarma/ is the committed config of vk. Do not ignore it.
 #    Also leave .vscode/, .github/, .husky/, src/, configs/, and public tracked.
+
+# 🖼️ next-env.d.ts: rewritten by every next build and next dev.
+next-env.d.ts
+
+# 🤖 dashboard/AGENTS.md: written by Next.js 16
+dashboard/AGENTS.md

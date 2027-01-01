@@ -769,6 +769,28 @@ export interface PageJobs {
   stopAll: () => Promise<void>;
 }
 
+/** One file that `brk ui` serves. */
+export interface Page {
+  type: string;
+  body: Buffer;
+  /** The content rules of this file. */
+  rules: string;
+}
+
+/** The runs of the last days, for the charts. */
+export interface RunHistory {
+  days: ({ day: string } & Record<RunnerId, number>)[];
+  outcomes: Record<Exclude<CardRun["outcome"], "running">, number>;
+}
+
+/** How full and how busy this device is. */
+export interface SystemState {
+  memory: { total: number; free: number };
+  /** How long all processors worked and rested since the start of the device. */
+  cpu: { busy: number; idle: number };
+  disks: { mount: string; total: number; free: number }[];
+}
+
 /** What the page can ask for. */
 export interface PageActions {
   state: () => object;
