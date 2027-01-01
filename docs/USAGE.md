@@ -7,6 +7,7 @@
 - [🪷 The six workflows](#-the-six-workflows)
 - [🧰 Ten skills for everyday work](#-ten-skills-for-everyday-work)
 - [🎫 Take a card](#-take-a-card)
+- [🏃 Let agents work on your cards](#-let-agents-work-on-your-cards)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
@@ -261,6 +262,35 @@ flowchart LR
 - A bug gets a `bugfix/` branch, every other card a `feature/` branch.
 - A repo without GitHub keeps its cards in `.agents/tasks.json`, and the commands are the same.
 
+## 🏃 Let agents work on your cards
+
+```bash
+brk run --dry-run
+brk run --once
+brk run
+brk run --once --json
+```
+
+`brk run` looks at the repos on your [watch list](#-what-agents-may-use) and takes the cards that are Ready and assigned to you, the most urgent first. It works on one card at a time, until you stop it with Ctrl+C. With `--once` it does one card and ends.
+
+```mermaid
+flowchart LR
+    L["Ready and assigned to you"] --> C["Claim it for 30 minutes"]
+    C --> S["Worktree and vk setup"]
+    S --> A["Claude Code or Antigravity works"]
+    A --> K{"New commits, nothing left over?"}
+    K -- yes --> P["Push and open a pull request"]
+    K -- no --> B["Blocked"]
+    A -- "has questions" --> Q["Comment, then Blocked"]
+```
+
+- `brk` starts the program that you installed, with your own sign-in. It uses the first agent that the card, the repo and you allow, and both run in their auto mode, where the program checks each step itself.
+- The agent commits, and `brk` does the rest: it looks at the commits, pushes the branch and opens the pull request. It never merges.
+- The claim is renewed every 10 minutes. When another agent took the card, `brk` stops its own.
+- No new commit counts as a failure, whatever the agent says. The work so far stays in its folder.
+- It works only for the GitHub account that was signed in when you ran `brk watch add`.
+- Claude Code uses only the settings of the repo, not your own, and no MCP servers.
+
 ## 🔍 Hand a change to parikshak
 
 ```bash
@@ -425,7 +455,7 @@ flowchart LR
 | `at-once`                                 | Runs at the same time. The default is `1`                 |
 | `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
 
-- `brk watch add` puts the repo that you are in on a list. The program that works on your cards by itself comes with a later version, and it will only touch repos on this list.
+- `brk watch add` puts the repo that you are in on a list. `brk run` only touches repos on this list.
 - With `--yes`, `brk device setup` allows every installed agent four runs a day.
 - When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
 
@@ -463,7 +493,7 @@ flowchart LR
 - Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
 - The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
 
-The program that works on cards by itself comes with a later version and keeps to these rules. Until then, `brk rules` only shows them.
+`brk run` takes its agents, minutes and turns from here.
 
 ## 🎁 Packs
 

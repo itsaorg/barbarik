@@ -39,6 +39,26 @@ export type Exec = (
 /** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
 export type Run = (command: [string, ...string[]], cwd: string) => number | null;
 
+/** How a program ended that ran next to other work. */
+export interface LaunchResult extends ExecResult {
+  /** Why Barbarik ended it: it took too long, or somebody asked. Null when it ended by itself. */
+  stopped: "time" | "signal" | null;
+}
+
+/** Runs a program that takes long, so that other things can happen meanwhile. */
+export type Launch = (
+  file: string,
+  args: string[],
+  cwd: string,
+  options?: {
+    input?: string;
+    timeoutMs?: number;
+    /** Undefined takes a variable away. */
+    env?: Record<string, string | undefined>;
+    signal?: AbortSignal;
+  },
+) => Promise<LaunchResult>;
+
 /** What `brk setup` did about one thing. */
 export interface SetupStep {
   id: string;
@@ -72,8 +92,11 @@ export interface CliContext {
   ownModules: string;
   exec: Exec;
   run: Run;
-  /** Waits. Tests return at once. */
-  sleep: (seconds: number) => Promise<void>;
+  launch: Launch;
+  /** Waits, or less when the signal comes. Tests return at once. */
+  sleep: (seconds: number, signal?: AbortSignal) => Promise<void>;
+  /** A signal for when somebody ends the program, as with Ctrl+C. */
+  whenStopped: () => AbortSignal;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
 }
@@ -262,6 +285,71 @@ export interface Card {
   role: string | null;
   agent: string | null;
   labels: string[];
+}
+
+/** A card with everything that an agent has to know. */
+export interface CardDetails extends Card {
+  body: string;
+  assignees: string[];
+}
+
+/** A claimed card with its branch. `claim` is null when vk gave no id. */
+export interface TakenCard {
+  branch: string;
+  path: string;
+  role: string | null;
+  claim: string | null;
+}
+
+/** The agents that `brk run` can start without a person. */
+export type RunnerId = Exclude<AgentId, "grok">;
+
+/** One card, and who does it with which limits. */
+export interface Job {
+  /** The checkout of the repo that the person watches. */
+  root: string;
+  card: Card;
+  agent: RunnerId;
+  config: BrkConfig;
+  limits: NonNullable<Allowance["limits"]>;
+}
+
+/** What a watched repo gave at the last look. */
+export interface Seen {
+  etag: string | null;
+  cards: Card[];
+}
+
+/** What an agent gets to do. */
+export interface AgentTask {
+  /** The folder to work in. */
+  folder: string;
+  prompt: string;
+  /** Null leaves the choice to the program. */
+  model: string | null;
+  turns: number;
+  minutes: number;
+}
+
+/** What an agent says at the end. `blocked` means that a person has to answer first. */
+export interface AgentAnswer {
+  outcome: "done" | "blocked";
+  title: string;
+  body: string;
+}
+
+/** How a run of an agent ended. `answer` is null when it failed. */
+export interface AgentResult {
+  answer: AgentAnswer | null;
+  reason: string;
+}
+
+/** What became of a card. */
+export interface WorkResult {
+  outcome: "published" | "blocked" | "failed" | "lost" | "stopped";
+  detail: string;
+  /** The pull request. */
+  url: string | null;
 }
 
 /** Who wants a card. */

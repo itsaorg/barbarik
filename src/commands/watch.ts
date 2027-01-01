@@ -6,19 +6,11 @@ import path from "node:path";
 import { approve } from "../cli/approve.js";
 import { CliError } from "../cli/cli-error.js";
 import { readDevice, updateDevice } from "../device/profile.js";
+import { sameRepo, signedInAs } from "../git/github.js";
 import { readGit } from "../git/run.js";
 import type { CliContext, CommandResult, Confirm, GlobalOptions } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
 import { repoName } from "../vk/repo-name.js";
-
-const same = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
-
-/** The login that `gh` uses here, or null. Barbarik stops when it changes later. */
-function signedInAs(root: string, context: CliContext): string | null {
-  const { code, stdout } = context.exec("gh", ["api", "user", "--jq", ".login"], root);
-  const login = stdout.trim();
-  return code === 0 && /^[A-Za-z0-9][\w-]*$/.test(login) ? login : null;
-}
 
 /** `brk watch add`: lets Barbarik work on the cards of this person in a repo. */
 export async function watchAdd(
@@ -36,7 +28,7 @@ export async function watchAdd(
     throw new CliError(`${root} is not on GitHub, so there are no cards to watch.`);
   }
   const watched = readDevice(context.home)?.watched ?? [];
-  const known = watched.find((item) => same(item.repo, repo));
+  const known = watched.find((item) => sameRepo(item.repo, repo));
   const account = signedInAs(root, context);
   const entry = { ...known, repo, folder: root, account };
   const result = (added: boolean, text: string[]): CommandResult => ({
@@ -58,7 +50,7 @@ export async function watchAdd(
   }
   updateDevice(context.home, (device) => ({
     ...device,
-    watched: [...device.watched.filter((item) => !same(item.repo, repo)), entry],
+    watched: [...device.watched.filter((item) => !sameRepo(item.repo, repo)), entry],
   }));
   return result(true, [`${repo} is on the list. Take it off with: brk watch remove ${repo}`]);
 }
@@ -71,14 +63,14 @@ export function watchRemove(
 ): CommandResult {
   const repo = name ?? repoName(findRepoRoot(context.cwd), context);
   const watched = readDevice(context.home)?.watched ?? [];
-  if (repo === null || !watched.some((item) => same(item.repo, repo))) {
+  if (repo === null || !watched.some((item) => sameRepo(item.repo, repo))) {
     const list = watched.map((item) => item.repo).join(", ") || "none";
     throw new CliError(`${repo ?? "This repo"} is not watched. Watched: ${list}.`);
   }
   if (!options.dryRun) {
     updateDevice(context.home, (device) => ({
       ...device,
-      watched: device.watched.filter((item) => !same(item.repo, repo)),
+      watched: device.watched.filter((item) => !sameRepo(item.repo, repo)),
     }));
   }
   return {

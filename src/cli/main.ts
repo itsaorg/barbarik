@@ -9,8 +9,10 @@ import { setTimeout } from "node:timers/promises";
 import { findLocalInstall } from "../handoff/find-local.js";
 import { HANDOFF_ENV, runLocal } from "../handoff/run-local.js";
 import { exec } from "../util/exec.js";
+import { launch } from "../util/launch.js";
 import { ownRoot } from "../util/own-package.js";
 import { run } from "../util/run.js";
+import { whenStopped } from "../util/when-stopped.js";
 import { runCli } from "./program.js";
 
 /** Node.js leaves `isTTY` out when there is no terminal, whatever its types say. */
@@ -35,7 +37,11 @@ process.exitCode = local
       ownModules: path.join(ownRoot, "node_modules"),
       exec,
       run,
-      sleep: (seconds) => setTimeout(seconds * 1000),
+      launch,
+      sleep: (seconds, signal) =>
+        // An early end is no error here.
+        setTimeout(seconds * 1000, undefined, signal ? { signal } : {}).catch(() => undefined),
+      whenStopped,
       stdout: (text) => process.stdout.write(text),
       stderr: (text) => process.stderr.write(text),
     });

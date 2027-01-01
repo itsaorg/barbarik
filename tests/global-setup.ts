@@ -5,8 +5,8 @@ import { mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-// Node.js keeps its own cache in the temp folder.
-const ALLOWED = ["node-compile-cache"];
+// Node.js and Claude Code keep files of their own in the temp folder.
+const ALLOWED = ["node-compile-cache", "claude"];
 
 /** Gives a test run one temp folder, and fails the run when a test leaves something in it. */
 export default function setup(): () => void {

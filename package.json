@@ -86,7 +86,8 @@
     "clean:coverage": "vk clean coverage",
     "clean:modules": "vk clean node_modules",
     "clean:all": "vk clean dist coverage node_modules",
-    "prepublishOnly": "npm run tsc:build"
+    "prepublishOnly": "npm run tsc:build",
+    "agents:try": "vitest --config configs/vitest.live.config.ts --run"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
