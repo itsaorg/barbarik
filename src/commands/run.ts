@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import process from "node:process";
-import { describeCard } from "../cards/match.js";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
 import { AGENTS } from "../device/agents.js";
@@ -10,20 +9,20 @@ import { readDevice } from "../device/profile.js";
 import { RUNNER_IDS } from "../runner/agents.js";
 import { readJournal, updateJournal } from "../runner/journal.js";
 import { isInHours, showTime } from "../runner/limits.js";
-import { findCards, planJob } from "../runner/pick.js";
 import { beTheOnlyOne } from "../runner/only-one.js";
-import { giveBack, recover, workOn } from "../runner/work.js";
+import { findTasks } from "../runner/tasks.js";
+import { recover } from "../runner/work.js";
 import { askSignIns } from "../setup/sign-in.js";
 import type {
-  Card,
   CliContext,
   CommandResult,
   Device,
   GlobalOptions,
-  Job,
+  Looked,
   Pause,
   RunnerId,
   Seen,
+  Task,
   WorkResult,
 } from "../types/index.js";
 
@@ -51,9 +50,9 @@ function readAnswers(context: CliContext): Device {
   return device;
 }
 
-/** One line about what became of a card. */
-const describeResult = (card: Card, { outcome, detail, url }: WorkResult): string =>
-  `${MARKS[outcome]} ${describeCard(card)}: ${outcome}, ${url ?? detail}`;
+/** One line about what became of a card or pull request. */
+const describeResult = ({ text }: Task, { outcome, detail, url }: WorkResult): string =>
+  `${MARKS[outcome]} ${text}: ${outcome}, ${outcome === "published" ? (url ?? detail) : detail}`;
 
 /** Asks each agent that was signed out whether it is back. */
 function endPauses(context: CliContext): void {
@@ -87,48 +86,46 @@ function whyNothing({ hours }: Device, context: CliContext): string | null {
   return isInHours(hours, new Date()) ? null : `Agents may start only during ${hours ?? ""}.`;
 }
 
-/** Looks once, and takes one card a step further. */
+/** Looks once, and takes one card or pull request a step further. */
 async function look(
   seen: Map<string, Seen>,
   isDry: boolean,
   context: CliContext,
   stopped: AbortSignal,
-): Promise<{ job: Job | null; result: WorkResult | null; reasons: string[] }> {
+): Promise<Looked> {
   const device = readAnswers(context);
   const nothing = whyNothing(device, context);
   if (nothing !== null) {
-    return { job: null, result: null, reasons: [nothing] };
+    return { done: null, reasons: [nothing] };
   }
   if (!isDry) {
     endPauses(context);
   }
-  const { found, problems: reasons } = findCards(device.watched, seen, context);
-  for (const { place, card } of found) {
+  const { tasks, problems: reasons } = findTasks(device, seen, isDry, context);
+  for (const task of tasks) {
     try {
-      const job = planJob(place, card, device, context);
-      if (typeof job === "string") {
-        reasons.push(job);
-        if (!isDry) {
-          giveBack(place.repo, card, context);
-        }
+      const plan = task.plan();
+      if (typeof plan === "string") {
+        reasons.push(plan);
         continue;
       }
       if (isDry) {
-        return { job, result: null, reasons };
+        return { done: { task, agent: plan.agent, result: null }, reasons };
       }
-      const text = `${AGENTS[job.agent].title} works on ${describeCard(card)}`;
+      const text = `${AGENTS[plan.agent].title} works on ${task.text}`;
       context.progress(text);
-      sayNow(context.home, text, reasons, `${job.repo}#${String(card.number)}`);
-      return { job, result: await workOn(job, context, stopped), reasons };
+      sayNow(context.home, text, reasons, task.name);
+      const result = await plan.start(stopped);
+      return { done: { task, agent: plan.agent, result }, reasons };
     } catch (error) {
       // Somebody was faster, or the card already has a branch. The next card may still work.
       if (!(error instanceof CliError)) {
         throw error;
       }
-      reasons.push(`${describeCard(card)}: ${error.message}`);
+      reasons.push(`${task.text}: ${error.message}`);
     }
   }
-  return { job: null, result: null, reasons };
+  return { done: null, reasons };
 }
 
 /** Writes down what this program does, for `brk service status`. */
@@ -137,7 +134,7 @@ function sayNow(home: string, text: string, reasons: string[], card: string | nu
   updateJournal(home, () => ({ now }));
 }
 
-/** `brk run`: works on the cards of this person, one after the other, until somebody stops it. */
+/** `brk run`: works on the cards and pull requests of this person, one after the other, until somebody stops it. */
 export async function runCards(
   options: GlobalOptions & { once?: boolean },
   context: CliContext,
@@ -146,7 +143,7 @@ export async function runCards(
   const stopped = context.whenStopped();
   const isStopped = (): boolean => stopped.aborted;
   const seen = new Map<string, Seen>();
-  const done: { card: Card; result: WorkResult }[] = [];
+  const ended: { task: Task; result: WorkResult }[] = [];
   const problems = new Set<string>();
   let wait = FIRST_WAIT;
   try {
@@ -154,25 +151,31 @@ export async function runCards(
       recover(context);
     }
     for (;;) {
-      const { job, result, reasons } = await look(seen, options.dryRun, context, stopped);
+      const { done, reasons } = await look(seen, options.dryRun, context, stopped);
       for (const reason of reasons.filter((text) => !problems.has(text))) {
         problems.add(reason);
         context.progress(reason);
       }
       if (options.dryRun) {
         return {
-          data: { dryRun: true, card: job?.card ?? null, agent: job?.agent ?? null },
+          data: {
+            dryRun: true,
+            card: done?.task.card ?? null,
+            name: done?.task.name ?? null,
+            agent: done?.agent ?? null,
+          },
           text: [
-            job
-              ? `Would let ${AGENTS[job.agent].title} work on ${describeCard(job.card)}`
-              : "There is no ready card for you.",
+            done
+              ? `Would let ${AGENTS[done.agent].title} work on ${done.task.text}`
+              : "There is nothing to do for you.",
           ],
           warnings: reasons,
         };
       }
-      if (job && result) {
-        done.push({ card: job.card, result });
-        context.progress(describeResult(job.card, result));
+      const result = done?.result;
+      if (done && result) {
+        ended.push({ task: done.task, result });
+        context.progress(describeResult(done.task, result));
       }
       const goesOn = result?.outcome === "retry" || result?.outcome === "paused";
       if (isStopped() || (options.once && !goesOn)) {
@@ -181,9 +184,9 @@ export async function runCards(
       if (result) {
         wait = FIRST_WAIT;
       } else {
-        const text = `No card to work on. Looking again in ${String(Math.round(wait))} seconds.`;
+        const text = `Nothing to do. Looking again in ${String(Math.round(wait))} seconds.`;
         context.progress(text);
-        sayNow(context.home, "Waits for a card", reasons, null);
+        sayNow(context.home, "Waits for work", reasons, null);
         await context.sleep(wait, stopped);
         wait = Math.min(wait * 1.5, LONGEST_WAIT);
         if (isStopped()) {
@@ -198,13 +201,16 @@ export async function runCards(
     await giveLockBack?.();
   }
   return {
-    data: { dryRun: false, cards: done.map(({ card, result }) => ({ card, ...result })) },
+    data: {
+      dryRun: false,
+      cards: ended.map(({ task: { card, name }, result }) => ({ card, name, ...result })),
+    },
     text:
-      done.length > 0
-        ? done.map(({ card, result }) => describeResult(card, result))
-        : ["There was no ready card for you."],
+      ended.length > 0
+        ? ended.map(({ task, result }) => describeResult(task, result))
+        : ["There was nothing to do for you."],
     warnings: [...problems],
-    ...(options.once && done.at(-1)?.result.outcome === "failed"
+    ...(options.once && ended.at(-1)?.result.outcome === "failed"
       ? { exitCode: ExitCode.error }
       : {}),
   };

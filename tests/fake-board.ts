@@ -48,6 +48,21 @@ if (name === "gh:comment:create") {
   (state.comments ??= []).push({ number: Number(rest[0]), body: readFileSync(option("--body-file"), "utf8") });
   say({});
 }
+if (name === "gh:pr:list") {
+  const own = (state.pulls ?? []).map(({ branch, title, draft }, at) => ({
+    number: 101 + at, title, url: "https://github.com/acme/app/pull/" + (101 + at), branch, draft,
+    base: "develop", commit: git("rev-parse", "refs/remotes/origin/" + branch), checks: "pending", conflict: false,
+    ...state.pullStates?.[101 + at],
+  }));
+  say({ pulls: rest.includes("--author") ? own.filter(({ closed }) => !closed) : state.reviews ?? [] });
+}
+if (name === "git:sync:base") {
+  git("fetch", "-q", "origin", rest[0]);
+  try {
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "merge", "-q", "--no-gpg-sign", "--no-edit", "origin/" + rest[0]);
+  } catch { say("It does not merge cleanly.", 2); }
+  say({});
+}
 if (flow === "gf" && step === "start") {
   const branch = type + "/" + rest[0];
   const folder = path.join(home, "worktrees", branch);
@@ -58,8 +73,10 @@ if (flow === "gf" && step === "start") {
 if (flow === "gf" && step === "publish") {
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
   git("push", "-q", "origin", branch);
+  const at = (state.pulls ?? []).findIndex((pull) => pull.branch === branch);
+  if (at !== -1) say({ url: "https://github.com/acme/app/pull/" + (101 + at) });
   (state.pulls ??= []).push({ branch, title: option("--title"), body: readFileSync(option("--body-file"), "utf8"), draft: rest.includes("--draft") });
-  say({ url: "https://github.com/acme/app/pull/" + state.pulls.length });
+  say({ url: "https://github.com/acme/app/pull/" + (100 + state.pulls.length) });
 }
 say("The fake vk does not know " + name);
 `;
@@ -100,9 +117,23 @@ export const answer = (outcome: string, title = "feat: add a file", body = "It a
 });
 
 /** What `gh api` says about `acme/app`. Only ana may change the repo. */
-function fakeGh(args: string[], login: string, open: boolean, state: BoardState) {
+function fakeGh(
+  args: string[],
+  { login, open, diff }: { login: string; open: boolean; diff: string },
+  state: BoardState,
+) {
   const say = (stdout: string, code = 0) => ({ code, stdout, stderr: "" });
   const address = args[1] ?? "";
+  if (args[0] === "run") {
+    return say(
+      address === "list"
+        ? JSON.stringify([{ databaseId: 5, name: "ci", conclusion: "failure" }])
+        : "sum.test.mjs failed: 1 is not 2",
+    );
+  }
+  if (args[0] === "pr") {
+    return say(address === "diff" ? diff : "");
+  }
   if (address === "user") {
     return say(`${login}\n`);
   }
@@ -117,6 +148,12 @@ function fakeGh(args: string[], login: string, open: boolean, state: BoardState)
   }
   if (address === "graphql") {
     const number = Number(args.find((arg) => arg.startsWith("number="))?.slice(7));
+    if (args.some((arg) => arg.includes("pullRequest("))) {
+      const { comments = [], reviews = [] } = state.pullTalk?.[number] ?? {};
+      const pull = { title: "A change", body: "Its text", author: { login: "ana" } };
+      const pullRequest = { ...pull, comments: { nodes: comments }, reviews: { nodes: reviews } };
+      return say(JSON.stringify({ data: { repository: { pullRequest } } }));
+    }
     const card = state.cards.find((item) => item.number === number);
     const nodes = (card?.talk ?? []).map(({ login: who, body }) => ({
       author: { login: who },
@@ -140,6 +177,12 @@ interface BoardState {
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
   failCode?: number;
+  /** What changed about pull request 101 and so on. */
+  pullStates?: Record<number, Record<string, unknown>>;
+  /** What people wrote on pull request 101 and so on. */
+  pullTalk?: Record<number, { comments?: object[]; reviews?: object[] }>;
+  /** Pull requests that wait for a review by this person. */
+  reviews?: object[];
   /** Whether the lease of every claimed card has ended. */
   leaseOver?: boolean;
 }
@@ -157,6 +200,7 @@ export function fakeBoard(
     login = "ana",
     real = false,
     open = false,
+    diff = "diff --git a/b.txt b/b.txt\n+evil\n",
   }: {
     files?: Record<string, unknown>;
     device?: Record<string, unknown>;
@@ -164,6 +208,8 @@ export function fakeBoard(
     real?: boolean;
     /** Whether main and develop take direct pushes. */
     open?: boolean;
+    /** The change of every pull request. */
+    diff?: string;
   } = {},
 ) {
   const repo = gitRepo({ "README.md": "hello\n", ...files });
@@ -192,7 +238,7 @@ export function fakeBoard(
     env: { Path: global },
     exec: (program, args, cwd, options) =>
       program === "gh"
-        ? fakeGh(args, login, open, state())
+        ? fakeGh(args, { login, open, diff }, state())
         : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.

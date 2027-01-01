@@ -1,100 +1,47 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { z } from "zod";
-import { describeCard } from "../cards/match.js";
 import { retakeCard, takeCard } from "../cards/take.js";
 import { readTalk } from "../cards/talk.js";
 import { claimCard, comment, moveCard, releaseCard, renewClaim } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
-import { readGit, splitNames } from "../git/run.js";
-import { hideTokens } from "../output/redact.js";
+import { readGit } from "../git/run.js";
 import type {
   AgentAnswer,
-  BrkConfig,
   Card,
-  CardRun,
   CliContext,
   Job,
   Pause,
-  SubagentName,
   TakenCard,
   Unfinished,
   WorkResult,
 } from "../types/index.js";
-import { needPerson } from "../rules/person-paths.js";
 import { endLeftover } from "../util/programs.js";
 import { launchVk } from "../vk/call.js";
-import { findVk } from "../vk/find.js";
-import { startAgent, writeTemp } from "./agents.js";
-import { guardEnv, readLocks, restoreLocks } from "./guard.js";
-import { readJournal, updateJournal } from "./journal.js";
+import { writeTemp } from "./agents.js";
+import { readJournal, updateJournal, watchPull } from "./journal.js";
 import { keepClaim, LEASE_MINUTES } from "./lease.js";
 import { cardPrompt } from "./prompt.js";
+import {
+  checkWork,
+  forEverybody,
+  isOffline,
+  logRun,
+  LONG,
+  MOST_TRIES,
+  notePause,
+  personFiles,
+  personNote,
+  runAgent,
+  tidy,
+  vkOf,
+} from "./session.js";
 
-/** Installing and publishing both run the checks of the repo, which can take a while. */
-const LONG = 30 * 60_000;
-const CLAUDE_MODELS = ["haiku", "sonnet", "opus"];
-/** After this many failures, a person has to look at the card. */
-const MOST_TRIES = 2;
-/** What the log calls each end. */
-const LOGGED: Record<WorkResult["outcome"], CardRun["outcome"]> = {
-  published: "done",
-  blocked: "blocked",
-  failed: "failed",
-  retry: "failed",
-  paused: "stopped",
-  lost: "stopped",
-  stopped: "stopped",
-};
-/** What programs say when they cannot reach the other side. */
-const OFFLINE =
-  /could not resolve|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|error connecting to|no such host|network is unreachable|dial tcp|TLS handshake|HTTP 50[234]/i;
-const isOffline = (error: unknown): boolean =>
-  error instanceof Error && OFFLINE.test(error.message);
 const any = z.looseObject({});
 const publishSchema = z.object({ url: z.string().nullable() });
-
-const roleOf = ({ subagents }: BrkConfig, role: string | null): SubagentName =>
-  role !== null && Object.hasOwn(subagents, role) ? (role as SubagentName) : "shilpi";
-
-/** The first model of a role that Claude Code has. Antigravity uses the one the person chose. */
-function modelFor(
-  { agent, config }: Pick<Job, "agent" | "config">,
-  role: string | null,
-): string | null {
-  const { models } = config.subagents[roleOf(config, role)];
-  return agent === "claude" ? (models.find((item) => CLAUDE_MODELS.includes(item)) ?? null) : null;
-}
-
-/** Why the commits of an agent cannot go into a pull request, or null when they can. */
-function checkWork(
-  { branch, path }: Unfinished,
-  start: string,
-  context: CliContext,
-): string | null {
-  const ask = (...args: string[]) => readGit(path, args, context).trim();
-  if (ask("rev-parse", "--abbrev-ref", "HEAD") !== branch) {
-    return `it left the branch ${branch}`;
-  }
-  if (ask("rev-list", "--count", `${start}..HEAD`) === "0") {
-    return "it made no commit";
-  }
-  return ask("status", "--porcelain") === "" ? null : "it left changes that are not committed";
-}
-
-/** Asks for a closer look at files that decide what agents and workflows may do. */
-const personNote = (files: string[]): string =>
-  files.length === 0
-    ? ""
-    : `\n## 👤 Needs a person\n\nThese files decide what agents and workflows may do, so this stays a draft until a person has looked at them:\n\n${files.map((file) => `- \`${file}\``).join("\n")}\n`;
-
-/** Takes what belongs to this device out of a text that everybody can read. */
-const forEverybody = (text: string, { home }: CliContext): string =>
-  hideTokens(text).replaceAll(home, "~").replaceAll(home.replaceAll("\\", "/"), "~");
 
 const same = (one: Unfinished, other: Unfinished): boolean =>
   one.repo === other.repo && one.card.number === other.card.number;
@@ -172,59 +119,32 @@ async function letWork(
   context: CliContext,
   signal: AbortSignal,
 ): Promise<AgentAnswer | Pause | string> {
-  const { root, repo, card, agent, limits } = job;
-  const { path: folder, branch, start, problems } = entry;
-  const vk = findVk(folder, context).source === "repo" ? "npx --no vk" : "vk";
-  const name = `${repo}#${String(card.number)}`;
-  const talk = readTalk(root, repo, card.number, context);
-  const locks = readLocks(root, context);
-  const result = await startAgent(
-    agent,
-    {
-      folder,
-      prompt: cardPrompt(talk, { name, branch, vk, problems }),
-      model: modelFor(job, entry.role),
-      turns: limits.turnsPerRun,
-      minutes: limits.minutesPerRun,
-      env: guardEnv(agent, job.plan, context),
-      onStart: (pid) => {
-        entry.process = { pid, startedAt: new Date().toISOString() };
-        remember(entry, context);
-      },
-    },
-    context,
-    signal,
-  );
+  const { path: folder, branch, start, problems, role } = entry;
+  const name = `${job.repo}#${String(job.card.number)}`;
+  const talk = readTalk(job.root, job.repo, job.card.number, context);
+  const prompt = cardPrompt(talk, { name, branch, vk: vkOf(folder, context), problems });
+  const onStart = (pid: number): void => {
+    entry.process = { pid, startedAt: new Date().toISOString() };
+    remember(entry, context);
+  };
+  const found = await runAgent(job, { folder, role, prompt, onStart }, context, signal);
   entry.process = null;
-  const { answer, reason, pause, signInEnds } = result;
-  if (signInEnds) {
-    updateJournal(context.home, (journal) => ({
-      signInEnds: { ...journal.signInEnds, [agent]: signInEnds },
-    }));
-  }
-  // Before anything else runs Git here.
-  if (restoreLocks(root, locks, context)) {
-    return "it changed the Git settings or hooks of this repo, which are back as they were";
-  }
-  if (!answer) {
-    return pause ?? reason;
-  }
-  return answer.outcome === "blocked" ? answer : (checkWork(entry, start, context) ?? answer);
+  return typeof found === "string" || "why" in found || found.outcome === "blocked"
+    ? found
+    : (checkWork(folder, branch, start, context) ?? found);
 }
 
 /** Pushes the branch and opens the pull request. */
 async function publish(
-  { root, card, config }: Job,
-  { path: folder, branch, start }: Unfinished,
+  { root, repo, card, config }: Job,
+  entry: Unfinished,
   answer: AgentAnswer,
   context: CliContext,
   signal: AbortSignal,
 ): Promise<WorkResult> {
+  const { path: folder, branch, start } = entry;
   const [type = "feature"] = branch.split("/");
-  const files = splitNames(
-    readGit(folder, ["diff", "--name-only", "--no-renames", "-z", `${start}..HEAD`], context),
-  );
-  const person = needPerson(files, config.rules.personPaths);
+  const person = personFiles(folder, start, config, context);
   const text = `${answer.body.trim()}\n${personNote(person)}`;
   const args = [
     ...[`gf:${type}:publish`, "--title", answer.title || card.title],
@@ -236,6 +156,11 @@ async function publish(
     signal,
   });
   moveCard(root, card, "in-review", context);
+  const number = Number(data.url?.split("/").at(-1));
+  if (data.url !== null && number > 0) {
+    const { role } = entry;
+    watchPull({ repo, number, url: data.url, branch, path: folder, role }, context);
+  }
   return { outcome: "published", detail: answer.title, url: data.url };
 }
 
@@ -263,11 +188,11 @@ export function giveBack(repo: string, card: Card, context: CliContext): void {
  * that are gone. The cards themselves go on with the next look.
  */
 export function recover(context: CliContext): void {
-  const { unfinished, runs } = readJournal(context.home);
-  const left = unfinished.filter(({ process }) => process !== null);
-  for (const { process, card } of left) {
+  const { unfinished, runs, pulls } = readJournal(context.home);
+  const left = [...unfinished, ...pulls].filter(({ process }) => process !== null);
+  for (const { process, path } of left) {
     if (process && endLeftover(process.pid, process.startedAt)) {
-      context.progress(`Ended the agent that still worked on ${describeCard(card)}.`);
+      context.progress(`Ended the agent that still worked in ${path}.`);
     }
   }
   const isBroken = runs.some(({ outcome }) => outcome === "running");
@@ -277,6 +202,7 @@ export function recover(context: CliContext): void {
   }
   const endedAt = new Date().toISOString();
   updateJournal(context.home, () => ({
+    pulls: pulls.map((pull) => ({ ...pull, process: null })),
     runs: runs.map((run) =>
       run.outcome === "running"
         ? { ...run, outcome: "stopped" as const, endedAt, detail: "brk run ended before the agent" }
@@ -311,11 +237,9 @@ async function tryCard(
       return { outcome: "failed", detail: found, url: null };
     }
     if ("why" in found) {
-      updateJournal(context.home, ({ pauses }) => ({ pauses: { ...pauses, [job.agent]: found } }));
-      return { outcome: "paused", detail: found.text, url: null };
+      return notePause(job.agent, found, context);
     }
-    const title = forEverybody(found.title, context).replace(/\s+/g, " ").trim();
-    const body = forEverybody(found.body, context);
+    const { title, body } = tidy(found, context);
     if (found.outcome === "blocked") {
       handOver(job, folder, `## ✋ This card needs a person\n\n${title}\n\n${body}\n`, context);
       return { outcome: "blocked", detail: title, url: null };
@@ -353,30 +277,6 @@ function judge(job: Job, entry: Unfinished, result: WorkResult, context: CliCont
   return { ...result, detail: `${result.detail}. The work so far is in ${entry.path}` };
 }
 
-/** Writes the start of a run, and returns how to write its end. */
-function logRun({ repo, card, agent, config }: Job, role: string | null, context: CliContext) {
-  const id = randomUUID();
-  const run: CardRun = {
-    id,
-    subagent: roleOf(config, role),
-    model: modelFor({ agent, config }, role) ?? "default",
-    card: `${repo}#${String(card.number)}`,
-    startedAt: new Date().toISOString(),
-    endedAt: null,
-    outcome: "running",
-    agent,
-    detail: "",
-    url: null,
-  };
-  updateJournal(context.home, ({ runs }) => ({ runs: [...runs, run] }));
-  return ({ outcome, detail, url }: WorkResult): void => {
-    const end = { outcome: LOGGED[outcome], detail, url, endedAt: new Date().toISOString() };
-    updateJournal(context.home, ({ runs }) => ({
-      runs: runs.map((item) => (item.id === id ? { ...item, ...end } : item)),
-    }));
-  };
-}
-
 /**
  * Takes one card a step further: to an open pull request, to a person, or to another try. It
  * never merges.
@@ -389,7 +289,7 @@ export async function workOn(
   const { root, card } = job;
   const entry = take(job, context);
   remember(entry, context);
-  const end = logRun(job, entry.role, context);
+  const end = logRun(job, `${job.repo}#${String(card.number)}`, entry.role, context);
   const lease = entry.claim === null ? null : keepClaim(root, card, entry.claim, context);
   const signal = lease ? AbortSignal.any([stopped, lease.signal]) : stopped;
   let result: WorkResult;

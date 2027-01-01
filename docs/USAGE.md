@@ -291,6 +291,23 @@ flowchart LR
 - It works only for the GitHub account that was signed in when you ran `brk watch add`.
 - Claude Code uses only the settings of the repo, not your own, and no MCP servers.
 
+### Pull requests
+
+After your started cards and before new ones, `brk run` looks at pull requests:
+
+| What it sees                                                        | What it does                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A check failed on a pull request that `brk` opened                  | An agent reads the end of the logs and repairs the code                          |
+| It does not merge cleanly                                           | `brk` merges the base branch, and asks an agent only when there are conflicts    |
+| Somebody with write access requests changes                         | An agent does what the review asks for                                           |
+| Somebody with write access writes a comment that starts with `brk:` | The same. You need this on your own pull requests, where GitHub allows no review |
+| Another pull request waits for your review                          | An agent writes a draft to `~/.barbarik/reviews/`. Nothing is posted             |
+
+- Repairs are new commits on the same branch, and a comment says what was done. `brk` never force-pushes, never merges into `develop` and never approves.
+- It follows only the pull requests that it opened on this device. It leaves them alone while you have changes in their folder, or when you removed the folder.
+- After two repairs that did not help, it writes a comment and waits for the next push or `brk:` comment.
+- For a review, the agent gets the code of the base branch and the change as a text. It does not run code of the pull request.
+
 ### Limits, and what it waits for
 
 ```bash
