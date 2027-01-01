@@ -1,12 +1,39 @@
 # @itsaorg/barbarik
 
+## 0.5.0
+
+### ✨ Minor Changes
+
+- 895e6a3: 🧰 Every tool at a glance
+
+  - [✨ Added](#-added)
+
+  #### ✨ Added
+  - 🧰 `brk tools` shows `vk`, `brk`, Node.js, Git, GitHub CLI, Claude Code, Antigravity, Grok Build, Ollama and Docker, each with its version
+  - 🔑 It says who is signed in, and gives the command that repairs a problem
+
+- 941bdda: ✨ A real dashboard for `brk ui`
+
+  - [✨ Added](#-added-1)
+  - [♻️ Changed](#️-changed)
+
+  #### ✨ Added
+  - 📊 **Overview**: charts of the agent runs of 14 days and how they ended, what needs you, the load of the computer, and the cards on the board.
+  - 🧰 **Tools**: a card and a page for each tool, with its version, its sign-in, its actions and every command for it.
+  - 🗂️ **Work**: the board in columns, next to the way from an issue to a release.
+  - 🖥️ **This computer**: processor, memory and disk space, with the checks of `vk doctor`.
+  - 🌗 Light and dark, and a layout for phones and small windows.
+
+  #### ♻️ Changed
+  - 🏗️ The pages are a Next.js app in `dashboard/`. They come ready in the package, so nothing more is installed on your computer.
+
 ## 0.4.0
 
 ### ✨ Minor Changes
 
 - 1f4f9a0: 🖥️ One control panel for vk and brk
 
-  - [✨ Added](#-added)
+  - [✨ Added](#-added-2)
   - [🔧 Changed](#-changed)
 
   #### ✨ Added
@@ -25,7 +52,7 @@
 
 - aebbc6a: ✨ Work on your cards with brk run
 
-  - [✨ Added](#-added-1)
+  - [✨ Added](#-added-3)
 
   #### ✨ Added
   - ✨ `brk run` takes the Ready cards that are assigned to you in the repos on your watch list, one after the other, to an open pull request
@@ -45,7 +72,7 @@
 
 - 76042f1: 🚦 Keep to limits, try again, and say why it waits
 
-  - [✨ Added](#-added-2)
+  - [✨ Added](#-added-4)
 
   #### ✨ Added
   - ✨ `brk run` keeps the runs a day, the hours and the other limits of you and of the repo
@@ -56,7 +83,7 @@
 
 - c817704: 🩹 Go on after sleep, a restart or a crash
 
-  - [✨ Added](#-added-3)
+  - [✨ Added](#-added-5)
 
   #### ✨ Added
   - ✨ `brk run` goes on with the card that it had when the computer slept, restarted or crashed
@@ -66,7 +93,7 @@
 
 - 87ad799: 🔧 Follow up on pull requests
 
-  - [✨ Added](#-added-4)
+  - [✨ Added](#-added-6)
 
   #### ✨ Added
   - ✨ `brk run` repairs failed checks, conflicts and requested changes on the pull requests that it opened
@@ -76,7 +103,7 @@
 
 - e96d1b5: 📬 Five skills around a release
 
-  - [✨ Added](#-added-5)
+  - [✨ Added](#-added-7)
 
   #### ✨ Added
   - ✨ `/triage-issue` suggests labels and questions for a new issue
@@ -89,7 +116,7 @@
 
 - 0f11dec: 📅 Regular work
 
-  - [✨ Added](#-added-6)
+  - [✨ Added](#-added-8)
 
   #### ✨ Added
   - ✨ `brk run` checks sign-ins, removes the folders of merged pull requests and looks for new versions, without using a plan
@@ -99,7 +126,7 @@
 
 - 06fb631: 🔌 Start at the login
 
-  - [✨ Added](#-added-7)
+  - [✨ Added](#-added-9)
 
   #### ✨ Added
   - ✨ `brk service on` starts Barbarik at every login, without a window and without administrator rights
@@ -111,7 +138,7 @@
 
 - c2775e2: 🍴 Work from a fork
 
-  - [✨ Added](#-added-8)
+  - [✨ Added](#-added-10)
 
   #### ✨ Added
   - ✨ `brk watch add` offers your own fork for a repo where you cannot push
@@ -120,7 +147,7 @@
 
 - 0073754: 🖥️ A page for the watcher
 
-  - [✨ Added](#-added-9)
+  - [✨ Added](#-added-11)
 
   #### ✨ Added
   - ✨ `brk ui` shows the current run, what waits and why, the limits, the watched repos and the log in your browser
@@ -133,7 +160,7 @@
 
 - 6df7075: 🤝 Use the brk that a repo pins
 
-  - [✨ Added](#-added-10)
+  - [✨ Added](#-added-12)
 
   #### ✨ Added
   - ✨ Inside a repo that pins Barbarik, a global `brk` runs the pinned copy, with the same arguments and exit code
@@ -141,7 +168,7 @@
 
 - d5de45b: 📜 Rules in AGENTS.md, three skills for the device, and vk as a peer
 
-  - [✨ Added](#-added-11)
+  - [✨ Added](#-added-13)
   - [🔧 Changed](#-changed-1)
   - [📌 Good to know](#-good-to-know)
 
@@ -157,7 +184,7 @@
 
 - 814c59e: 👤 Remember what agents may use on a device
 
-  - [✨ Added](#-added-12)
+  - [✨ Added](#-added-14)
   - [📌 Good to know](#-good-to-know-1)
 
   #### ✨ Added
@@ -169,7 +196,7 @@
 
 - e1812df: 📏 Let a repo limit what agents may do
 
-  - [✨ Added](#-added-13)
+  - [✨ Added](#-added-15)
   - [📌 Good to know](#-good-to-know-2)
 
   #### ✨ Added
@@ -181,7 +208,7 @@
 
 - 3a1b613: 🚀 Set up a device and a repo with one command
 
-  - [✨ Added](#-added-14)
+  - [✨ Added](#-added-16)
   - [📌 Good to know](#-good-to-know-3)
 
   #### ✨ Added
@@ -193,7 +220,7 @@
 
 - 618c0a8: 👀 Show each step like vk
 
-  - [✨ Added](#-added-15)
+  - [✨ Added](#-added-17)
   - [🔧 Changed](#-changed-2)
   - [📌 Good to know](#-good-to-know-4)
 
@@ -224,7 +251,7 @@
 
 - 594d660: ✨ Add the brk command
 
-  - [✨ Added](#-added-16)
+  - [✨ Added](#-added-18)
   - [📌 Good to know](#-good-to-know-5)
 
   #### ✨ Added
@@ -238,7 +265,7 @@
 
 - 6c10795: ✨ Add the four subagents
 
-  - [✨ Added](#-added-17)
+  - [✨ Added](#-added-19)
   - [📌 Good to know](#-good-to-know-6)
 
   #### ✨ Added
@@ -251,7 +278,7 @@
 
 - c5675e9: ✨ Add the six workflows
 
-  - [✨ Added](#-added-18)
+  - [✨ Added](#-added-20)
   - [🔧 Changed](#-changed-3)
   - [📌 Good to know](#-good-to-know-7)
 
@@ -266,7 +293,7 @@
 
 - b059d66: ✨ Add brk next, claim and dispatch
 
-  - [✨ Added](#-added-19)
+  - [✨ Added](#-added-21)
 
   #### ✨ Added
   - ✨ `brk next` shows the ready cards that an agent can take, and `--watch` waits for one
@@ -275,7 +302,7 @@
 
 - 2111eea: ✨ Add local models
 
-  - [✨ Added](#-added-20)
+  - [✨ Added](#-added-22)
   - [📌 Good to know](#-good-to-know-8)
 
   #### ✨ Added
@@ -288,7 +315,7 @@
 
 - 4752072: ✨ Choose a model for each task
 
-  - [✨ Added](#-added-21)
+  - [✨ Added](#-added-23)
   - [🔧 Changed](#-changed-4)
 
   #### ✨ Added
@@ -302,7 +329,7 @@
 
 - 955948b: ✨ Set up a machine and a folder of repos
 
-  - [✨ Added](#-added-22)
+  - [✨ Added](#-added-24)
 
   #### ✨ Added
   - ✨ `brk ws:bootstrap` clones the repos of a list that are missing, and never touches one that is there
@@ -312,7 +339,7 @@
 
 - 0778d06: ✨ Add ten skills for everyday work
 
-  - [✨ Added](#-added-23)
+  - [✨ Added](#-added-25)
   - [🔧 Changed](#-changed-5)
 
   #### ✨ Added
@@ -324,7 +351,7 @@
 
 - 06148ff: ✨ Add packs of skills and subagents
 
-  - [✨ Added](#-added-24)
+  - [✨ Added](#-added-26)
   - [📌 Good to know](#-good-to-know-9)
 
   #### ✨ Added
