@@ -108,6 +108,8 @@ describe("brk setup", () => {
       skills: "done",
       files: "done",
       watch: "done",
+      // brk is not installed for all folders here.
+      "at login": "skipped",
     });
     expect(existsSync(path.join(cwd, ".claude", "agents", "chari.md"))).toBe(true);
     const again = await setup(context, FLAGS, nobody);

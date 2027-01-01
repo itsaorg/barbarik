@@ -6,6 +6,7 @@ import { readDevice } from "../device/profile.js";
 import { RUNNER_IDS } from "../runner/agents.js";
 import { readJournal, runsToday, updateJournal } from "../runner/journal.js";
 import { isInHours, showTime } from "../runner/limits.js";
+import { isServiceOn } from "../service/find.js";
 import type { CliContext, CommandResult, GlobalOptions } from "../types/index.js";
 import { isAlive } from "../util/is-alive.js";
 
@@ -45,6 +46,7 @@ export function serviceStatus(context: CliContext): CommandResult {
   const journal = readJournal(context.home);
   const device = readDevice(context.home);
   const isRunning = journal.now !== null && isAlive(journal.now.pid);
+  const atLogin = isServiceOn(context);
   const agents = RUNNER_IDS.flatMap((id) => {
     const allowed = device?.agents[id];
     if (!allowed) {
@@ -82,6 +84,7 @@ export function serviceStatus(context: CliContext): CommandResult {
   return {
     data: {
       running: isRunning,
+      atLogin,
       now: isRunning ? journal.now : null,
       pausedSince: journal.pausedSince,
       agents,
@@ -102,7 +105,10 @@ export function serviceStatus(context: CliContext): CommandResult {
       })),
     },
     text: [
-      isRunning ? (journal.now?.text ?? "") : "Barbarik does not run. Start it with: brk run",
+      isRunning
+        ? (journal.now?.text ?? "")
+        : `Barbarik does not run. Start it with: ${atLogin ? "brk service on" : "brk run"}`,
+      atLogin ? "It starts at every login." : "It does not start at the login.",
       ...agents.map(({ agent, runsToday: used, runsPerDay, pause: waits }) => {
         const until = waits?.until ? ` until ${showTime(new Date(waits.until), now)}` : "";
         const why = waits ? `, waits${until}: ${waits.text}` : "";

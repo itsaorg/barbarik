@@ -84,14 +84,15 @@ flowchart LR
     S --> M["Offer a local model"]
     M --> F["Write subagents and skills"]
     F --> W["Ask whether brk may work here"]
-    W --> E["Show what is ready"]
+    W --> L["Ask whether it starts at the login"]
+    L --> E["Show what is ready"]
 ```
 
-| Who runs it                  | What happens                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| A person in a terminal       | Every step. Finished ones are skipped                                                        |
-| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, and adds no repo to watch |
-| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                |
+| Who runs it                  | What happens                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A person in a terminal       | Every step. Finished ones are skipped                                                                                    |
+| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, adds no repo to watch and starts nothing at the login |
+| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                                            |
 
 - A no, or a tool that cannot be installed, does not stop the other steps. The last lines say what was skipped, and the command for it.
 - The sign-ins belong to the tools. Neither `brk` nor `vk` sees or keeps a password or token.
@@ -333,6 +334,29 @@ After your started cards and before new ones, `brk run` looks at pull requests:
 - It follows only the pull requests that it opened on this device. It leaves them alone while you have changes in their folder, or when you removed the folder.
 - After two repairs that did not help, it writes a comment and waits for the next push or `brk:` comment.
 - For a review, the agent gets the code of the base branch and the change as a text. It does not run code of the pull request.
+
+### Start at every login
+
+```bash
+brk service on --dry-run
+brk service on
+brk service off
+```
+
+`brk service on` starts `brk run` now and at every login, without a window. It asks first, and `--dry-run` shows the file and the commands. `brk setup` offers it once, and remembers a no.
+
+| System  | What it adds, only for you                      | When `brk` ended                  |
+| ------- | ----------------------------------------------- | --------------------------------- |
+| Windows | A task in the Task Scheduler                    | It starts again within 10 minutes |
+| Linux   | A unit of systemd, in `~/.config/systemd/user/` | It starts again after a minute    |
+| macOS   | A launch agent, in `~/Library/LaunchAgents/`    | It starts again after a minute    |
+
+- It needs no administrator rights, and a `brk` that is installed for all folders: `npm install --global @itsaorg/barbarik`.
+- `brk service off` removes the file and the entry. An agent that works is stopped, and its card goes on with the next `brk run`. A `brk run` in your own terminal is left alone.
+- After an update of `brk`, the one in the background ends by itself, and the new version starts.
+- What a terminal would show is in `~/.barbarik/service.log`.
+- It works while you are signed in and the computer is awake. It does not keep a laptop from sleeping.
+- Nobody has tried it on a Mac yet. When you do, please open an issue and say how it went.
 
 ### Limits, and what it waits for
 

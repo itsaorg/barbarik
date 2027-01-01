@@ -1,14 +1,16 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Command } from "commander";
+import { Option, type Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
 import { runCards } from "../commands/run.js";
 import { log, pause, resume, serviceStatus } from "../commands/service.js";
 import { scheduleAdd, scheduleList, scheduleTurn } from "../commands/schedule.js";
+import { serviceOff, serviceOn } from "../commands/service-login.js";
 import { setup } from "../commands/setup.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
+import { withLog } from "../service/log-file.js";
 import { TEMPLATES } from "../schedules/templates.js";
 import type { CliContext, Runner } from "../types/index.js";
 import { askConfirm, questions } from "./prompts.js";
@@ -44,8 +46,19 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .command("run")
     .description("Let your agents work on the cards that are assigned to you")
     .option("--once", "Do one card, then end")
-    .action((local: { once?: boolean }) =>
-      run((options) => runCards({ ...options, ...local }, context)),
+    .addOption(new Option("--background", "For brk service: write a log file").hideHelp())
+    .action((local: { once?: boolean; background?: boolean }) =>
+      run(async (options) => {
+        const place = local.background ? withLog(context) : context;
+        try {
+          return await runCards({ ...options, ...local }, place);
+        } catch (error) {
+          if (local.background) {
+            place.progress(`Error: ${error instanceof Error ? error.message : String(error)}`);
+          }
+          throw error;
+        }
+      }),
     );
 
   program
@@ -62,6 +75,14 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .option("--last <number>", "How many. Without it: 20")
     .action((local: { last?: string }) => run(() => log(local, context)));
   const service = program.command("service").description("Barbarik in the background");
+  service
+    .command("on")
+    .description("Start Barbarik at every login, and now")
+    .action(() => run((options) => serviceOn(context, options, askConfirm)));
+  service
+    .command("off")
+    .description("No longer start it, and stop it")
+    .action(() => run((options) => serviceOff(context, options)));
   service
     .command("status")
     .description("Show what Barbarik does, and why something waits")

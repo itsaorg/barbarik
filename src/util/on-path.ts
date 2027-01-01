@@ -6,10 +6,10 @@ import path from "node:path";
 import type { CliContext } from "../types/index.js";
 
 /** Lists the folders on PATH, whatever the case of the variable's name. */
-export function pathFolders({ env, platform }: CliContext): string[] {
+export function pathFolders({ env }: CliContext): string[] {
   const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH");
   const text = key ? (env[key] ?? "") : "";
-  return text.split(platform === "win32" ? ";" : ":").filter(Boolean);
+  return text.split(path.delimiter).filter(Boolean);
 }
 
 /** Whether a program is on PATH. */

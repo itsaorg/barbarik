@@ -53,6 +53,7 @@ describe("brk device", () => {
     expect(read(context.home)).toEqual({
       agents: { claude: { plan: "api", runsPerDay: 12 } },
       limits: { minutesPerRun: 60, turnsPerRun: 100, atOnce: 1 },
+      atLogin: null,
       hours: "09:00-18:00",
       watched: [],
     });

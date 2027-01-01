@@ -571,6 +571,8 @@ export interface Journal {
     since: string;
     card: string | null;
     text: string;
+    /** Whether the system started it at the login. */
+    background: boolean;
     /** Why something that could be done is not done. */
     reasons: string[];
   } | null;
@@ -594,7 +596,27 @@ export type Runner = (
   action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
 ) => Promise<void>;
 
-/** A copy of Barbarik that a repo pins. */
+/** How a system starts a program at the login of a person. */
+export interface LoginService {
+  /** What it is called there. */
+  title: string;
+  file: string;
+  encoding: "utf8" | "utf16le";
+  text: string;
+  /** A second way, for when the system refuses the first. */
+  otherText?: string;
+  /** Commands that make the system read the file. */
+  on: string[][];
+  /** Starts it now. Null when `on` does that. */
+  start: string[] | null;
+  off: string[][];
+  /** A last command, after the file is gone. */
+  after?: string[];
+  /** Ends with 0 when it is on. */
+  ask: string[];
+}
+
+/** A copy of Barbarik that a repo pins, or the one for all folders. */
 export interface LocalInstall {
   root: string;
   /** The JavaScript file to run with Node.js. */
