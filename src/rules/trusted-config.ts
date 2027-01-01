@@ -25,16 +25,13 @@ function defaultBranch(root: string, context: CliContext): { branch: string; com
   return { branch, commit };
 }
 
-/**
- * Reads the config from the default branch on origin. A pull request can change its own copy,
- * but not this one. A repo without origin has no pull requests, so there the file counts.
- */
-export function trustedConfig(
+/** The newest commit of the default branch on origin, ready to read. Null without an origin. */
+export function trustedCommit(
   root: string,
   context: CliContext,
-): { config: BrkConfig; from: string } {
+): { branch: string; commit: string } | null {
   if (tryGit(root, ["remote", "get-url", "origin"], context) === null) {
-    return { config: loadConfig(root).config, from: "this folder, because there is no origin" };
+    return null;
   }
   const { branch, commit } = defaultBranch(root, context);
   if (tryGit(root, ["cat-file", "-e", `${commit}^{commit}`], context) === null) {
@@ -44,6 +41,22 @@ export function trustedConfig(
       throw new CliError(`Could not read the rules of this repo from origin. ${stderr.trim()}`);
     }
   }
+  return { branch, commit };
+}
+
+/**
+ * Reads the config from the default branch on origin. A pull request can change its own copy,
+ * but not this one. A repo without origin has no pull requests, so there the file counts.
+ */
+export function trustedConfig(
+  root: string,
+  context: CliContext,
+): { config: BrkConfig; from: string } {
+  const trusted = trustedCommit(root, context);
+  if (trusted === null) {
+    return { config: loadConfig(root).config, from: "this folder, because there is no origin" };
+  }
+  const { branch, commit } = trusted;
   const from = `${branch} on origin (${commit.slice(0, 7)})`;
   const isThere = readGit(root, ["ls-tree", "--full-tree", commit, "--", FILE], context) !== "";
   if (!isThere) {

@@ -54,6 +54,8 @@ export const deviceSchema = z.looseObject({
           .default(null),
         // The person took the risk of a repo without branch rules.
         unprotected: z.boolean().default(false),
+        // The schedules of the repo that this device runs.
+        schedules: z.array(z.string()).default([]),
       }),
     )
     .default([]),

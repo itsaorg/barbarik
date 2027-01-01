@@ -159,7 +159,7 @@ async function publish(
   const number = Number(data.url?.split("/").at(-1));
   if (data.url !== null && number > 0) {
     const { role } = entry;
-    watchPull({ repo, number, url: data.url, branch, path: folder, role }, context);
+    watchPull(root, { repo, number, url: data.url, branch, path: folder, role }, context);
   }
   return { outcome: "published", detail: answer.title, url: data.url };
 }
@@ -239,7 +239,7 @@ async function tryCard(
     if ("why" in found) {
       return notePause(job.agent, found, context);
     }
-    const { title, body } = tidy(found, context);
+    const { title, body } = tidy(found, folder, context);
     if (found.outcome === "blocked") {
       handOver(job, folder, `## ✋ This card needs a person\n\n${title}\n\n${body}\n`, context);
       return { outcome: "blocked", detail: title, url: null };

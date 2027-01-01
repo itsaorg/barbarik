@@ -30,7 +30,7 @@ describe("a pull request that waits for a review", () => {
     expect(readFileSync(file, "utf8")).toMatch(/^# Needs changes[^]*is evil/);
     expect(board.vkCalls().join("\n")).not.toMatch(/gh:pr:review|gh:comment/);
     expect(board.repo.git("worktree", "list").trim().split("\n")).toHaveLength(1);
-    expect(readdirSync(tmpdir()).filter((name) => name.startsWith("brk-review-"))).toEqual([]);
+    expect(readdirSync(tmpdir()).filter((name) => name.startsWith("brk-read-"))).toEqual([]);
     expect((await board.brk(["run", "--once"])).data).toMatchObject({ cards: [] });
     expect((await board.brk(["service", "status"])).data).toMatchObject({ reviews: [{ file }] });
     board.change((state) => {

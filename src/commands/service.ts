@@ -62,6 +62,7 @@ export function serviceStatus(context: CliContext): CommandResult {
       },
     ];
   });
+  const notes = Object.values(journal.chores).flatMap((chore) => chore.notes);
   const reasons = [
     ...(journal.pausedSince === null ? [] : ["Paused. Go on with: brk resume"]),
     ...(device && !isInHours(device.hours, now)
@@ -85,6 +86,7 @@ export function serviceStatus(context: CliContext): CommandResult {
       pausedSince: journal.pausedSince,
       agents,
       reasons,
+      notes,
       pulls: journal.pulls.map(({ repo, number, url, tries, waitsAt }) => ({
         pull: `${repo}#${String(number)}`,
         url,
@@ -106,6 +108,7 @@ export function serviceStatus(context: CliContext): CommandResult {
         const why = waits ? `, waits${until}: ${waits.text}` : "";
         return `${AGENTS[agent].title.padEnd(12)} ${String(used)} of ${String(runsPerDay)} runs today${why}`;
       }),
+      ...notes.map((note) => `🔔 ${note}`),
       ...reasons.map((reason) => `⏸️  ${reason}`),
       ...journal.pulls
         .filter(({ waitsAt }) => waitsAt !== null)

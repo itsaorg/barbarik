@@ -5,9 +5,11 @@ import type { Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
 import { runCards } from "../commands/run.js";
 import { log, pause, resume, serviceStatus } from "../commands/service.js";
+import { scheduleAdd, scheduleList, scheduleTurn } from "../commands/schedule.js";
 import { setup } from "../commands/setup.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
+import { TEMPLATES } from "../schedules/templates.js";
 import type { CliContext, Runner } from "../types/index.js";
 import { askConfirm, questions } from "./prompts.js";
 
@@ -83,4 +85,24 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .command("list")
     .description("Show the repos on the list")
     .action(() => run(() => watchList(context)));
+
+  const schedule = program.command("schedule").description("Regular work of this device and repo");
+  schedule
+    .command("list")
+    .description("Show what runs regularly, and when it ran last")
+    .action(() => run(() => scheduleList(context)));
+  schedule
+    .command("add")
+    .description("Write a schedule into .barbarik/schedules/")
+    .argument("<name>", Object.keys(TEMPLATES).join(", "))
+    .action((name: string) => run((options) => scheduleAdd(name, context, options)));
+  for (const state of ["on", "off"]) {
+    schedule
+      .command(state)
+      .description(`Turn schedules of this repo ${state} on this device`)
+      .argument("<names...>")
+      .action((names: string[]) =>
+        run((options) => scheduleTurn(state === "on", names, context, options, askConfirm)),
+      );
+  }
 }

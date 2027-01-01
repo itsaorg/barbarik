@@ -64,6 +64,10 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk device setup`    | Ask which agents you use, and how much of them `brk` may use  |
 | `brk device show`     | Show these answers                                            |
 | `brk device set`      | Change one of them                                            |
+| `brk schedule list`   | Show the regular work of this device and repo                 |
+| `brk schedule add`    | Write a schedule for the repo                                 |
+| `brk schedule on`     | Let this device run a schedule of the repo                    |
+| `brk schedule off`    | Stop that                                                     |
 | `brk watch add`       | Put a repo on the list of repos that `brk` may work in        |
 | `brk watch remove`    | Take a repo off that list                                     |
 | `brk watch list`      | Show the list                                                 |

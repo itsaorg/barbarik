@@ -16,13 +16,16 @@ const shape = z.object({
   }),
 });
 
+/** The names of the two branches that pull requests go to. */
+export const workBranches = (root: string, context: CliContext) =>
+  callVk(root, ["info"], shape, context).data.config.value.gitFlow.branches;
+
 /**
  * The branches that anybody with write access can push to without a pull request. An agent runs
  * with the rights of a person, so only GitHub can really refuse such a push.
  */
 export function openBranches(root: string, repo: string, context: CliContext): string[] {
-  const { main, develop } = callVk(root, ["info"], shape, context).data.config.value.gitFlow
-    .branches;
+  const { main, develop } = workBranches(root, context);
   const ask = (address: string, jq: string) =>
     context.exec("gh", ["api", `repos/${repo}/${address}`, "--jq", jq], root);
   return [main, develop].filter((branch) => {

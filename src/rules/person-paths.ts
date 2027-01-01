@@ -7,6 +7,7 @@ const ALWAYS = [
   ".github/actions/",
   ".vishwakarma/vk.json",
   ".barbarik/brk.json",
+  ".barbarik/schedules/",
   ".claude/settings.json",
   ".claude/hooks/",
   ".agents/hooks.json",

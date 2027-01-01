@@ -1,19 +1,17 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readPullTalk } from "../cards/pulls.js";
 import { CliError } from "../cli/cli-error.js";
 import { BRK_FOLDER } from "../config/files.js";
-import { readGit, tryGit } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
 import type { Assignment, CliContext, PullState, ReviewDraft, WorkResult } from "../types/index.js";
 import { writeTemp } from "./agents.js";
 import { updateJournal } from "./journal.js";
 import { reviewPrompt } from "./prompt.js";
-import { isOffline, logRun, notePause, runAgent } from "./session.js";
+import { inFreshFolder, isOffline, logRun, notePause, runAgent } from "./session.js";
 
 const same = (one: ReviewDraft, repo: string, number: number): boolean =>
   one.repo === repo && one.number === number;
@@ -59,11 +57,7 @@ async function readChange(
   if (diff.code !== 0) {
     throw new CliError(`Could not read the change of ${name}. ${diff.stderr.trim()}`);
   }
-  readGit(root, ["fetch", "--quiet", "origin", pull.base], context);
-  const temp = mkdtempSync(path.join(tmpdir(), "brk-review-"));
-  const folder = path.join(temp, "code");
-  try {
-    readGit(root, ["worktree", "add", "--quiet", "--detach", folder, "FETCH_HEAD"], context);
+  return inFreshFolder(root, pull.base, context, async (folder) => {
     writeTemp(folder, "review.diff", diff.stdout);
     const found = await runAgent(
       place,
@@ -83,10 +77,7 @@ async function readChange(
     const title = hideTokens(found.title).replace(/\s+/g, " ").trim();
     const text = `# ${title}\n\nA draft for ${pull.url} at ${pull.commit.slice(0, 7)}. Nothing was posted.\n\n${hideTokens(found.body).trim()}\n`;
     return { outcome: "published", detail: `a draft of the review: ${title}`, url: pull.url, text };
-  } finally {
-    tryGit(root, ["worktree", "remove", "--force", folder], context);
-    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  }
+  });
 }
 
 /** Writes the draft of a review on this device. It never approves and posts nothing. */
