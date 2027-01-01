@@ -5,6 +5,7 @@ import type { Command } from "commander";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createProgram } from "../../src/cli/program.js";
+import { scheduleSchema } from "../../src/schedules/schema.js";
 import { parseConfig } from "../../src/config/load.js";
 import { fakeContext } from "../helpers.js";
 
@@ -54,8 +55,16 @@ describe("the docs", () => {
     expect(all.filter((name) => !readme.includes(`\`brk ${name}\``))).toEqual([]);
   });
 
+  it("shows a schedule that is valid", () => {
+    const text = /```json\n(\{\n {2}"\$schema": "\S+schedule\.schema\.json"[\s\S]*?)```/.exec(
+      usage,
+    );
+    expect(scheduleSchema.safeParse(JSON.parse(text?.[1] ?? "")).error).toBeUndefined();
+  });
+
   it("shows the default config", () => {
-    const text = /```json\n(\{\n {2}"\$schema"[\s\S]*?)```/.exec(usage)?.[1] ?? "";
+    const text =
+      /```json\n(\{\n {2}"\$schema": "\S+brk\.schema\.json"[\s\S]*?)```/.exec(usage)?.[1] ?? "";
     const { $schema, ...config } = parseConfig(JSON.parse(text), "USAGE.md");
     expect($schema).toBeDefined();
     expect(config).toEqual(parseConfig({}, "defaults"));

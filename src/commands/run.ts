@@ -12,6 +12,7 @@ import { isInHours, showTime } from "../runner/limits.js";
 import { beTheOnlyOne } from "../runner/only-one.js";
 import { findTasks } from "../runner/tasks.js";
 import { recover } from "../runner/work.js";
+import { doChores } from "../schedules/chores.js";
 import { askSignIns } from "../setup/sign-in.js";
 import type {
   CliContext,
@@ -30,6 +31,7 @@ const FIRST_WAIT = 60;
 const LONGEST_WAIT = 300;
 const MARKS: Record<WorkResult["outcome"], string> = {
   published: "✅",
+  nothing: "✅",
   blocked: "✋",
   failed: "❌",
   retry: "🔁",
@@ -151,6 +153,9 @@ export async function runCards(
       recover(context);
     }
     for (;;) {
+      if (!options.dryRun) {
+        await doChores(readAnswers(context), context);
+      }
       const { done, reasons } = await look(seen, options.dryRun, context, stopped);
       for (const reason of reasons.filter((text) => !problems.has(text))) {
         problems.add(reason);
@@ -177,7 +182,7 @@ export async function runCards(
         ended.push({ task: done.task, result });
         context.progress(describeResult(done.task, result));
       }
-      const goesOn = result?.outcome === "retry" || result?.outcome === "paused";
+      const goesOn = ["retry", "paused", "nothing"].includes(result?.outcome ?? "");
       if (isStopped() || (options.once && !goesOn)) {
         break;
       }

@@ -214,7 +214,7 @@ async function tryRepair(
     if ("why" in found) {
       return notePause(place.agent, found, context);
     }
-    answer = tidy(found, context);
+    answer = tidy(found, folder, context);
     if (found.outcome === "blocked") {
       say(
         pull,

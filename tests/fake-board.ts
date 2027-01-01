@@ -56,6 +56,12 @@ if (name === "gh:pr:list") {
   }));
   say({ pulls: rest.includes("--author") ? own.filter(({ closed }) => !closed) : state.reviews ?? [] });
 }
+if (name === "gh:issue:create") {
+  (state.created ??= []).push({ title: option("--title"), body: readFileSync(option("--body-file"), "utf8") });
+  const number = 500 + state.created.length;
+  say({ number, url: "https://github.com/acme/app/issues/" + number, name: "x" });
+}
+if (name === "machine") say({ results: state.signIns ?? [] });
 if (name === "git:sync:base") {
   git("fetch", "-q", "origin", rest[0]);
   try {
@@ -124,6 +130,10 @@ function fakeGh(
 ) {
   const say = (stdout: string, code = 0) => ({ code, stdout, stderr: "" });
   const address = args[1] ?? "";
+  const given = state.gh?.[`${args[0] ?? ""} ${address}`];
+  if (given !== undefined) {
+    return say(typeof given === "string" ? given : JSON.stringify(given));
+  }
   if (args[0] === "run") {
     return say(
       address === "list"
@@ -171,8 +181,18 @@ function fakeGh(
   return say("", 1);
 }
 
+const never = { at: "9999-01-01T00:00:00.000Z", notes: [] };
+/** The regular work of the device is done, so that it does not show up in other tests. */
+const DONE = { "sign-ins": never, "clean-up": never, updates: never };
+
 interface BoardState {
   cards: ReturnType<typeof readyCard>[];
+  /** Other answers of gh, such as `issue list`. */
+  gh?: Record<string, unknown>;
+  /** Issues that Barbarik wrote. */
+  created?: { title: string; body: string }[];
+  /** What `vk machine signin --check` says. */
+  signIns?: { id: string; title: string; status: string }[];
   comments?: { number: number; body: string }[];
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
@@ -200,6 +220,7 @@ export function fakeBoard(
     login = "ana",
     real = false,
     open = false,
+    chores = false,
     diff = "diff --git a/b.txt b/b.txt\n+evil\n",
   }: {
     files?: Record<string, unknown>;
@@ -208,6 +229,8 @@ export function fakeBoard(
     real?: boolean;
     /** Whether main and develop take direct pushes. */
     open?: boolean;
+    /** Whether the regular work of the device is due. */
+    chores?: boolean;
     /** The change of every pull request. */
     diff?: string;
   } = {},
@@ -221,6 +244,7 @@ export function fakeBoard(
   const home = tempTree({
     "board.json": { cards },
     "calls.txt": "",
+    ".barbarik/runs.json": { chores: chores ? {} : DONE },
     ".barbarik/device.json": {
       agents: { claude: {} },
       watched: [{ repo: "acme/app", folder: repo.root, account: "ana" }],

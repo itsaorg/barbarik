@@ -13,6 +13,7 @@ import type {
   Task,
   WorkResult,
 } from "../types/index.js";
+import { findSchedules } from "../schedules/tasks.js";
 import { findRepair, repairPull } from "./follow-up.js";
 import { readJournal, updateJournal } from "./journal.js";
 import { chooseAgent, findCards, planJob } from "./pick.js";
@@ -96,7 +97,7 @@ function findPullTasks(
 
 /**
  * Everything that this device could do now, the most important first: cards that were started,
- * then pull requests, then new cards.
+ * then pull requests, then new cards, then the schedules of the repos.
  */
 export function findTasks(
   device: Device,
@@ -104,7 +105,7 @@ export function findTasks(
   isDry: boolean,
   context: CliContext,
 ): { tasks: Task[]; problems: string[] } {
-  const { found, problems, reachable } = findCards(device.watched, seen, context);
+  const { found: waiting, problems, reachable } = findCards(device.watched, seen, context);
   const { pulls, unfinished } = readJournal(context.home);
   const aboutPulls = reachable.flatMap((place) => {
     try {
@@ -115,7 +116,7 @@ export function findTasks(
       return [];
     }
   });
-  const cards = found.map(({ place, card }) => {
+  const cards = waiting.map(({ place, card }) => {
     const isStarted = unfinished.some(
       (item) => item.repo === place.repo && item.card.number === card.number,
     );
@@ -137,5 +138,19 @@ export function findTasks(
   });
   const pick = (started: boolean): Task[] =>
     cards.filter(({ isStarted }) => isStarted === started).map(({ task }) => task);
-  return { tasks: [...pick(true), ...aboutPulls, ...pick(false)], problems };
+  const regular = reachable.flatMap((place) => {
+    try {
+      const found = findSchedules(
+        place,
+        (what) => chooseAgent(place, what, null, device, context),
+        context,
+      );
+      problems.push(...found.problems);
+      return found.tasks;
+    } catch (error) {
+      problems.push(`${place.repo}: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
+  });
+  return { tasks: [...pick(true), ...aboutPulls, ...pick(false), ...regular], problems };
 }

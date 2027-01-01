@@ -4,6 +4,7 @@
 import type { z } from "zod";
 import type { brkConfigSchema } from "../config/schema.js";
 import type { deviceSchema } from "../device/schema.js";
+import type { scheduleSchema } from "../schedules/schema.js";
 
 /** A validated `brk.json`, with defaults filled in. */
 export type BrkConfig = z.infer<typeof brkConfigSchema>;
@@ -414,8 +415,8 @@ export interface AgentResult {
 
 /** What became of a card. */
 export interface WorkResult {
-  /** `retry` comes after the first failure, and `paused` when the plan or sign-in is used up. */
-  outcome: "published" | "blocked" | "failed" | "retry" | "paused" | "lost" | "stopped";
+  /** `nothing` is a schedule without news. `retry` comes after the first failure, and `paused` when the plan or sign-in is used up. */
+  outcome: "published" | "nothing" | "blocked" | "failed" | "retry" | "paused" | "lost" | "stopped";
   detail: string;
   /** The pull request. */
   url: string | null;
@@ -510,12 +511,55 @@ export interface CardRun extends RunRecord {
   url: string | null;
 }
 
+/** A schedule of a repo, as it is in `.barbarik/schedules/`. */
+export type Schedule = z.infer<typeof scheduleSchema>;
+
+/** When a schedule ran last, on any device. It is kept in a ref on origin. */
+export interface ScheduleMark {
+  commit: string;
+  /** When the last run started. */
+  at: string;
+  state: "running" | "done";
+  /** How often this run failed. */
+  tries: number;
+  /** When another device may take over a run that did not end. */
+  until: string;
+  /** The issue with the reports. */
+  issue: number | null;
+  /** What the last report was about, so that nothing is reported twice. */
+  seen: string | null;
+}
+
+/** What a schedule found before an agent starts. */
+export interface LookedAt {
+  /** Changes when there is something new. */
+  key: string;
+  facts: string[];
+  said: Said[];
+}
+
+/** Regular work of the device, which needs no agent. */
+export type Chore = "sign-ins" | "clean-up" | "updates";
+
+/** A folder that Barbarik made for a pull request. */
+export interface OwnFolder {
+  repo: string;
+  root: string;
+  path: string;
+  branch: string;
+  /** The number of the pull request. */
+  number: number;
+}
+
 /** What `brk run` remembers on this device, in `~/.barbarik/runs.json`. */
 export interface Journal {
   runs: CardRun[];
   unfinished: Unfinished[];
   pulls: OwnPull[];
   reviews: ReviewDraft[];
+  folders: OwnFolder[];
+  /** When each chore was done last, and what a person should know from it. */
+  chores: Partial<Record<Chore, { at: string; notes: string[] }>>;
   pauses: Partial<Record<RunnerId, Pause>>;
   /** When each sign-in ends, where the program says so. */
   signInEnds: Partial<Record<RunnerId, string>>;

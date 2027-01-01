@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { readGit, splitNames, tryGit } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
 import { needPerson } from "../rules/person-paths.js";
@@ -29,6 +33,7 @@ export const MOST_TRIES = 2;
 /** What the log calls each end. */
 const LOGGED: Record<WorkResult["outcome"], CardRun["outcome"]> = {
   published: "done",
+  nothing: "done",
   blocked: "blocked",
   failed: "failed",
   retry: "failed",
@@ -38,7 +43,7 @@ const LOGGED: Record<WorkResult["outcome"], CardRun["outcome"]> = {
 };
 /** What programs say when they cannot reach the other side. */
 const OFFLINE =
-  /could not resolve|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|error connecting to|no such host|network is unreachable|dial tcp|TLS handshake|HTTP 50[234]/i;
+  /could not resolve|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|error connecting to|no such host|network is unreachable|dial tcp|fetch failed|TLS handshake|HTTP 50[234]/i;
 export const isOffline = (error: unknown): boolean =>
   error instanceof Error && OFFLINE.test(error.message);
 
@@ -95,11 +100,21 @@ export const personNote = (files: string[]): string =>
 export const forEverybody = (text: string, { home }: CliContext): string =>
   hideTokens(text).replaceAll(home, "~").replaceAll(home.replaceAll("\\", "/"), "~");
 
-/** An answer that everybody may read. */
-export const tidy = ({ title, body }: AgentAnswer, context: CliContext) => ({
-  title: forEverybody(title, context).replace(/\s+/g, " ").trim(),
-  body: forEverybody(body, context).trim(),
-});
+/** An answer that everybody may read. Links into the folder of the agent become plain paths. */
+export const tidy = ({ title, body }: AgentAnswer, folder: string, context: CliContext) => {
+  const place = `${folder.replaceAll("\\", "/")}/`;
+  const clean = (text: string): string =>
+    forEverybody(
+      text
+        // With spaces written as they are, or as %20.
+        .replaceAll(`${pathToFileURL(folder).href}/`, "")
+        .replaceAll(`file:///${place.replace(/^\//, "")}`, "")
+        .replaceAll(place, "")
+        .replaceAll(path.join(folder, path.sep), ""),
+      context,
+    );
+  return { title: clean(title).replace(/\s+/g, " ").trim(), body: clean(body).trim() };
+};
 
 /** How an agent calls vk in a folder. */
 export const vkOf = (folder: string, context: CliContext): string =>
@@ -149,6 +164,25 @@ export async function runAgent(
     return "it changed the Git settings or hooks of this repo, which are back as they were";
   }
   return answer ?? pause ?? reason;
+}
+
+/** Gives work a folder with the newest code of a branch, and removes the folder afterwards. */
+export async function inFreshFolder<T>(
+  root: string,
+  base: string,
+  context: CliContext,
+  work: (folder: string) => Promise<T>,
+): Promise<T> {
+  readGit(root, ["fetch", "--quiet", "origin", base], context);
+  const temp = mkdtempSync(path.join(tmpdir(), "brk-read-"));
+  const folder = path.join(temp, "code");
+  try {
+    readGit(root, ["worktree", "add", "--quiet", "--detach", folder, "FETCH_HEAD"], context);
+    return await work(folder);
+  } finally {
+    tryGit(root, ["worktree", "remove", "--force", folder], context);
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
 }
 
 /** Writes the start of a run, and returns how to write its end. */

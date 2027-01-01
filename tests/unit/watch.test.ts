@@ -38,7 +38,7 @@ describe("brk watch", () => {
     expect(list()).toEqual([]);
     expect((await brk(root, "add", "--yes")).data).toMatchObject({ added: true });
     expect(list()).toEqual([
-      { repo: "acme/app", folder: root, account: "ana", unprotected: false },
+      { repo: "acme/app", folder: root, account: "ana", unprotected: false, schedules: [] },
     ]);
     expect((await brk(root, "add", "--yes")).data).toMatchObject({ added: false });
     expect((await brk(root, "list")).data.watched).toMatchObject([{ isThere: true }]);
@@ -55,7 +55,9 @@ describe("brk watch", () => {
     who.login = null;
     const { data } = await brk(root, "add", "--yes");
     expect(data.warnings).toEqual([expect.stringContaining("not signed in")]);
-    expect(list()).toEqual([{ repo: "acme/app", folder: root, account: null, unprotected: false }]);
+    expect(list()).toEqual([
+      { repo: "acme/app", folder: root, account: null, unprotected: false, schedules: [] },
+    ]);
   });
 
   it("remembers the main checkout, not a worktree", async () => {

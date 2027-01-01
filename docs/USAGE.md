@@ -9,6 +9,7 @@
 - [📬 Five skills around a release](#-five-skills-around-a-release)
 - [🎫 Take a card](#-take-a-card)
 - [🏃 Let agents work on your cards](#-let-agents-work-on-your-cards)
+- [📅 Regular work](#-regular-work)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
@@ -385,12 +386,83 @@ Anybody can write on a public repo, and an agent reads it. So these locks do not
 | Programs     | Claude Code and Antigravity refuse `git push`, `gh`, `npm publish` and web pages. Claude Code also refuses your keys and writes outside the folder |
 | Git          | Git settings and hooks that an agent changed are put back before anything else runs, and nothing is published                                      |
 | Who wrote it | Each text from GitHub is marked with its author. Text from somebody without write access counts as information, not as a request                   |
-| Files        | A change to workflows, hooks, rules or your own `rules.personPaths` opens as a draft, and the pull request names the files                         |
+| Files        | A change to workflows, hooks, rules, schedules or your own `rules.personPaths` opens as a draft, and the pull request names the files              |
 | Branches     | No agent starts in a repo whose `main` or `develop` takes direct pushes                                                                            |
 
 An agent still runs as you on your computer, so these locks make harm hard, not impossible. The rule on GitHub is the strongest one, and `vk gh:org:ruleset` sets it. If you know the risk and want to work without it, run `brk watch add --unprotected` in that repo.
 
 With a plan that is paid by use, the agent keeps the API key of its own program, because it cannot work without it.
+
+## 📅 Regular work
+
+```bash
+brk schedule list
+brk schedule list --json
+brk schedule add sort-issues
+brk schedule add check-develop --dry-run
+brk schedule on sort-issues
+brk schedule on sort-issues check-develop --yes
+brk schedule off sort-issues
+```
+
+`brk run` also does work that comes back every day, week or month.
+
+### Your device
+
+These start no agent and use no plan:
+
+| When   | What it does                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------- |
+| Daily  | Checks that your agents and `gh` are signed in                                                |
+| Daily  | Removes the folder and the local branch of a pull request that `brk run` opened and is merged |
+| Weekly | Looks for new versions of `brk`, `vk` and Claude Code. It installs nothing                    |
+
+What you should know shows up in `brk service status`. A folder stays when it has changes that are not committed or not merged, or when you use it for another branch.
+
+### Your repo
+
+A schedule of a repo is a file in `.barbarik/schedules/`, and only Barbarik reads it. `brk schedule add` writes one of these:
+
+| Name            | Every | The agent writes about                                   | Starts only when                    |
+| --------------- | ----- | -------------------------------------------------------- | ----------------------------------- |
+| `sort-issues`   | Day   | Labels and open questions for issues without a status    | There is a new issue                |
+| `check-develop` | Day   | What broke in the failed workflows, and how to repair it | The last run on `develop` failed    |
+| `dependencies`  | Week  | Which Dependabot pull requests can be merged             | Dependabot has an open pull request |
+| `old-work`      | Week  | Branches and claims that nobody touched for weeks        | There is one                        |
+| `docs-check`    | Month | Places where the docs and the code differ                | `develop` changed                   |
+
+```mermaid
+flowchart LR
+    F["A file, merged"] --> O["A maintainer turns it on"]
+    O --> N{"Due, and something new?"}
+    N -- no --> W["Wait"]
+    N -- yes --> C["Claim the run on origin"]
+    C --> R["An agent reads and reports"]
+    R --> I["One issue, later comments on it"]
+    I --> P["A person decides"]
+```
+
+- A schedule does nothing until its file is on the default branch, and a maintainer runs `brk schedule on` in a [watched repo](#-what-agents-may-use). It uses the plan of that person, and the issue comes from their account.
+- The result is a report. The agent changes no code, no label and no branch.
+- There is one issue for each schedule. Later reports are comments on it, and a closed issue makes place for a new one.
+- Cards and pull requests come first. Each report counts as one run of the day.
+- Days, weeks and months start at midnight UTC, and a week starts on Monday. A run that was missed while the device was off happens once.
+- When several devices run the same schedule, one of them gets it. The time of the last run is in a Git ref, `refs/barbarik/schedules/<name>`, which starts no workflow.
+- A run that failed is tried once more, and then waits for the next day, week or month.
+
+You can write a schedule of your own. [Its schema](../schema/schedule.schema.json) helps your editor:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/itsaorg/barbarik/main/schema/schedule.schema.json",
+  "title": "Check the examples",
+  "every": "week",
+  "looksAt": "code",
+  "task": "Say which examples in docs/ no longer match the code."
+}
+```
+
+`looksAt` is `new-issues`, `develop`, `dependabot`, `branches` or `code`.
 
 ## 🔍 Hand a change to parikshak
 

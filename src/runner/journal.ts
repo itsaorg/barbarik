@@ -32,6 +32,7 @@ const pause = z.object({
   text: z.string(),
   until: z.string().nullable(),
 });
+const chore = z.object({ at: z.string(), notes: z.array(z.string()) });
 const agents = <T extends z.ZodType>(value: T) =>
   z.object({ claude: value.optional(), antigravity: value.optional() });
 const shape = z.object({
@@ -98,6 +99,24 @@ const shape = z.object({
       }),
     )
     .default([]),
+  folders: z
+    .array(
+      z.object({
+        repo: z.string(),
+        root: z.string(),
+        path: z.string(),
+        branch: z.string(),
+        number: z.int(),
+      }),
+    )
+    .default([]),
+  chores: z
+    .object({
+      "sign-ins": chore.optional(),
+      "clean-up": chore.optional(),
+      updates: chore.optional(),
+    })
+    .prefault({}),
   pauses: agents(pause).prefault({}),
   signInEnds: agents(z.string()).prefault({}),
   pausedSince: z.string().nullable().default(null),
@@ -138,14 +157,20 @@ export function updateJournal(home: string, change: (journal: Journal) => Partia
 
 /** Follows a pull request that Barbarik opened. */
 export function watchPull(
+  root: string,
   pull: Pick<OwnPull, "repo" | "number" | "url" | "branch" | "path" | "role">,
   { home }: CliContext,
 ): void {
   const isOther = (item: OwnPull): boolean =>
     item.repo !== pull.repo || item.number !== pull.number;
   const fresh = { problems: [], tries: 0, answeredAt: "", waitsAt: null, process: null };
-  updateJournal(home, ({ pulls }) => ({
+  const { repo, number, path: folder, branch } = pull;
+  updateJournal(home, ({ pulls, folders }) => ({
     pulls: [...pulls.filter(isOther), { ...pull, ...fresh }],
+    folders: [
+      ...folders.filter((item) => item.path !== folder),
+      { repo, root, path: folder, branch, number },
+    ],
   }));
 }
 

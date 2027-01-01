@@ -31,7 +31,8 @@ export async function watchAdd(
   const known = watched.find((item) => sameRepo(item.repo, repo));
   const account = signedInAs(root, context);
   const unprotected = options.unprotected ?? known?.unprotected ?? false;
-  const entry = { ...known, repo, folder: root, account, unprotected };
+  const schedules = known?.schedules ?? [];
+  const entry = { ...known, repo, folder: root, account, unprotected, schedules };
   const result = (added: boolean, text: string[]): CommandResult => ({
     data: { added, dryRun: options.dryRun, repo, folder: root, account, unprotected },
     text,
