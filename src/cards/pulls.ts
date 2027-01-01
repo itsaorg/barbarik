@@ -3,9 +3,9 @@
 
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
-import type { CliContext, PullState, PullTalk, Said } from "../types/index.js";
+import type { CliContext, PullState, PullTalk } from "../types/index.js";
 import { callVk } from "../vk/call.js";
-import { canWrite } from "./talk.js";
+import { association, whoSaid } from "./talk.js";
 
 const listSchema = z.object({
   pulls: z.array(
@@ -33,10 +33,10 @@ export const listPulls = (
 const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      title body author { login }
-      comments(last: 50) { nodes { author { login } body createdAt isMinimized } }
+      title body authorAssociation author { login }
+      comments(last: 50) { nodes { author { login } authorAssociation body createdAt isMinimized } }
       reviews(last: 30) { nodes {
-        author { login } body state submittedAt isMinimized
+        author { login } authorAssociation body state submittedAt isMinimized
         comments(first: 50) { nodes { path line body } }
       } }
     }
@@ -50,10 +50,12 @@ const talkSchema = z.object({
         title: z.string(),
         body: z.string(),
         author,
+        authorAssociation: association,
         comments: z.object({
           nodes: z.array(
             z.object({
               author,
+              authorAssociation: association,
               body: z.string(),
               createdAt: z.string(),
               isMinimized: z.boolean(),
@@ -64,6 +66,7 @@ const talkSchema = z.object({
           nodes: z.array(
             z.object({
               author,
+              authorAssociation: association,
               body: z.string(),
               state: z.string(),
               submittedAt: z.string().nullable(),
@@ -111,34 +114,27 @@ export function readPullTalk(
     throw new CliError(`Could not read ${repo}#${String(number)} from GitHub. ${stderr.trim()}`);
   }
   const pull = reply.data.data.repository.pullRequest;
-  const known = new Map<string, boolean>();
-  const said = (who: { login: string } | null, text: string): Said => {
-    const login = who?.login ?? null;
-    if (login !== null && !known.has(login)) {
-      known.set(login, canWrite(repo, login, root, context));
-    }
-    return { login, canWrite: login !== null && known.get(login) === true, text };
-  };
+  const said = whoSaid(repo, root, context);
   const comments = pull.comments.nodes
     .filter(({ isMinimized }) => !isMinimized)
-    .map(({ author: who, body, createdAt: at }) => {
-      const note = said(who, body);
+    .map(({ author: who, authorAssociation: from, body, createdAt: at }) => {
+      const note = said(who, from, body);
       return { ...note, at, asks: note.canWrite && REQUEST.test(body) };
     });
   const reviews = pull.reviews.nodes
     .filter(({ isMinimized, submittedAt }) => !isMinimized && submittedAt !== null)
-    .map(({ author: who, body, state, submittedAt, comments: lines }) => {
+    .map(({ author: who, authorAssociation: from, body, state, submittedAt, comments: lines }) => {
       const places = lines.nodes.map(
         ({ path, line, body: text }) =>
           `\n${path}${line === null ? "" : `:${String(line)}`}\n${text}`,
       );
-      const note = said(who, [body, ...places].join("\n").trim());
+      const note = said(who, from, [body, ...places].join("\n").trim());
       const asks = note.canWrite && (state === "CHANGES_REQUESTED" || REQUEST.test(body));
       return { ...note, at: submittedAt ?? "", asks };
     });
   return {
     title: pull.title,
-    text: said(pull.author, pull.body),
+    text: said(pull.author, pull.authorAssociation, pull.body),
     notes: [...comments, ...reviews].sort((a, b) => a.at.localeCompare(b.at)),
   };
 }

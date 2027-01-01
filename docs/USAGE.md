@@ -335,6 +335,24 @@ After your started cards and before new ones, `brk run` looks at pull requests:
 - After two repairs that did not help, it writes a comment and waits for the next push or `brk:` comment.
 - For a review, the agent gets the code of the base branch and the change as a text. It does not run code of the pull request.
 
+### Without write access
+
+You can help in a repo where you cannot push. `brk watch add` notices it, and asks whether it may use your own fork:
+
+```mermaid
+flowchart LR
+    M["A maintainer assigns an issue to you"] --> A["An agent works on your device"]
+    A --> F["Push to your fork"]
+    F --> P["Pull request to the original repo"]
+    P --> R["Repairs go to the same branch"]
+```
+
+- The assignment is the claim. You cannot change the board of the repo, so `brk` leaves it alone and remembers on your device what it did.
+- An issue with a status label has to be Ready. One without a status label counts as soon as it is assigned to you.
+- When the agent has a question, `brk` writes a comment on the issue, and goes on after somebody answers.
+- GitHub shows you no rights of others there. So a request counts when it comes from a member or collaborator of the repo, or from you.
+- GitHub makes the fork when you have none. `brk` never deletes it.
+
 ### Start at every login
 
 ```bash

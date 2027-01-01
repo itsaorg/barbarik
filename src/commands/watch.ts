@@ -7,6 +7,7 @@ import { approve } from "../cli/approve.js";
 import { CliError } from "../cli/cli-error.js";
 import { readDevice, updateDevice } from "../device/profile.js";
 import { sameRepo, signedInAs } from "../git/github.js";
+import { canPush, makeFork } from "../git/fork.js";
 import { readGit } from "../git/run.js";
 import type { CliContext, CommandResult, Confirm, GlobalOptions } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
@@ -32,29 +33,48 @@ export async function watchAdd(
   const account = signedInAs(root, context);
   const unprotected = options.unprotected ?? known?.unprotected ?? false;
   const schedules = known?.schedules ?? [];
-  const entry = { ...known, repo, folder: root, account, unprotected, schedules };
+  const needsFork = canPush(root, repo, context) === false;
+  const fork = needsFork ? (known?.fork ?? null) : null;
+  const entry = { ...known, repo, folder: root, account, unprotected, fork, schedules };
   const result = (added: boolean, text: string[]): CommandResult => ({
-    data: { added, dryRun: options.dryRun, repo, folder: root, account, unprotected },
+    data: {
+      ...{ added, dryRun: options.dryRun, repo, folder: root, account, unprotected },
+      fork: entry.fork?.repo ?? null,
+    },
     text,
     warnings:
       account === null ? ["gh is not signed in, so nobody knows whose cards these are."] : [],
   });
-  if (known?.folder === root && known.account === account && known.unprotected === unprotected) {
+  if (
+    known?.folder === root &&
+    known.account === account &&
+    known.unprotected === unprotected &&
+    needsFork === (known.fork !== null)
+  ) {
     return result(false, [`${repo} is already watched.`]);
   }
   if (options.dryRun) {
-    return result(false, [`Would watch ${repo} in ${root}`]);
+    const more = needsFork ? ", and push to your fork, because you cannot push there" : "";
+    return result(false, [`Would watch ${repo} in ${root}${more}`]);
   }
   const who = account === null ? "you" : `@${account}`;
-  const question = `Let Barbarik work on the cards of ${repo} that are assigned to ${who}?`;
+  const question = needsFork
+    ? `You cannot push to ${repo}. Let Barbarik work on its issues that are assigned to ${who}, and push to your own fork? GitHub makes the fork when you have none.`
+    : `Let Barbarik work on the cards of ${repo} that are assigned to ${who}?`;
   if (!(await approve(context, options, confirm, question))) {
     return result(false, ["Nothing was changed."]);
+  }
+  if (needsFork) {
+    entry.fork ??= makeFork(root, repo, context);
   }
   updateDevice(context.home, (device) => ({
     ...device,
     watched: [...device.watched.filter((item) => !sameRepo(item.repo, repo)), entry],
   }));
-  return result(true, [`${repo} is on the list. Take it off with: brk watch remove ${repo}`]);
+  const more = entry.fork ? ` Branches go to ${entry.fork.repo}.` : "";
+  return result(true, [
+    `${repo} is on the list.${more} Take it off with: brk watch remove ${repo}`,
+  ]);
 }
 
 /** `brk watch remove` */

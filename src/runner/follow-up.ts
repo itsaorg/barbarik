@@ -19,6 +19,7 @@ import type {
 import { launchVk } from "../vk/call.js";
 import { writeTemp } from "./agents.js";
 import { updateJournal } from "./journal.js";
+import { pushAgain } from "./push.js";
 import { repairPrompt } from "./prompt.js";
 import {
   checkWork,
@@ -114,12 +115,15 @@ function giveUp(pull: OwnPull, now: PullState, why: string, context: CliContext)
 }
 
 /** Brings the folder to the commit that is on GitHub, without losing anything. */
-function catchUp({ path: folder, branch, problems }: OwnPull, context: CliContext): string {
+function catchUp(
+  { path: folder, branch, remote: place, problems }: OwnPull,
+  context: CliContext,
+): string {
   const git = (...args: string[]) => tryGit(folder, args, context);
   if (git("rev-parse", "--abbrev-ref", "HEAD")?.trim() !== branch) {
     throw new CliError(`${folder} is not on ${branch}.`);
   }
-  if (git("fetch", "--quiet", "origin", branch) === null) {
+  if (git("fetch", "--quiet", place, branch) === null) {
     throw new CliError(`Could not fetch ${branch}: error connecting to origin`);
   }
   if (git("rev-parse", "--verify", "--quiet", "MERGE_HEAD") !== null) {
@@ -229,11 +233,7 @@ async function tryRepair(
     }
   }
   const person = personFiles(folder, start, config, context);
-  const [type = "feature"] = branch.split("/");
-  await launchVk(folder, [`gf:${type}:publish`, "--yes"], any, context, {
-    timeoutMs: LONG,
-    signal,
-  });
+  await pushAgain(folder, pull, context, signal);
   if (person.length > 0 && !now.draft && why !== "conflict") {
     context.exec("gh", ["pr", "ready", String(pull.number), "--undo", "--repo", pull.repo], root);
   }
