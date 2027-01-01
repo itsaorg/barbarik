@@ -57,6 +57,11 @@ try {
   const other = `node "${path.join(source, "dist/cli/main.js")}"`;
   const { brk: copy } = JSON.parse(run(`${other} info --json`));
   expect("another copy hands off to the one of the repo", copy.source === "repo");
+  const page = path.join(cwd, "node_modules", "@itsaorg", "barbarik", "ui");
+  expect(
+    "the page of brk ui is there",
+    ["index.html", "page.css", "page.js"].every((file) => existsSync(path.join(page, file))),
+  );
   run(`${brk} init --yes`);
   const files = [
     ".claude/agents/chari.md",

@@ -675,3 +675,19 @@ export interface AddOn {
   /** Called when a run starts and when it ends. */
   onRun?: (record: RunRecord) => void | Promise<void>;
 }
+
+/** What the page can ask for. Everything else is refused. */
+export interface PageActions {
+  state: () => object;
+  pause: () => void;
+  resume: () => void;
+}
+
+/** A server that runs, and how to end it. */
+export interface PageServer {
+  /** The address with the key, for the terminal of the person. */
+  address: string;
+  /** An address that works once and not for long, because other programs can see it. */
+  ticketAddress: () => string;
+  close: () => Promise<void>;
+}

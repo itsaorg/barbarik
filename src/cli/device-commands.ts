@@ -8,11 +8,13 @@ import { log, pause, resume, serviceStatus } from "../commands/service.js";
 import { scheduleAdd, scheduleList, scheduleTurn } from "../commands/schedule.js";
 import { serviceOff, serviceOn } from "../commands/service-login.js";
 import { setup } from "../commands/setup.js";
+import { ui } from "../commands/ui.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
 import { withLog } from "../service/log-file.js";
 import { TEMPLATES } from "../schedules/templates.js";
 import type { CliContext, Runner } from "../types/index.js";
+import { openAddress } from "../util/open-address.js";
 import { askConfirm, questions } from "./prompts.js";
 
 /** Adds the commands for what a person allows on this device. */
@@ -74,6 +76,13 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .description("Show each run: card, agent, time and result")
     .option("--last <number>", "How many. Without it: 20")
     .action((local: { last?: string }) => run(() => log(local, context)));
+  program
+    .command("ui")
+    .description("Show what Barbarik does in a page of this device")
+    .option("--no-open", "Only say the address")
+    .action((local: { open: boolean }) =>
+      run((options) => ui(context, { ...options, ...local }, openAddress)),
+    );
   const service = program.command("service").description("Barbarik in the background");
   service
     .command("on")

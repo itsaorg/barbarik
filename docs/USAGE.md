@@ -376,6 +376,19 @@ brk service off
 - It works while you are signed in and the computer is awake. It does not keep a laptop from sleeping.
 - Nobody has tried it on a Mac yet. When you do, please open an issue and say how it went.
 
+### See it in your browser
+
+```bash
+brk ui
+brk ui --no-open
+```
+
+`brk ui` opens a page with the current run, what waits and why, your limits, the watched repos and the log. You can pause and resume there. End it with Ctrl+C. The agents go on, because the page only looks at them.
+
+- Only this device can open it, and only with the key in the address. The key is new at every start.
+- The browser gets an address that works once. `--no-open` opens nothing and only shows the address.
+- It refuses requests from other websites, and loads nothing from the internet.
+
 ### Limits, and what it waits for
 
 ```bash
