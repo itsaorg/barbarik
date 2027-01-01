@@ -41,6 +41,8 @@ export const deviceSchema = z.looseObject({
       atOnce: count(1, 8).default(1),
     })
     .prefault({}),
+  // A no to starting at the login, so that setup does not ask again.
+  atLogin: z.enum(["no"]).nullable().default(null),
   hours: hoursSchema.nullable().default(null),
   watched: z
     .array(
@@ -52,6 +54,15 @@ export const deviceSchema = z.looseObject({
           .regex(/^[A-Za-z0-9][\w-]*$/, "Use a login of GitHub.")
           .nullable()
           .default(null),
+        // The person took the risk of a repo without branch rules.
+        unprotected: z.boolean().default(false),
+        // Without write access, branches go to the fork of the person.
+        fork: z
+          .looseObject({ repo: githubRepo, url: z.string().min(1) })
+          .nullable()
+          .default(null),
+        // The schedules of the repo that this device runs.
+        schedules: z.array(z.string()).default([]),
       }),
     )
     .default([]),

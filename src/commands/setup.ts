@@ -6,7 +6,8 @@ import path from "node:path";
 import { BRK_FOLDER } from "../config/files.js";
 import { loadConfig } from "../config/load.js";
 import { AGENT_IDS, AGENTS } from "../device/agents.js";
-import { readDevice } from "../device/profile.js";
+import { readDevice, updateDevice } from "../device/profile.js";
+import { isServiceOn } from "../service/find.js";
 import { installTools } from "../setup/tools.js";
 import { signIn } from "../setup/sign-in.js";
 import type {
@@ -22,6 +23,7 @@ import { deviceSetup } from "./device.js";
 import { hostSkills } from "./host-skills.js";
 import { init } from "./init.js";
 import { modelsPull } from "./models.js";
+import { serviceOn } from "./service-login.js";
 import { watchAdd } from "./watch.js";
 
 const MARKS: Record<SetupStep["status"], string> = {
@@ -184,6 +186,40 @@ export async function setup(
       return { status: "skipped", detail: "Only you can choose this. Run: brk watch add" };
     }
     return from(await watchAdd(undefined, context, options, confirm), "added");
+  });
+
+  await step("at login", async () => {
+    const answers = isPerson ? readDevice(context.home) : null;
+    if (!answers) {
+      return LATER;
+    }
+    if (answers.watched.length === 0) {
+      return { status: "skipped", detail: "No repo is watched, so there is nothing to start." };
+    }
+    if (isServiceOn(context)) {
+      return { status: "ready", detail: "Barbarik starts at every login." };
+    }
+    const how = "Turn it on with: brk service on";
+    if (answers.atLogin === "no") {
+      return { status: "skipped", detail: `You said no before. ${how}` };
+    }
+    if (options.yes && !dryRun) {
+      return { status: "skipped", detail: `Only you can choose this. ${how}` };
+    }
+    let result: CommandResult;
+    try {
+      result = await serviceOn(context, options, confirm);
+    } catch (error) {
+      // It is an extra. The message says what is missing.
+      return { status: "skipped", detail: error instanceof Error ? error.message : String(error) };
+    }
+    if (dryRun) {
+      return { status: "planned", detail: "Would start Barbarik at every login." };
+    }
+    if (result.data.on !== true) {
+      updateDevice(context.home, (old) => ({ ...old, atLogin: "no" }));
+    }
+    return from(result, "on");
   });
 
   const files = steps.find(({ id }) => id === "files");

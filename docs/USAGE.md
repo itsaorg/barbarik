@@ -6,7 +6,10 @@
 - [🤖 Subagents and skills](#-subagents-and-skills)
 - [🪷 The six workflows](#-the-six-workflows)
 - [🧰 Ten skills for everyday work](#-ten-skills-for-everyday-work)
+- [📬 Five skills around a release](#-five-skills-around-a-release)
 - [🎫 Take a card](#-take-a-card)
+- [🏃 Let agents work on your cards](#-let-agents-work-on-your-cards)
+- [📅 Regular work](#-regular-work)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
 - [🧠 Local models](#-local-models)
 - [🏹 Choose a model](#-choose-a-model)
@@ -81,14 +84,15 @@ flowchart LR
     S --> M["Offer a local model"]
     M --> F["Write subagents and skills"]
     F --> W["Ask whether brk may work here"]
-    W --> E["Show what is ready"]
+    W --> L["Ask whether it starts at the login"]
+    L --> E["Show what is ready"]
 ```
 
-| Who runs it                  | What happens                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| A person in a terminal       | Every step. Finished ones are skipped                                                        |
-| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, and adds no repo to watch |
-| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                |
+| Who runs it                  | What happens                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A person in a terminal       | Every step. Finished ones are skipped                                                                                    |
+| With `--yes`                 | Installs without a question. Opens no sign-in, downloads no model, adds no repo to watch and starts nothing at the login |
+| CI, `--json`, or no terminal | Only writes the files of a repo that uses Barbarik. Installs and asks nothing                                            |
 
 - A no, or a tool that cannot be installed, does not stop the other steps. The last lines say what was skipped, and the command for it.
 - The sign-ins belong to the tools. Neither `brk` nor `vk` sees or keeps a password or token.
@@ -229,6 +233,30 @@ flowchart LR
 - `/grill-me`, `/blast-radius`, `/deep-plan` and `/pre-ship-audit` change nothing. Claude Code blocks its editing tools for them. In Antigravity the text of the skill asks for the same.
 - `/safe-ops` asks for a yes that names the action and the target, each time.
 
+## 📬 Five skills around a release
+
+```text
+/triage-issue 31
+/follow-up-pr 34
+/repair-deps
+/prepare-release 1.4.0
+/check-deploy 1.4.0
+```
+
+```mermaid
+flowchart LR
+    T["/triage-issue"] --> B["Build"] --> F["/follow-up-pr"]
+    D["/repair-deps"] --> F
+    F --> R["/prepare-release"]
+    R -- "a person says yes" --> P["Publish"]
+    P --> C["/check-deploy"]
+```
+
+- `/triage-issue` only suggests. A person marks a card as Ready.
+- `/repair-deps` works on a branch of its own, because Dependabot overwrites its branches. A major version gets an issue.
+- `/prepare-release` starts only when you type it in Claude Code. It stops before the first step that others can see, and each later step needs its own yes.
+- `/check-deploy` only reads, also when something is broken.
+
 ## 🎫 Take a card
 
 ```bash
@@ -260,6 +288,236 @@ flowchart LR
 - `brk claim` and `brk dispatch` exit with `2` when the card is not ready or another agent has it.
 - A bug gets a `bugfix/` branch, every other card a `feature/` branch.
 - A repo without GitHub keeps its cards in `.agents/tasks.json`, and the commands are the same.
+
+## 🏃 Let agents work on your cards
+
+```bash
+brk run --dry-run
+brk run --once
+brk run
+brk run --once --json
+```
+
+`brk run` looks at the repos on your [watch list](#-what-agents-may-use) and takes the cards that are Ready and assigned to you, the most urgent first. It works on one card at a time, until you stop it with Ctrl+C. With `--once` it does one card and ends.
+
+```mermaid
+flowchart LR
+    L["Ready and assigned to you"] --> C["Claim it for 30 minutes"]
+    C --> S["Worktree and vk setup"]
+    S --> A["Claude Code or Antigravity works"]
+    A --> K{"New commits, nothing left over?"}
+    K -- yes --> P["Push and open a pull request"]
+    K -- no --> B["Blocked"]
+    A -- "has questions" --> Q["Comment, then Blocked"]
+```
+
+- `brk` starts the program that you installed, with your own sign-in. It uses the first agent that the card, the repo and you allow, and both run in their auto mode, where the program checks each step itself.
+- The agent commits, and `brk` does the rest: it looks at the commits, pushes the branch and opens the pull request. It never merges.
+- The claim is renewed every 10 minutes. When another agent took the card, `brk` stops its own.
+- No new commit counts as a failure, whatever the agent says. The next try gets the reason and the same folder. After two failures the card moves to Blocked, with a comment that says what went wrong.
+- It works only for the GitHub account that was signed in when you ran `brk watch add`.
+- Claude Code uses only the settings of the repo, not your own, and no MCP servers.
+
+### Pull requests
+
+After your started cards and before new ones, `brk run` looks at pull requests:
+
+| What it sees                                                        | What it does                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A check failed on a pull request that `brk` opened                  | An agent reads the end of the logs and repairs the code                          |
+| It does not merge cleanly                                           | `brk` merges the base branch, and asks an agent only when there are conflicts    |
+| Somebody with write access requests changes                         | An agent does what the review asks for                                           |
+| Somebody with write access writes a comment that starts with `brk:` | The same. You need this on your own pull requests, where GitHub allows no review |
+| Another pull request waits for your review                          | An agent writes a draft to `~/.barbarik/reviews/`. Nothing is posted             |
+
+- Repairs are new commits on the same branch, and a comment says what was done. `brk` never force-pushes, never merges into `develop` and never approves.
+- It follows only the pull requests that it opened on this device. It leaves them alone while you have changes in their folder, or when you removed the folder.
+- After two repairs that did not help, it writes a comment and waits for the next push or `brk:` comment.
+- For a review, the agent gets the code of the base branch and the change as a text. It does not run code of the pull request.
+
+### Without write access
+
+You can help in a repo where you cannot push. `brk watch add` notices it, and asks whether it may use your own fork:
+
+```mermaid
+flowchart LR
+    M["A maintainer assigns an issue to you"] --> A["An agent works on your device"]
+    A --> F["Push to your fork"]
+    F --> P["Pull request to the original repo"]
+    P --> R["Repairs go to the same branch"]
+```
+
+- The assignment is the claim. You cannot change the board of the repo, so `brk` leaves it alone and remembers on your device what it did.
+- An issue with a status label has to be Ready. One without a status label counts as soon as it is assigned to you.
+- When the agent has a question, `brk` writes a comment on the issue, and goes on after somebody answers.
+- GitHub shows you no rights of others there. So a request counts when it comes from a member or collaborator of the repo, or from you.
+- GitHub makes the fork when you have none. `brk` never deletes it.
+
+### Start at every login
+
+```bash
+brk service on --dry-run
+brk service on
+brk service off
+```
+
+`brk service on` starts `brk run` now and at every login, without a window. It asks first, and `--dry-run` shows the file and the commands. `brk setup` offers it once, and remembers a no.
+
+| System  | What it adds, only for you                      | When `brk` ended                  |
+| ------- | ----------------------------------------------- | --------------------------------- |
+| Windows | A task in the Task Scheduler                    | It starts again within 10 minutes |
+| Linux   | A unit of systemd, in `~/.config/systemd/user/` | It starts again after a minute    |
+| macOS   | A launch agent, in `~/Library/LaunchAgents/`    | It starts again after a minute    |
+
+- It needs no administrator rights, and a `brk` that is installed for all folders: `npm install --global @itsaorg/barbarik`.
+- `brk service off` removes the file and the entry. An agent that works is stopped, and its card goes on with the next `brk run`. A `brk run` in your own terminal is left alone.
+- After an update of `brk`, the one in the background ends by itself, and the new version starts.
+- What a terminal would show is in `~/.barbarik/service.log`.
+- It works while you are signed in and the computer is awake. It does not keep a laptop from sleeping.
+- Nobody has tried it on a Mac yet. When you do, please open an issue and say how it went.
+
+### See it in your browser
+
+```bash
+brk ui
+brk ui --no-open
+```
+
+`brk ui` opens a page with the current run, what waits and why, your limits, the watched repos and the log. You can pause and resume there. End it with Ctrl+C. The agents go on, because the page only looks at them.
+
+- Only this device can open it, and only with the key in the address. The key is new at every start.
+- The browser gets an address that works once. `--no-open` opens nothing and only shows the address.
+- It refuses requests from other websites, and loads nothing from the internet.
+
+### Limits, and what it waits for
+
+```bash
+brk service status
+brk log
+brk log --last 50 --json
+brk pause
+brk resume
+```
+
+```mermaid
+flowchart LR
+    C["Next card"] --> A{"May the first agent start?"}
+    A -- yes --> W["It works"]
+    A -- "no runs or plan left" --> B{"May another one?"}
+    B -- yes --> W
+    B -- no --> S["Wait, and say why"]
+```
+
+- `brk run` keeps your runs a day, minutes, turns and [hours](#-what-agents-may-use), and the ones of the repo. It works on one card at a time.
+- When a plan has no room left, `brk` reads the time of the reset from the message of the program. Until then it gives the card back, and another agent that you allow goes on in the same folder. Without a time in the message, it tries again after an hour.
+- When a sign-in has ended, only that agent waits. `brk service status` shows the command for the sign-in, and `brk` sees by itself when it is done. Claude Code says when its sign-in will end, so you get a warning five days before.
+- `brk pause` starts nothing new, and the current card finishes. `brk resume` goes on.
+- `brk service status` names the reason for everything that waits, and `brk log` shows each run with its card, agent, minutes, result and pull request.
+
+The log is in `~/.barbarik/runs.json` on your device and holds the last 500 runs.
+
+### After sleep, a restart or a crash
+
+Start `brk run` again. It reads its log and goes on:
+
+| What was going on                | What happens now                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| An agent worked on a card        | The same card goes on in the same folder, with everything that was written            |
+| The pull request was not open    | `brk` opens it. The agent does not work again                                         |
+| The card was claimed just before | It goes on when that claim ends, after 30 minutes at most                             |
+| An agent still runs              | `brk` ends it first, so two never work in one folder                                  |
+| Another device took the card     | `brk` leaves it alone                                                                 |
+| GitHub cannot be reached         | It waits longer each time, up to 5 minutes, and starts nothing. Finished work is kept |
+
+Only one `brk run` works on a device. A second one stops with exit code 2. When you set a failed card to Ready again, the work goes on in its old folder.
+
+### What keeps an agent in its place
+
+Anybody can write on a public repo, and an agent reads it. So these locks do not depend on what the agent decides:
+
+| Lock         | What it does                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-ins     | The agent runs without your tokens. `git push`, `gh` and npm are signed out for it, and only for it                                                |
+| Programs     | Claude Code and Antigravity refuse `git push`, `gh`, `npm publish` and web pages. Claude Code also refuses your keys and writes outside the folder |
+| Git          | Git settings and hooks that an agent changed are put back before anything else runs, and nothing is published                                      |
+| Who wrote it | Each text from GitHub is marked with its author. Text from somebody without write access counts as information, not as a request                   |
+| Files        | A change to workflows, hooks, rules, schedules or your own `rules.personPaths` opens as a draft, and the pull request names the files              |
+| Branches     | No agent starts in a repo whose `main` or `develop` takes direct pushes                                                                            |
+
+An agent still runs as you on your computer, so these locks make harm hard, not impossible. The rule on GitHub is the strongest one, and `vk gh:org:ruleset` sets it. If you know the risk and want to work without it, run `brk watch add --unprotected` in that repo.
+
+With a plan that is paid by use, the agent keeps the API key of its own program, because it cannot work without it.
+
+## 📅 Regular work
+
+```bash
+brk schedule list
+brk schedule list --json
+brk schedule add sort-issues
+brk schedule add check-develop --dry-run
+brk schedule on sort-issues
+brk schedule on sort-issues check-develop --yes
+brk schedule off sort-issues
+```
+
+`brk run` also does work that comes back every day, week or month.
+
+### Your device
+
+These start no agent and use no plan:
+
+| When   | What it does                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------- |
+| Daily  | Checks that your agents and `gh` are signed in                                                |
+| Daily  | Removes the folder and the local branch of a pull request that `brk run` opened and is merged |
+| Weekly | Looks for new versions of `brk`, `vk` and Claude Code. It installs nothing                    |
+
+What you should know shows up in `brk service status`. A folder stays when it has changes that are not committed or not merged, or when you use it for another branch.
+
+### Your repo
+
+A schedule of a repo is a file in `.barbarik/schedules/`, and only Barbarik reads it. `brk schedule add` writes one of these:
+
+| Name            | Every | The agent writes about                                   | Starts only when                    |
+| --------------- | ----- | -------------------------------------------------------- | ----------------------------------- |
+| `sort-issues`   | Day   | Labels and open questions for issues without a status    | There is a new issue                |
+| `check-develop` | Day   | What broke in the failed workflows, and how to repair it | The last run on `develop` failed    |
+| `dependencies`  | Week  | Which Dependabot pull requests can be merged             | Dependabot has an open pull request |
+| `old-work`      | Week  | Branches and claims that nobody touched for weeks        | There is one                        |
+| `docs-check`    | Month | Places where the docs and the code differ                | `develop` changed                   |
+
+```mermaid
+flowchart LR
+    F["A file, merged"] --> O["A maintainer turns it on"]
+    O --> N{"Due, and something new?"}
+    N -- no --> W["Wait"]
+    N -- yes --> C["Claim the run on origin"]
+    C --> R["An agent reads and reports"]
+    R --> I["One issue, later comments on it"]
+    I --> P["A person decides"]
+```
+
+- A schedule does nothing until its file is on the default branch, and a maintainer runs `brk schedule on` in a [watched repo](#-what-agents-may-use). It uses the plan of that person, and the issue comes from their account.
+- The result is a report. The agent changes no code, no label and no branch.
+- There is one issue for each schedule. Later reports are comments on it, and a closed issue makes place for a new one.
+- Cards and pull requests come first. Each report counts as one run of the day.
+- Days, weeks and months start at midnight UTC, and a week starts on Monday. A run that was missed while the device was off happens once.
+- When several devices run the same schedule, one of them gets it. The time of the last run is in a Git ref, `refs/barbarik/schedules/<name>`, which starts no workflow.
+- A run that failed is tried once more, and then waits for the next day, week or month.
+
+You can write a schedule of your own. [Its schema](../schema/schedule.schema.json) helps your editor:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/itsaorg/barbarik/main/schema/schedule.schema.json",
+  "title": "Check the examples",
+  "every": "week",
+  "looksAt": "code",
+  "task": "Say which examples in docs/ no longer match the code."
+}
+```
+
+`looksAt` is `new-issues`, `develop`, `dependabot`, `branches` or `code`.
 
 ## 🔍 Hand a change to parikshak
 
@@ -404,6 +662,7 @@ brk device set grok off
 brk device set hours 18:00-09:00 --dry-run
 brk watch add
 brk watch add ../api --yes
+brk watch add --unprotected
 brk watch list
 brk watch remove acme/api
 ```
@@ -425,7 +684,7 @@ flowchart LR
 | `at-once`                                 | Runs at the same time. The default is `1`                 |
 | `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
 
-- `brk watch add` puts the repo that you are in on a list. The program that works on your cards by itself comes with a later version, and it will only touch repos on this list.
+- `brk watch add` puts the repo that you are in on a list. `brk run` only touches repos on this list.
 - With `--yes`, `brk device setup` allows every installed agent four runs a day.
 - When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
 
@@ -463,7 +722,7 @@ flowchart LR
 - Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
 - The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
 
-The program that works on cards by itself comes with a later version and keeps to these rules. Until then, `brk rules` only shows them.
+`brk run` takes its agents and limits from here.
 
 ## 🎁 Packs
 

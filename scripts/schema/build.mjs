@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Writes `schema/brk.schema.json` from the zod schema in `dist/`.
+ * Writes the files in `schema/` from the zod schemas in `dist/`.
  *
  * HOW TO RUN:
  *   npm run schema:build
@@ -17,10 +17,14 @@ import { pathToFileURL } from "node:url";
 import { boxBanner, boxDone, logOk, repoRoot } from "../lib/tool-lib.mjs";
 
 boxBanner("📐 schema build");
-const entry = pathToFileURL(path.join(repoRoot, "dist", "index.js")).href;
-const { buildJsonSchema } = await import(entry);
-const file = path.join(repoRoot, "schema", "brk.schema.json");
-mkdirSync(path.dirname(file), { recursive: true });
-writeFileSync(file, `${JSON.stringify(buildJsonSchema(), null, 2)}\n`);
-logOk(`Wrote ${file}`);
+const load = (file) => import(pathToFileURL(path.join(repoRoot, "dist", file)).href);
+const { buildJsonSchema } = await load("config/schema.js");
+const { buildScheduleSchema } = await load("schedules/schema.js");
+const schemas = { brk: buildJsonSchema(), schedule: buildScheduleSchema() };
+mkdirSync(path.join(repoRoot, "schema"), { recursive: true });
+for (const [name, schema] of Object.entries(schemas)) {
+  const file = path.join(repoRoot, "schema", `${name}.schema.json`);
+  writeFileSync(file, `${JSON.stringify(schema, null, 2)}\n`);
+  logOk(`Wrote ${file}`);
+}
 boxDone("schema build");

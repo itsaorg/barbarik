@@ -30,7 +30,7 @@ function readInstall(modules: string, source: VkInstall["source"]): VkInstall | 
 }
 
 /** The folders where npm keeps global packages, next to the folders on PATH. */
-function globalModules(context: CliContext): string[] {
+export function globalModules(context: CliContext): string[] {
   return pathFolders(context).map((folder) =>
     context.platform === "win32"
       ? path.join(folder, "node_modules")

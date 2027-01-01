@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/barbarik",
   "description": "The agent layer for Vishwakarma: subagents, skills, model routing, local models and workspaces for Claude Code and Antigravity",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -39,6 +39,7 @@
     "device-skills",
     "skills",
     "subagents",
+    "ui",
     "dist/",
     "package.json",
     "CHANGELOG.md",
@@ -86,7 +87,8 @@
     "clean:coverage": "vk clean coverage",
     "clean:modules": "vk clean node_modules",
     "clean:all": "vk clean dist coverage node_modules",
-    "prepublishOnly": "npm run tsc:build"
+    "prepublishOnly": "npm run tsc:build",
+    "agents:try": "vitest --config configs/vitest.live.config.ts --run"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
@@ -97,7 +99,7 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",

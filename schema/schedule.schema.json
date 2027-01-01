@@ -1,0 +1,51 @@
+{
+  "$id": "https://raw.githubusercontent.com/itsaorg/barbarik/main/schema/schedule.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "What it is for, in a few words."
+    },
+    "every": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month"
+      ],
+      "description": "How often it runs. Days, weeks and months start at midnight UTC."
+    },
+    "looksAt": {
+      "type": "string",
+      "enum": [
+        "new-issues",
+        "develop",
+        "dependabot",
+        "branches",
+        "code"
+      ],
+      "description": "What Barbarik collects first. Without something new, no agent starts."
+    },
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "What the agent writes down about it."
+    }
+  },
+  "required": [
+    "title",
+    "every",
+    "looksAt",
+    "task"
+  ],
+  "additionalProperties": false,
+  "title": "Schedule",
+  "description": "Regular work for @itsaorg/barbarik."
+}

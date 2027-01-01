@@ -1,12 +1,17 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-/** Files that decide what agents may do. They need a person in every repo. */
+/** Files that decide what agents may do, or that run on the device of a person. */
 const ALWAYS = [
   ".github/workflows/",
   ".github/actions/",
   ".vishwakarma/vk.json",
   ".barbarik/brk.json",
+  ".barbarik/schedules/",
+  ".claude/settings.json",
+  ".claude/hooks/",
+  ".agents/hooks.json",
+  ".husky/",
 ];
 
 /** Every path that needs a person here. */

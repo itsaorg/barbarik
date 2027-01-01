@@ -1,12 +1,20 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Command } from "commander";
+import { Option, type Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
+import { runCards } from "../commands/run.js";
+import { log, pause, resume, serviceStatus } from "../commands/service.js";
+import { scheduleAdd, scheduleList, scheduleTurn } from "../commands/schedule.js";
+import { serviceOff, serviceOn } from "../commands/service-login.js";
 import { setup } from "../commands/setup.js";
+import { ui } from "../commands/ui.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
+import { withLog } from "../service/log-file.js";
+import { TEMPLATES } from "../schedules/templates.js";
 import type { CliContext, Runner } from "../types/index.js";
+import { openAddress } from "../util/open-address.js";
 import { askConfirm, questions } from "./prompts.js";
 
 /** Adds the commands for what a person allows on this device. */
@@ -36,12 +44,68 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
       run((options) => deviceSet(name, value, context, options)),
     );
 
+  program
+    .command("run")
+    .description("Let your agents work on the cards that are assigned to you")
+    .option("--once", "Do one card, then end")
+    .addOption(new Option("--background", "For brk service: write a log file").hideHelp())
+    .action((local: { once?: boolean; background?: boolean }) =>
+      run(async (options) => {
+        const place = local.background ? withLog(context) : context;
+        try {
+          return await runCards({ ...options, ...local }, place);
+        } catch (error) {
+          if (local.background) {
+            place.progress(`Error: ${error instanceof Error ? error.message : String(error)}`);
+          }
+          throw error;
+        }
+      }),
+    );
+
+  program
+    .command("pause")
+    .description("Start nothing new. The current card finishes")
+    .action(() => run((options) => pause(context, options)));
+  program
+    .command("resume")
+    .description("Let agents start again")
+    .action(() => run((options) => resume(context, options)));
+  program
+    .command("log")
+    .description("Show each run: card, agent, time and result")
+    .option("--last <number>", "How many. Without it: 20")
+    .action((local: { last?: string }) => run(() => log(local, context)));
+  program
+    .command("ui")
+    .description("Show what Barbarik does in a page of this device")
+    .option("--no-open", "Only say the address")
+    .action((local: { open: boolean }) =>
+      run((options) => ui(context, { ...options, ...local }, openAddress)),
+    );
+  const service = program.command("service").description("Barbarik in the background");
+  service
+    .command("on")
+    .description("Start Barbarik at every login, and now")
+    .action(() => run((options) => serviceOn(context, options, askConfirm)));
+  service
+    .command("off")
+    .description("No longer start it, and stop it")
+    .action(() => run((options) => serviceOff(context, options)));
+  service
+    .command("status")
+    .description("Show what Barbarik does, and why something waits")
+    .action(() => run(() => serviceStatus(context)));
+
   const watch = program.command("watch").description("Choose the repos Barbarik may work in");
   watch
     .command("add")
     .description("Let Barbarik work on your cards in a repo")
     .argument("[folder]", "Without it: the repo that you are in")
-    .action((folder?: string) => run((options) => watchAdd(folder, context, options, askConfirm)));
+    .option("--unprotected", "Also work when main and develop take direct pushes")
+    .action((folder: string | undefined, local: { unprotected?: boolean }) =>
+      run((options) => watchAdd(folder, context, { ...options, ...local }, askConfirm)),
+    );
   watch
     .command("remove")
     .description("Take a repo off the list")
@@ -51,4 +115,24 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .command("list")
     .description("Show the repos on the list")
     .action(() => run(() => watchList(context)));
+
+  const schedule = program.command("schedule").description("Regular work of this device and repo");
+  schedule
+    .command("list")
+    .description("Show what runs regularly, and when it ran last")
+    .action(() => run(() => scheduleList(context)));
+  schedule
+    .command("add")
+    .description("Write a schedule into .barbarik/schedules/")
+    .argument("<name>", Object.keys(TEMPLATES).join(", "))
+    .action((name: string) => run((options) => scheduleAdd(name, context, options)));
+  for (const state of ["on", "off"]) {
+    schedule
+      .command(state)
+      .description(`Turn schedules of this repo ${state} on this device`)
+      .argument("<names...>")
+      .action((names: string[]) =>
+        run((options) => scheduleTurn(state === "on", names, context, options, askConfirm)),
+      );
+  }
 }

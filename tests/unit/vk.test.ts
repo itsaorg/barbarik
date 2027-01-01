@@ -19,7 +19,10 @@ describe("finding vk", () => {
     const root = tempTree(fakeVk("", "0.5.0"));
     const windows = tempTree(fakeVk("", "0.5.0"));
     const linux = tempTree({ "bin/x": "", ...fakeVk("", "0.6.0", "lib/node_modules") });
-    const onWindows = context({ platform: "win32", env: { Path: `C:\\none;${windows}` } });
+    const onWindows = context({
+      platform: "win32",
+      env: { Path: ["none", windows].join(path.delimiter) },
+    });
     expect(findVk(root, onWindows)).toMatchObject({ version: "0.5.0", source: "repo" });
     expect(findVk(tempTree(), onWindows)).toMatchObject({ version: "0.5.0", source: "global" });
     // A drive letter has a colon, so the PATH of Linux can only be tried there.

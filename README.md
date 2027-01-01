@@ -41,6 +41,13 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk next`            | Show the ready cards that an agent can take                   |
 | `brk claim`           | Claim a card, so that no other agent works on it              |
 | `brk dispatch`        | Claim a card and open its worktree                            |
+| `brk run`             | Let your agents take your cards to open pull requests         |
+| `brk ui`              | Show what agents do, and why something waits, in your browser |
+| `brk service on`      | Start `brk run` at every login, in the background             |
+| `brk service off`     | Stop that, and remove everything it added                     |
+| `brk service status`  | Show what Barbarik does, and why something waits              |
+| `brk log`             | Show each run with its card, agent, time and result           |
+| `brk pause`           | Start nothing new. `brk resume` goes on                       |
 | `brk diff`            | Write the changes of this branch for a review                 |
 | `brk route`           | Say which model a subagent uses for a task, and why           |
 | `brk scout`           | Let a local model answer a question about the repo            |
@@ -60,6 +67,10 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk device setup`    | Ask which agents you use, and how much of them `brk` may use  |
 | `brk device show`     | Show these answers                                            |
 | `brk device set`      | Change one of them                                            |
+| `brk schedule list`   | Show the regular work of this device and repo                 |
+| `brk schedule add`    | Write a schedule for the repo                                 |
+| `brk schedule on`     | Let this device run a schedule of the repo                    |
+| `brk schedule off`    | Stop that                                                     |
 | `brk watch add`       | Put a repo on the list of repos that `brk` may work in        |
 | `brk watch remove`    | Take a repo off that list                                     |
 | `brk watch list`      | Show the list                                                 |
@@ -109,6 +120,16 @@ The tools start these on their own when they fit. You can also type them:
 | `/verify-quiet`      | Runs all checks and shows only what failed            |
 | `/pre-ship-audit`    | Finds what does not belong in the pull request        |
 | `/safe-ops`          | Plan first, then a yes, then the change               |
+
+## 📬 Five skills around a release
+
+| Skill              | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `/triage-issue`    | Suggests labels and questions for a new issue                   |
+| `/follow-up-pr`    | Repairs failed checks, conflicts and requested changes          |
+| `/repair-deps`     | Checks Dependabot pull requests, and repairs the ones that fail |
+| `/prepare-release` | Gets a release ready, and stops before anything is published    |
+| `/check-deploy`    | Proves that a release arrived and works                         |
 
 ## 🌍 Three skills for the device
 

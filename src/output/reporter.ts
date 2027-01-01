@@ -117,6 +117,18 @@ export function createReporter(base: CliContext, options: () => GlobalOptions): 
       const { program, args } = asTyped(list[0], list.slice(1));
       return watched(line(program, args), () => base.run(list, cwd));
     },
+    launch: async (file, list, cwd, given) => {
+      const { program, args } = asTyped(file, list);
+      const text = line(program, args);
+      if (!isPretty() && !isVerbose()) {
+        return base.launch(file, list, cwd, given);
+      }
+      base.stderr(`▶️  ${text}\n`);
+      const since = Date.now();
+      const answer = await base.launch(file, list, cwd, given);
+      result(text, answer.code, since);
+      return answer;
+    },
     progress: (text) => {
       if (!isQuiet()) {
         base.stderr(`${isPretty() ? "ℹ️  " : ""}${text}\n`);

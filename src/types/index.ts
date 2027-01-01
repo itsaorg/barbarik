@@ -4,6 +4,7 @@
 import type { z } from "zod";
 import type { brkConfigSchema } from "../config/schema.js";
 import type { deviceSchema } from "../device/schema.js";
+import type { scheduleSchema } from "../schedules/schema.js";
 
 /** A validated `brk.json`, with defaults filled in. */
 export type BrkConfig = z.infer<typeof brkConfigSchema>;
@@ -39,6 +40,28 @@ export type Exec = (
 /** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
 export type Run = (command: [string, ...string[]], cwd: string) => number | null;
 
+/** How a program ended that ran next to other work. */
+export interface LaunchResult extends ExecResult {
+  /** Why Barbarik ended it: it took too long, or somebody asked. Null when it ended by itself. */
+  stopped: "time" | "signal" | null;
+}
+
+/** Runs a program that takes long, so that other things can happen meanwhile. */
+export type Launch = (
+  file: string,
+  args: string[],
+  cwd: string,
+  options?: {
+    input?: string;
+    timeoutMs?: number;
+    /** Undefined takes a variable away. */
+    env?: Record<string, string | undefined>;
+    signal?: AbortSignal;
+    /** Gets the number of the program as soon as it runs. */
+    onStart?: (pid: number) => void;
+  },
+) => Promise<LaunchResult>;
+
 /** What `brk setup` did about one thing. */
 export interface SetupStep {
   id: string;
@@ -72,8 +95,11 @@ export interface CliContext {
   ownModules: string;
   exec: Exec;
   run: Run;
-  /** Waits. Tests return at once. */
-  sleep: (seconds: number) => Promise<void>;
+  launch: Launch;
+  /** Waits, or less when the signal comes. Tests return at once. */
+  sleep: (seconds: number, signal?: AbortSignal) => Promise<void>;
+  /** A signal for when somebody ends the program, as with Ctrl+C. */
+  whenStopped: () => AbortSignal;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
 }
@@ -262,6 +288,312 @@ export interface Card {
   role: string | null;
   agent: string | null;
   labels: string[];
+  /** The login whose assignment counts as the claim, in a repo without write access. */
+  assigned?: string;
+}
+
+/** A claimed card with its branch. `claim` is null when vk gave no id. */
+export interface TakenCard {
+  branch: string;
+  path: string;
+  role: string | null;
+  claim: string | null;
+}
+
+/** The agents that `brk run` can start without a person. */
+export type RunnerId = Exclude<AgentId, "grok">;
+
+/** Something that somebody wrote on GitHub. */
+export interface Said {
+  /** Null when the account is gone. */
+  login: string | null;
+  /** Whether this person may change the repo. Only then it counts as a request. */
+  canWrite: boolean;
+  text: string;
+}
+
+/** What people wrote on a card. */
+export interface Talk {
+  title: string;
+  card: Said;
+  comments: Said[];
+}
+
+/** The Git settings and hooks of a repo, as they were before an agent started. */
+export interface GitLocks {
+  folder: string;
+  config: Buffer;
+  settings: string;
+  hooks: Map<string, Buffer>;
+}
+
+/** Something that an agent could do now. */
+export interface Task {
+  /** One line for people. */
+  text: string;
+  /** `owner/repo#number` of the card or pull request. */
+  name: string;
+  url: string | null;
+  card: Card | null;
+  /** Chooses the agent, or says why nobody can do it. */
+  plan: () => { agent: RunnerId; start: (stopped: AbortSignal) => Promise<WorkResult> } | string;
+}
+
+/** What became of one look. `result` is null when nothing was started. */
+export interface Looked {
+  done: { task: Task; agent: RunnerId; result: WorkResult | null } | null;
+  reasons: string[];
+}
+
+/** What is wrong with a pull request, and everything to repair it. */
+export interface Repair {
+  why: "request" | "conflict" | "checks";
+  pull: OwnPull;
+  now: PullState;
+  talk: PullTalk;
+}
+
+/** Who works in a repo, with which limits. */
+export interface Assignment {
+  /** The checkout of the repo that the person watches. */
+  root: string;
+  /** The name on GitHub. */
+  repo: string;
+  agent: RunnerId;
+  plan: string;
+  /** Where branches go without write access. */
+  fork: Fork | null;
+  config: BrkConfig;
+  limits: NonNullable<Allowance["limits"]>;
+}
+
+/** One card, and who does it. */
+export interface Job extends Assignment {
+  card: Card;
+  /** What an earlier try left. */
+  unfinished: Unfinished | null;
+}
+
+/** What a watched repo gave at the last look. */
+export interface Seen {
+  etag: string | null;
+  cards: Card[];
+}
+
+/** What an agent gets to do. */
+export interface AgentTask {
+  /** The folder to work in. */
+  folder: string;
+  prompt: string;
+  /** Null leaves the choice to the program. */
+  model: string | null;
+  turns: number;
+  minutes: number;
+  env: Record<string, string | undefined>;
+  onStart?: (pid: number) => void;
+}
+
+/** What an agent says at the end. `blocked` means that a person has to answer first. */
+export interface AgentAnswer {
+  outcome: "done" | "blocked";
+  title: string;
+  body: string;
+}
+
+/** Why an agent cannot work for now, and until when. Null means that nobody knows. */
+export interface Pause {
+  why: "limit" | "signed-out";
+  text: string;
+  until: string | null;
+}
+
+/** How a run of an agent ended. `answer` is null when it failed. */
+export interface AgentResult {
+  answer: AgentAnswer | null;
+  reason: string;
+  /** Set when the card is not the problem, but the plan or the sign-in. */
+  pause?: Pause;
+  /** When the sign-in ends, if the program says so. */
+  signInEnds?: string;
+}
+
+/** What became of a card. */
+export interface WorkResult {
+  /** `nothing` is a schedule without news. `retry` comes after the first failure, and `paused` when the plan or sign-in is used up. */
+  outcome: "published" | "nothing" | "blocked" | "failed" | "retry" | "paused" | "lost" | "stopped";
+  detail: string;
+  /** The pull request. */
+  url: string | null;
+}
+
+/**
+ * A card that Barbarik started and did not finish, and everything to go on with it. The path is
+ * empty between the first step and the worktree.
+ */
+export interface Unfinished {
+  repo: string;
+  card: Card;
+  branch: string;
+  path: string;
+  role: string | null;
+  /** The claim of this device, or null after the card was given back. */
+  claim: string | null;
+  /** The commit that the branch started from. */
+  start: string;
+  /** How often an agent failed, and what went wrong. */
+  problems: string[];
+  /** Whether the packages in the folder are installed. */
+  isReady: boolean;
+  /** The answer of an agent whose commits are fine, but not yet in a pull request. */
+  answer: AgentAnswer | null;
+  /** The agent that works on it now. It can outlive a `brk run` that crashed. */
+  process: { pid: number; startedAt: string } | null;
+  since: string;
+}
+
+/** A pull request that Barbarik opened on this device. */
+export interface OwnPull {
+  repo: string;
+  number: number;
+  url: string;
+  branch: string;
+  /** `origin`, or the address of a fork. */
+  remote: string;
+  path: string;
+  role: string | null;
+  /** What did not work since everything was fine, or since a person asked for something new. */
+  problems: string[];
+  tries: number;
+  /** The time of the last request of a person that is answered. */
+  answeredAt: string;
+  /** The commit that waits for a person, after too many tries. */
+  waitsAt: string | null;
+  process: Unfinished["process"];
+}
+
+/** A review that waits on this device for the person who was asked for it. */
+export interface ReviewDraft {
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  commit: string;
+  /** Null when no draft could be written. */
+  file: string | null;
+}
+
+/** An open pull request, as vk shows it. */
+export interface PullState {
+  number: number;
+  title: string;
+  url: string;
+  branch: string;
+  base: string;
+  commit: string;
+  draft: boolean;
+  checks: "green" | "failed" | "pending" | "none";
+  /** Null while GitHub still works it out. */
+  conflict: boolean | null;
+}
+
+/** Something that a person wrote on a pull request. */
+export interface PullNote extends Said {
+  at: string;
+  /** Whether it asks for a change: a review that does, or a comment that starts with `brk:`. */
+  asks: boolean;
+}
+
+/** What people wrote on a pull request. */
+export interface PullTalk {
+  title: string;
+  text: Said;
+  notes: PullNote[];
+}
+
+/** One start of an agent, for `brk log`. */
+export interface CardRun extends RunRecord {
+  agent: RunnerId;
+  detail: string;
+  url: string | null;
+}
+
+/** A schedule of a repo, as it is in `.barbarik/schedules/`. */
+export type Schedule = z.infer<typeof scheduleSchema>;
+
+/** When a schedule ran last, on any device. It is kept in a ref on origin. */
+export interface ScheduleMark {
+  commit: string;
+  /** When the last run started. */
+  at: string;
+  state: "running" | "done";
+  /** How often this run failed. */
+  tries: number;
+  /** When another device may take over a run that did not end. */
+  until: string;
+  /** The issue with the reports. */
+  issue: number | null;
+  /** What the last report was about, so that nothing is reported twice. */
+  seen: string | null;
+}
+
+/** What a schedule found before an agent starts. */
+export interface LookedAt {
+  /** Changes when there is something new. */
+  key: string;
+  facts: string[];
+  said: Said[];
+}
+
+/** Regular work of the device, which needs no agent. */
+export type Chore = "sign-ins" | "clean-up" | "updates";
+
+/** The copy of a repo that belongs to the person, and the address where Git pushes to. */
+export type Fork = NonNullable<Device["watched"][number]["fork"]>;
+
+/** What became of an issue in a repo without write access. The board there cannot be changed. */
+export interface AssignedCard {
+  repo: string;
+  number: number;
+  state: "published" | "blocked";
+  at: string;
+}
+
+/** A folder that Barbarik made for a pull request. */
+export interface OwnFolder {
+  repo: string;
+  root: string;
+  path: string;
+  branch: string;
+  /** The number of the pull request. */
+  number: number;
+}
+
+/** What `brk run` remembers on this device, in `~/.barbarik/runs.json`. */
+export interface Journal {
+  runs: CardRun[];
+  unfinished: Unfinished[];
+  pulls: OwnPull[];
+  reviews: ReviewDraft[];
+  folders: OwnFolder[];
+  assigned: AssignedCard[];
+  /** When each chore was done last, and what a person should know from it. */
+  chores: Partial<Record<Chore, { at: string; notes: string[] }>>;
+  pauses: Partial<Record<RunnerId, Pause>>;
+  /** When each sign-in ends, where the program says so. */
+  signInEnds: Partial<Record<RunnerId, string>>;
+  /** Since when nothing new may start, after `brk pause`. */
+  pausedSince: string | null;
+  /** What `brk run` does right now. Null when it does not run. */
+  now: {
+    pid: number;
+    since: string;
+    card: string | null;
+    text: string;
+    /** Whether the system started it at the login. */
+    background: boolean;
+    /** Why something that could be done is not done. */
+    reasons: string[];
+  } | null;
 }
 
 /** Who wants a card. */
@@ -282,7 +614,27 @@ export type Runner = (
   action: (options: GlobalOptions) => CommandResult | Promise<CommandResult>,
 ) => Promise<void>;
 
-/** A copy of Barbarik that a repo pins. */
+/** How a system starts a program at the login of a person. */
+export interface LoginService {
+  /** What it is called there. */
+  title: string;
+  file: string;
+  encoding: "utf8" | "utf16le";
+  text: string;
+  /** A second way, for when the system refuses the first. */
+  otherText?: string;
+  /** Commands that make the system read the file. */
+  on: string[][];
+  /** Starts it now. Null when `on` does that. */
+  start: string[] | null;
+  off: string[][];
+  /** A last command, after the file is gone. */
+  after?: string[];
+  /** Ends with 0 when it is on. */
+  ask: string[];
+}
+
+/** A copy of Barbarik that a repo pins, or the one for all folders. */
 export interface LocalInstall {
   root: string;
   /** The JavaScript file to run with Node.js. */
@@ -299,7 +651,7 @@ export interface VkInstall {
   source: "repo" | "global";
 }
 
-/** One run of a subagent. Nothing writes these yet. */
+/** One run of a subagent. `brk run` writes them. */
 export interface RunRecord {
   id: string;
   subagent: SubagentName;
@@ -309,7 +661,7 @@ export interface RunRecord {
   /** Times in ISO 8601. `endedAt` is null while it runs. */
   startedAt: string;
   endedAt: string | null;
-  outcome: "running" | "done" | "failed" | "blocked";
+  outcome: "running" | "done" | "failed" | "blocked" | "stopped";
 }
 
 /** An add-on for Barbarik. Nothing loads these yet. */
@@ -322,4 +674,20 @@ export interface AddOn {
   subagents?: string;
   /** Called when a run starts and when it ends. */
   onRun?: (record: RunRecord) => void | Promise<void>;
+}
+
+/** What the page can ask for. Everything else is refused. */
+export interface PageActions {
+  state: () => object;
+  pause: () => void;
+  resume: () => void;
+}
+
+/** A server that runs, and how to end it. */
+export interface PageServer {
+  /** The address with the key, for the terminal of the person. */
+  address: string;
+  /** An address that works once and not for long, because other programs can see it. */
+  ticketAddress: () => string;
+  close: () => Promise<void>;
 }
