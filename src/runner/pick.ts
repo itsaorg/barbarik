@@ -9,7 +9,7 @@ import { allowance } from "../rules/allowance.js";
 import { openBranches } from "../rules/protected.js";
 import { trustedConfig } from "../rules/trusted-config.js";
 import { sameRepo, signedInAs } from "../git/github.js";
-import type { Card, CliContext, Device, Job, RunnerId, Seen } from "../types/index.js";
+import type { Assignment, Card, CliContext, Device, Job, RunnerId, Seen } from "../types/index.js";
 import { isOnPath } from "../util/on-path.js";
 import { RUNNER_IDS } from "./agents.js";
 import { readJournal } from "./journal.js";
@@ -31,8 +31,9 @@ export function findCards(
   watched: Watched[],
   seen: Map<string, Seen>,
   context: CliContext,
-): { found: { place: Watched; card: Card }[]; problems: string[] } {
+): { found: { place: Watched; card: Card }[]; problems: string[]; reachable: Watched[] } {
   const problems: string[] = [];
+  const reachable: Watched[] = [];
   const found = watched.flatMap((place) => {
     const { repo, folder, account } = place;
     if (!existsSync(folder)) {
@@ -54,6 +55,7 @@ export function findCards(
         (card) => card.repo !== null && sameRepo(card.repo, repo) && card.status === "ready",
       );
       seen.set(repo, { etag, cards: mine });
+      reachable.push(place);
       return mine.map((card) => ({ place, card }));
     } catch (error) {
       problems.push(`${repo}: ${error instanceof Error ? error.message : String(error)}`);
@@ -76,34 +78,27 @@ export function findCards(
       (a, b) => isNew(a) - isNew(b) || rank(a.card) - rank(b.card),
     ),
     problems,
+    reachable,
   };
 }
 
-/** Who does a card here, or why nobody can. */
-export function planJob(
+/** Which agent may work in a repo now, or why none can. */
+export function chooseAgent(
   { repo, folder, unprotected }: Watched,
-  card: Card,
+  what: string,
+  wish: string | null,
   device: Device,
   context: CliContext,
   now = new Date(),
-): Job | string {
-  const journal = readJournal(context.home);
+): Assignment | string {
   const { config } = trustedConfig(folder, context);
   const { agents, limits } = allowance(config.rules, device);
-  const unfinished =
-    journal.unfinished.find(
-      (item) =>
-        item.repo === repo &&
-        item.card.number === card.number &&
-        (item.path === "" || existsSync(item.path)),
-    ) ?? null;
-  // The board keeps the last agent, which is not a wish of the person.
-  const wish = unfinished ? unfinished.card.agent : card.agent;
   const wanted = (id: RunnerId) => wish === null || wish === id || wish === AGENTS[id].command;
   const allowed = RUNNER_IDS.filter((id) => agents[id] !== undefined && wanted(id));
   if (allowed.length === 0 || limits === null) {
-    return `${describeCard(card)}: no agent is allowed by both the repo and you.`;
+    return `${what}: no agent is allowed by both the repo and you.`;
   }
+  const journal = readJournal(context.home);
   const reasons: string[] = [];
   const agent = allowed.find((id) => {
     const reason = isOnPath(AGENTS[id].command, context)
@@ -115,12 +110,32 @@ export function planJob(
     return reason === null;
   });
   if (agent === undefined) {
-    return `${describeCard(card)}: ${reasons.join(", and ")}.`;
+    return `${what}: ${reasons.join(", and ")}.`;
   }
   const open = unprotected ? [] : openBranches(folder, repo, context);
   if (open.length > 0) {
-    return `${describeCard(card)}: ${open.join(" and ")} of ${repo} can be changed without a pull request, so no agent starts there. Guard them with: vk gh:org:ruleset`;
+    return `${what}: ${open.join(" and ")} of ${repo} can be changed without a pull request, so no agent starts there. Guard them with: vk gh:org:ruleset`;
   }
   const plan = agents[agent]?.plan ?? "subscription";
-  return { root: folder, repo, card, agent, plan, config, limits, unfinished };
+  return { root: folder, repo, agent, plan, config, limits };
+}
+
+/** Who does a card here, or why nobody can. */
+export function planJob(
+  place: Watched,
+  card: Card,
+  device: Device,
+  context: CliContext,
+): Job | string {
+  const unfinished =
+    readJournal(context.home).unfinished.find(
+      (item) =>
+        item.repo === place.repo &&
+        item.card.number === card.number &&
+        (item.path === "" || existsSync(item.path)),
+    ) ?? null;
+  // The board keeps the last agent, which is not a wish of the person.
+  const wish = unfinished ? unfinished.card.agent : card.agent;
+  const chosen = chooseAgent(place, describeCard(card), wish, device, context);
+  return typeof chosen === "string" ? chosen : { ...chosen, card, unfinished };
 }

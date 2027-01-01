@@ -4,7 +4,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { BRK_FOLDER } from "../config/files.js";
-import type { CardRun, Journal, RunnerId } from "../types/index.js";
+import type { CardRun, CliContext, Journal, OwnPull, RunnerId } from "../types/index.js";
 import { readJson } from "../util/read-json.js";
 import { writeJson } from "../util/write-json.js";
 
@@ -26,6 +26,7 @@ const cardSchema = z.object({
   agent: z.string().nullable(),
   labels: z.array(z.string()),
 });
+const processSchema = z.object({ pid: z.int(), startedAt: z.string() }).nullable().default(null);
 const pause = z.object({
   why: z.enum(["limit", "signed-out"]),
   text: z.string(),
@@ -63,8 +64,37 @@ const shape = z.object({
         problems: z.array(z.string()),
         isReady: z.boolean(),
         answer: answer.nullable(),
-        process: z.object({ pid: z.int(), startedAt: z.string() }).nullable().default(null),
+        process: processSchema,
         since: z.string().default(() => new Date().toISOString()),
+      }),
+    )
+    .default([]),
+  pulls: z
+    .array(
+      z.object({
+        repo: z.string(),
+        number: z.int(),
+        url: z.string(),
+        branch: z.string(),
+        path: z.string(),
+        role: z.string().nullable(),
+        problems: z.array(z.string()),
+        tries: z.int(),
+        answeredAt: z.string(),
+        waitsAt: z.string().nullable(),
+        process: processSchema,
+      }),
+    )
+    .default([]),
+  reviews: z
+    .array(
+      z.object({
+        repo: z.string(),
+        number: z.int(),
+        title: z.string(),
+        url: z.string(),
+        commit: z.string(),
+        file: z.string().nullable(),
       }),
     )
     .default([]),
@@ -104,6 +134,19 @@ export function updateJournal(home: string, change: (journal: Journal) => Partia
   const before = readJournal(home);
   const after = { ...before, ...change(before) };
   writeJson(journalFile(home), { ...after, runs: after.runs.slice(-KEPT_RUNS) });
+}
+
+/** Follows a pull request that Barbarik opened. */
+export function watchPull(
+  pull: Pick<OwnPull, "repo" | "number" | "url" | "branch" | "path" | "role">,
+  { home }: CliContext,
+): void {
+  const isOther = (item: OwnPull): boolean =>
+    item.repo !== pull.repo || item.number !== pull.number;
+  const fresh = { problems: [], tries: 0, answeredAt: "", waitsAt: null, process: null };
+  updateJournal(home, ({ pulls }) => ({
+    pulls: [...pulls.filter(isOther), { ...pull, ...fresh }],
+  }));
 }
 
 /** How often an agent started today, in one repo or in all of them. */

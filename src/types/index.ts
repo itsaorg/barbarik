@@ -324,17 +324,47 @@ export interface GitLocks {
   hooks: Map<string, Buffer>;
 }
 
-/** One card, and who does it with which limits. */
-export interface Job {
+/** Something that an agent could do now. */
+export interface Task {
+  /** One line for people. */
+  text: string;
+  /** `owner/repo#number` of the card or pull request. */
+  name: string;
+  url: string | null;
+  card: Card | null;
+  /** Chooses the agent, or says why nobody can do it. */
+  plan: () => { agent: RunnerId; start: (stopped: AbortSignal) => Promise<WorkResult> } | string;
+}
+
+/** What became of one look. `result` is null when nothing was started. */
+export interface Looked {
+  done: { task: Task; agent: RunnerId; result: WorkResult | null } | null;
+  reasons: string[];
+}
+
+/** What is wrong with a pull request, and everything to repair it. */
+export interface Repair {
+  why: "request" | "conflict" | "checks";
+  pull: OwnPull;
+  now: PullState;
+  talk: PullTalk;
+}
+
+/** Who works in a repo, with which limits. */
+export interface Assignment {
   /** The checkout of the repo that the person watches. */
   root: string;
   /** The name on GitHub. */
   repo: string;
-  card: Card;
   agent: RunnerId;
   plan: string;
   config: BrkConfig;
   limits: NonNullable<Allowance["limits"]>;
+}
+
+/** One card, and who does it. */
+export interface Job extends Assignment {
+  card: Card;
   /** What an earlier try left. */
   unfinished: Unfinished | null;
 }
@@ -416,6 +446,63 @@ export interface Unfinished {
   since: string;
 }
 
+/** A pull request that Barbarik opened on this device. */
+export interface OwnPull {
+  repo: string;
+  number: number;
+  url: string;
+  branch: string;
+  path: string;
+  role: string | null;
+  /** What did not work since everything was fine, or since a person asked for something new. */
+  problems: string[];
+  tries: number;
+  /** The time of the last request of a person that is answered. */
+  answeredAt: string;
+  /** The commit that waits for a person, after too many tries. */
+  waitsAt: string | null;
+  process: Unfinished["process"];
+}
+
+/** A review that waits on this device for the person who was asked for it. */
+export interface ReviewDraft {
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  commit: string;
+  /** Null when no draft could be written. */
+  file: string | null;
+}
+
+/** An open pull request, as vk shows it. */
+export interface PullState {
+  number: number;
+  title: string;
+  url: string;
+  branch: string;
+  base: string;
+  commit: string;
+  draft: boolean;
+  checks: "green" | "failed" | "pending" | "none";
+  /** Null while GitHub still works it out. */
+  conflict: boolean | null;
+}
+
+/** Something that a person wrote on a pull request. */
+export interface PullNote extends Said {
+  at: string;
+  /** Whether it asks for a change: a review that does, or a comment that starts with `brk:`. */
+  asks: boolean;
+}
+
+/** What people wrote on a pull request. */
+export interface PullTalk {
+  title: string;
+  text: Said;
+  notes: PullNote[];
+}
+
 /** One start of an agent, for `brk log`. */
 export interface CardRun extends RunRecord {
   agent: RunnerId;
@@ -427,6 +514,8 @@ export interface CardRun extends RunRecord {
 export interface Journal {
   runs: CardRun[];
   unfinished: Unfinished[];
+  pulls: OwnPull[];
+  reviews: ReviewDraft[];
   pauses: Partial<Record<RunnerId, Pause>>;
   /** When each sign-in ends, where the program says so. */
   signInEnds: Partial<Record<RunnerId, string>>;

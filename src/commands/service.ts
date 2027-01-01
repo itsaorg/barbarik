@@ -85,6 +85,13 @@ export function serviceStatus(context: CliContext): CommandResult {
       pausedSince: journal.pausedSince,
       agents,
       reasons,
+      pulls: journal.pulls.map(({ repo, number, url, tries, waitsAt }) => ({
+        pull: `${repo}#${String(number)}`,
+        url,
+        tries,
+        needsPerson: waitsAt !== null,
+      })),
+      reviews: journal.reviews,
       unfinished: journal.unfinished.map(({ repo, card, branch, path, problems }) => ({
         card: `${repo}#${String(card.number)}`,
         branch,
@@ -100,6 +107,12 @@ export function serviceStatus(context: CliContext): CommandResult {
         return `${AGENTS[agent].title.padEnd(12)} ${String(used)} of ${String(runsPerDay)} runs today${why}`;
       }),
       ...reasons.map((reason) => `⏸️  ${reason}`),
+      ...journal.pulls
+        .filter(({ waitsAt }) => waitsAt !== null)
+        .map(({ url }) => `✋ ${url} needs a person`),
+      ...journal.reviews
+        .filter(({ file }) => file !== null)
+        .map(({ url, file }) => `👀 A draft of your review of ${url} is in ${file ?? ""}`),
       ...journal.unfinished.map(
         ({ repo, card, path }) => `🔁 ${repo}#${String(card.number)} is not finished, in ${path}`,
       ),

@@ -20,7 +20,7 @@ describe("brk run", () => {
     });
     const { code, data } = await board.brk(["run", "--once"]);
     expect(data).toMatchObject({
-      cards: [{ outcome: "published", url: "https://github.com/acme/app/pull/1" }],
+      cards: [{ outcome: "published", url: "https://github.com/acme/app/pull/101" }],
     });
     expect(code).toBe(0);
     expect(board.state().cards.map(({ status }) => status)).toEqual(["ready", "in-review"]);
