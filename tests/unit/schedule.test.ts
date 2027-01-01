@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isDue, readMarks, setMark } from "../../src/schedules/marker.js";
 import { periodOf } from "../../src/schedules/period.js";
@@ -151,7 +152,7 @@ describe("a schedule that is on", () => {
 
   it("names the other open issues, and turns links into the folder into paths", async () => {
     const board = scheduled(({ folder }) =>
-      answer("done", "One", `[b.mjs](file:///${folder.replaceAll("\\", "/")}/b.mjs#L1)`),
+      answer("done", "One", `[b.mjs](${pathToFileURL(folder).href}/b.mjs#L1)`),
     );
     board.change((state) => {
       const known = issue(30, { title: "Same", labels: [{ name: "status:backlog" }] });

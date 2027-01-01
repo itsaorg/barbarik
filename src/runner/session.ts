@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { readGit, splitNames, tryGit } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
 import { needPerson } from "../rules/person-paths.js";
@@ -105,6 +106,8 @@ export const tidy = ({ title, body }: AgentAnswer, folder: string, context: CliC
   const clean = (text: string): string =>
     forEverybody(
       text
+        // With spaces written as they are, or as %20.
+        .replaceAll(`${pathToFileURL(folder).href}/`, "")
         .replaceAll(`file:///${place.replace(/^\//, "")}`, "")
         .replaceAll(place, "")
         .replaceAll(path.join(folder, path.sep), ""),
