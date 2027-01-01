@@ -39,6 +39,7 @@
     "device-skills",
     "skills",
     "subagents",
+    "ui",
     "dist/",
     "package.json",
     "CHANGELOG.md",

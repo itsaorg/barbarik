@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Barbarik</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/page.css" />
+    <script type="module" src="/page.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Barbarik</h1>
+      <button id="toggle" type="button" hidden></button>
+    </header>
+    <p id="message" role="alert" hidden></p>
+    <main id="main" hidden>
+      <section id="now" aria-live="polite" aria-labelledby="now-title">
+        <p id="state" class="state"></p>
+        <h2 id="now-title"></h2>
+        <p id="now-detail" class="quiet"></p>
+      </section>
+      <section aria-labelledby="waits-title">
+        <h2 id="waits-title">What waits, and why</h2>
+        <ul id="waits"></ul>
+      </section>
+      <section aria-labelledby="agents-title">
+        <h2 id="agents-title">Agents and limits</h2>
+        <ul id="agents" class="agents"></ul>
+        <p id="limits" class="quiet"></p>
+      </section>
+      <section aria-labelledby="repos-title">
+        <h2 id="repos-title">Watched repos</h2>
+        <ul id="repos"></ul>
+      </section>
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Log</h2>
+        <p id="log-empty" class="quiet" hidden>No agent has worked here yet.</p>
+        <table id="log">
+          <thead>
+            <tr>
+              <th scope="col">Started</th>
+              <th scope="col">Work</th>
+              <th scope="col">Agent</th>
+              <th scope="col">Minutes</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

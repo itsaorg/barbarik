@@ -41,12 +41,11 @@ export function resume(context: CliContext, { dryRun }: GlobalOptions): CommandR
 }
 
 /** `brk service status`: what `brk run` does, and the reason for everything that waits. */
-export function serviceStatus(context: CliContext): CommandResult {
+export function serviceStatus(context: CliContext, atLogin = isServiceOn(context)): CommandResult {
   const now = new Date();
   const journal = readJournal(context.home);
   const device = readDevice(context.home);
   const isRunning = journal.now !== null && isAlive(journal.now.pid);
-  const atLogin = isServiceOn(context);
   const agents = RUNNER_IDS.flatMap((id) => {
     const allowed = device?.agents[id];
     if (!allowed) {
