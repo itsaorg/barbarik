@@ -16,15 +16,15 @@ const any = z.looseObject({});
 
 describe("finding vk", () => {
   it("prefers the copy the repo pins, then the global one", () => {
-    const root = tempTree(fakeVk("", "0.5.0"));
-    const windows = tempTree(fakeVk("", "0.5.0"));
+    const root = tempTree(fakeVk("", "0.6.0"));
+    const windows = tempTree(fakeVk("", "0.6.0"));
     const linux = tempTree({ "bin/x": "", ...fakeVk("", "0.6.0", "lib/node_modules") });
     const onWindows = context({
       platform: "win32",
       env: { Path: ["none", windows].join(path.delimiter) },
     });
-    expect(findVk(root, onWindows)).toMatchObject({ version: "0.5.0", source: "repo" });
-    expect(findVk(tempTree(), onWindows)).toMatchObject({ version: "0.5.0", source: "global" });
+    expect(findVk(root, onWindows)).toMatchObject({ version: "0.6.0", source: "repo" });
+    expect(findVk(tempTree(), onWindows)).toMatchObject({ version: "0.6.0", source: "global" });
     // A drive letter has a colon, so the PATH of Linux can only be tried there.
     if (process.platform !== "win32") {
       const onLinux = context({ platform: "linux", env: { PATH: `/none:${linux}/bin` } });
@@ -39,7 +39,7 @@ describe("finding vk", () => {
         tempTree(),
         context({ platform: "win32", ownModules, env: { PATH: tempTree(fakeVk("", version)) } }),
       );
-    expect(find("0.5.0")).toMatchObject({ version: "0.5.0" });
+    expect(find("0.6.0")).toMatchObject({ version: "0.6.0" });
     expect(find("0.3.1")).toMatchObject({ version: "0.7.0", source: "global" });
   });
 

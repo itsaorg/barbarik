@@ -11,7 +11,7 @@
 
 ## 🚀 Quick start
 
-You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.5.0 or newer.
+You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.6.0 or newer.
 
 ```bash
 npm install --global @itsaorg/vishwakarma @itsaorg/barbarik
@@ -42,7 +42,8 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk claim`           | Claim a card, so that no other agent works on it              |
 | `brk dispatch`        | Claim a card and open its worktree                            |
 | `brk run`             | Let your agents take your cards to open pull requests         |
-| `brk ui`              | Show what agents do, and why something waits, in your browser |
+| `brk ui`              | Control `vk` and `brk` from one page in your browser          |
+| `brk commands`        | List every command, with `--json` also for other programs     |
 | `brk service on`      | Start `brk run` at every login, in the background             |
 | `brk service off`     | Stop that, and remove everything it added                     |
 | `brk service status`  | Show what Barbarik does, and why something waits              |
@@ -78,7 +79,11 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk config validate` | Check the config                                              |
 | `brk config schema`   | Print the JSON Schema of the config                           |
 
-`barbarik` is the long name of the same command. The [usage guide](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md) has examples for each of them.
+`barbarik` is the long name of the same command. Three guides go further:
+
+- [Step by step](https://github.com/itsaorg/barbarik/blob/main/docs/GUIDE.md), from an empty machine to agents that work on their own
+- [By topic](https://github.com/itsaorg/barbarik/blob/main/docs/USAGE.md), with examples and the reasons
+- [Every command](https://github.com/itsaorg/barbarik/blob/main/docs/COMMANDS.md), with its arguments and options
 
 ## 🤖 The four subagents
 

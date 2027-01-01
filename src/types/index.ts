@@ -59,6 +59,8 @@ export type Launch = (
     signal?: AbortSignal;
     /** Gets the number of the program as soon as it runs. */
     onStart?: (pid: number) => void;
+    /** Gets each part of the output as soon as it is there, errors included. */
+    onOutput?: (text: string) => void;
   },
 ) => Promise<LaunchResult>;
 
@@ -676,11 +678,71 @@ export interface AddOn {
   onRun?: (record: RunRecord) => void | Promise<void>;
 }
 
-/** What the page can ask for. Everything else is refused. */
+/** One command of `vk` or `brk`, as `vk commands` and `brk commands` give it. */
+export interface CommandInfo {
+  /** The words after the name of the program, such as `config init` or `gh:pr:list`. */
+  name: string;
+  description: string;
+  /** It only looks, it changes something, or it needs a person in a terminal. */
+  kind: "look" | "change" | "terminal";
+  arguments: { name: string; description: string; isRequired: boolean; isRepeatable: boolean }[];
+  options: {
+    flag: string;
+    flags: string;
+    description: string;
+    takesValue: boolean;
+    isRequired: boolean;
+    isRepeatable: boolean;
+    default: string | null;
+  }[];
+}
+
+/** What the page asks for: one command, with what the person wrote into its form. */
+export interface PageRequest {
+  tool: "vk" | "brk";
+  command: string;
+  folder: string;
+  /** By the name of an argument or the flag of an option. A flag without a value has an empty list. */
+  values: Record<string, string[]>;
+  /** Show what would change, do it, or answer the page with JSON. */
+  mode: "preview" | "run" | "data";
+  /** Also show every program that runs. */
+  steps: boolean;
+}
+
+/** A command that the page started. */
+export interface PageJob {
+  id: number;
+  /** The command line, for a person who wants to type it. */
+  line: string;
+  folder: string;
+  mode: PageRequest["mode"];
+  startedAt: string;
+  isRunning: boolean;
+  code: number | null;
+  output: string;
+  /** The answer to a question of the page. */
+  data: unknown;
+}
+
+/** The commands that the page can start, and the ones that it started. */
+export interface PageJobs {
+  commands: (
+    folder: string,
+  ) => Promise<{ vk: CommandInfo[]; brk: CommandInfo[]; problem: string | null }>;
+  start: (request: PageRequest) => Promise<number>;
+  read: (id: number) => PageJob;
+  list: () => Omit<PageJob, "output" | "data">[];
+  stop: (id: number) => void;
+  stopAll: () => Promise<void>;
+}
+
+/** What the page can ask for. */
 export interface PageActions {
   state: () => object;
   pause: () => void;
   resume: () => void;
+  jobs: PageJobs;
 }
 
 /** A server that runs, and how to end it. */

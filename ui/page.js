@@ -1,48 +1,55 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-/* global document, fetch, history, location, sessionStorage, setTimeout */
+/* global document, history, location, setTimeout, window */
+
+import { loadCommands, openCommand, showJobs, startCommands } from "/commands.js";
+import { ask, byId, item, link, make, setKey, showTime } from "/shared.js";
+import { loadDevice, loadRepo, startWork } from "/work.js";
 
 const EVERY_MS = 4000;
-const AGENTS = { claude: "Claude Code", antigravity: "Antigravity" };
-const byId = (id) => document.getElementById(id);
+const AGENTS = { claude: "Claude Code", antigravity: "Antigravity", grok: "Grok Build" };
+const VIEWS = [...document.querySelectorAll(".view")].map(({ id }) => id.replace("-view", ""));
+/** What a part asks for when somebody opens it. */
+const LOADS = { work: loadRepo, device: loadDevice };
+let view = "";
 
-/** Makes an element. Texts come from GitHub and from agents, so they never become HTML. */
-function make(tag, text = "", ...children) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  element.append(...children);
-  return element;
+/** Shows one part of the page, the one in the address. */
+function showView() {
+  const wanted = location.hash.slice(1);
+  const shown = VIEWS.includes(wanted) ? wanted : VIEWS[0];
+  for (const id of VIEWS) {
+    byId(`${id}-view`).hidden = id !== shown;
+  }
+  for (const entry of byId("views").children) {
+    const isShown = entry.getAttribute("href") === `#${shown}`;
+    entry.setAttribute("aria-current", isShown ? "page" : "false");
+  }
+  if (view !== shown) {
+    view = shown;
+    void LOADS[view]?.();
+  }
 }
 
-/** A link to GitHub, or only the text for every other address. */
-function link(text, url) {
-  if (!/^https:\/\/github\.com\//.test(url ?? "")) {
-    return make("span", text);
+/** Keeps the chosen folder when the list changes. */
+function showFolders({ folders, watched }) {
+  const select = byId("folder");
+  const before = select.value;
+  const options = folders.map((folder) => {
+    const repo = watched.find((entry) => entry.folder === folder)?.repo;
+    const name = folder.split(/[\\/]/).at(-1);
+    const option = make("option", `${repo ?? name} (${folder})`);
+    option.value = folder;
+    return option;
+  });
+  select.replaceChildren(...options);
+  if (folders.includes(before)) {
+    select.value = before;
   }
-  const element = make("a", text);
-  element.href = url;
-  element.target = "_blank";
-  element.rel = "noreferrer";
-  return element;
-}
-
-const showTime = (at) =>
-  new Date(at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-
-/** One line with a smaller one below it. */
-const item = (main, more) => make("li", "", main, ...(more ? [make("small", more)] : []));
-
-let key = sessionStorage.getItem("key");
-
-/** Asks brk. The key goes into a header, which no other website can send. */
-async function ask(path, method = "GET", secret = key) {
-  const response = await fetch(path, { method, headers: { "x-brk-key": secret ?? "" } });
-  const answer = await response.json();
-  if (!response.ok) {
-    throw new Error(answer.error);
+  if (select.value !== before) {
+    void loadCommands();
+    void LOADS[view]?.();
   }
-  return answer;
 }
 
 function showNow({ status }) {
@@ -65,6 +72,11 @@ function showNow({ status }) {
   toggle.hidden = false;
   toggle.textContent = pausedSince ? "Resume" : "Pause";
   toggle.dataset.action = pausedSince ? "resume" : "pause";
+  const login = byId("login");
+  login.textContent = atLogin
+    ? "Stop, and do not start at the login"
+    : "Start now and at every login";
+  login.dataset.command = atLogin ? "service off" : "service on";
 }
 
 function showWaits({ status }) {
@@ -105,7 +117,7 @@ function showAgents({ status, limits, hours }) {
       ...(signInEnds ? [make("small", `The sign-in ends ${showTime(signInEnds)}`)] : []),
     );
   });
-  byId("agents").replaceChildren(...lines);
+  byId("agent-list").replaceChildren(...lines);
   byId("limits").textContent = limits
     ? `Each run: at most ${limits.minutesPerRun} minutes and ${limits.turnsPerRun} turns. ${hours ? `Only during ${hours}.` : "At any time of the day."}`
     : "Nobody has said yet what agents may use here. Run: brk device setup";
@@ -162,11 +174,19 @@ async function refresh() {
     const text = `${Math.floor(Date.now() / 60_000)} ${JSON.stringify(state)}`;
     if (text !== shown) {
       shown = text;
-      for (const show of [showNow, showWaits, showAgents, showRepos, showLog]) {
+      for (const show of [
+        showFolders,
+        showJobs,
+        showNow,
+        showWaits,
+        showAgents,
+        showRepos,
+        showLog,
+      ]) {
         show(state);
       }
     }
-    byId("main").hidden = false;
+    showView();
     message.hidden = true;
   } catch (error) {
     message.textContent =
@@ -189,18 +209,33 @@ byId("toggle").addEventListener("click", async ({ currentTarget: button }) => {
   button.disabled = false;
 });
 
+byId("login").addEventListener("click", ({ currentTarget }) => {
+  openCommand("brk", currentTarget.dataset.command);
+});
+document.addEventListener("command-closed", ({ detail: hasChanged }) => {
+  void refresh();
+  if (hasChanged) {
+    void LOADS[view]?.();
+  }
+});
+window.addEventListener("hashchange", showView);
+startCommands();
+startWork();
+byId("folder").addEventListener("change", () => void LOADS[view]?.());
+
 // The address holds the key only until here, so it stays out of the history and of screenshots.
 const [kind, secret] = location.hash.slice(1).split("=");
-history.replaceState(null, "", "/");
+if (secret) {
+  history.replaceState(null, "", "/");
+}
 if (kind === "key" && secret) {
-  key = secret;
+  setKey(secret);
 } else if (kind === "ticket" && secret) {
-  key = await ask("/api/enter", "POST", secret).then(
-    (answer) => answer.key,
-    () => key,
+  await ask("/api/enter", "POST", { secret }).then(
+    ({ key }) => setKey(key),
+    () => undefined,
   );
 }
-sessionStorage.setItem("key", key ?? "");
 
 for (;;) {
   await refresh();

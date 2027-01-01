@@ -1,6 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
+import { describeCommands } from "./list-commands.js";
 import { Option, type Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
 import { runCards } from "../commands/run.js";
@@ -78,10 +79,12 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .action((local: { last?: string }) => run(() => log(local, context)));
   program
     .command("ui")
-    .description("Show what Barbarik does in a page of this device")
+    .description("Control vk and brk from a page of this device")
     .option("--no-open", "Only say the address")
     .action((local: { open: boolean }) =>
-      run((options) => ui(context, { ...options, ...local }, openAddress)),
+      run((options) =>
+        ui(context, { ...options, ...local }, openAddress, describeCommands(program)),
+      ),
     );
   const service = program.command("service").description("Barbarik in the background");
   service

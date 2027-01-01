@@ -2,20 +2,39 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { readDevice } from "../device/profile.js";
 import { readJournal } from "../runner/journal.js";
 import { isServiceOn } from "../service/find.js";
-import type { CliContext, CommandResult, GlobalOptions } from "../types/index.js";
+import type {
+  CliContext,
+  CommandInfo,
+  CommandResult,
+  GlobalOptions,
+  PageJobs,
+} from "../types/index.js";
+import { createJobs } from "../ui/jobs.js";
 import { servePage } from "../ui/server.js";
+import { findRepoRoot } from "../util/repo-root.js";
 import { pause, resume, serviceStatus } from "./service.js";
 
 const LAST_RUNS = 50;
 const LOGIN_MS = 60_000;
 
-/** Everything that the page shows. */
-function stateOf(context: CliContext, atLogin: boolean): object {
+/** The folders that the page may use: where `brk ui` started, and the watched repos. */
+function foldersOf(context: CliContext): string[] {
+  const watched = (readDevice(context.home)?.watched ?? []).map(({ folder }) => folder);
+  return [
+    ...new Set([findRepoRoot(context.cwd), ...watched.map((folder) => path.resolve(folder))]),
+  ].filter((folder) => existsSync(folder));
+}
+
+/** Everything that the page shows by itself. The rest comes from the commands that it runs. */
+function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object {
   const device = readDevice(context.home);
   return {
+    folders: foldersOf(context),
+    jobs: jobs.list(),
     status: serviceStatus(context, atLogin).data,
     limits: device?.limits ?? null,
     hours: device?.hours ?? null,
@@ -26,11 +45,12 @@ function stateOf(context: CliContext, atLogin: boolean): object {
   };
 }
 
-/** `brk ui`: shows `brk run` in a page of this device. Its end does not stop the agents. */
+/** `brk ui`: runs `vk` and `brk` from a page of this device. Its end does not stop the agents. */
 export async function ui(
   context: CliContext,
   { open, dryRun }: GlobalOptions & { open: boolean },
   openAddress: (address: string) => Promise<boolean>,
+  commands: CommandInfo[],
 ): Promise<CommandResult> {
   if (dryRun) {
     return { data: { dryRun }, text: ["Would show the page in your browser."] };
@@ -44,8 +64,10 @@ export async function ui(
     }
     return login.isOn;
   };
+  const jobs = createJobs(context, () => foldersOf(context), commands);
   const server = await servePage({
-    state: () => stateOf(context, atLogin()),
+    jobs,
+    state: () => stateOf(context, atLogin(), jobs),
     pause: () => void pause(context, options),
     resume: () => void resume(context, options),
   });
@@ -54,7 +76,9 @@ export async function ui(
     context.progress(
       `${isOpen ? "The page is open in your browser. Its address" : "Open this address"}, only for you: ${server.address}`,
     );
-    context.progress("End it with Ctrl+C. The agents go on.");
+    context.progress(
+      "End it with Ctrl+C. The agents go on, and commands that the page started are stopped.",
+    );
     const signal = context.whenStopped();
     await new Promise<void>((resolve) => {
       if (signal.aborted) {
@@ -65,6 +89,7 @@ export async function ui(
       });
     });
   } finally {
+    await jobs.stopAll();
     await server.close();
   }
   return { data: { dryRun }, text: ["The page has ended. The agents go on."] };

@@ -10,7 +10,12 @@ import { endTree } from "./programs.js";
 const MAX_CHARS = 32 * 1024 * 1024;
 
 /** Runs a program without a shell, and captures its output while other things happen. */
-export const launch: Launch = (file, args, cwd, { input, env, timeoutMs, signal, onStart } = {}) =>
+export const launch: Launch = (
+  file,
+  args,
+  cwd,
+  { input, env, timeoutMs, signal, onStart, onOutput } = {},
+) =>
   new Promise((resolve) => {
     if (signal?.aborted) {
       resolve({ code: null, stdout: "", stderr: "", stopped: "signal" });
@@ -30,6 +35,7 @@ export const launch: Launch = (file, args, cwd, { input, env, timeoutMs, signal,
     for (const name of ["stdout", "stderr"] as const) {
       child[name].setEncoding("utf8").on("data", (text: string) => {
         output[name] = (output[name] + text).slice(-MAX_CHARS);
+        onOutput?.(text);
       });
     }
     let stopped: "time" | "signal" | null = null;
