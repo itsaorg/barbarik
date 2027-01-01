@@ -1,8 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { answer, fakeBoard } from "../fake-board.js";
@@ -30,7 +29,8 @@ describe("a pull request that waits for a review", () => {
     expect(readFileSync(file, "utf8")).toMatch(/^# Needs changes[^]*is evil/);
     expect(board.vkCalls().join("\n")).not.toMatch(/gh:pr:review|gh:comment/);
     expect(board.repo.git("worktree", "list").trim().split("\n")).toHaveLength(1);
-    expect(readdirSync(tmpdir()).filter((name) => name.startsWith("brk-read-"))).toEqual([]);
+    const isLeft = board.agentCalls.map(({ folder }) => existsSync(path.dirname(folder)));
+    expect(isLeft).toEqual([false]);
     expect((await board.brk(["run", "--once"])).data).toMatchObject({ cards: [] });
     expect((await board.brk(["service", "status"])).data).toMatchObject({ reviews: [{ file }] });
     board.change((state) => {

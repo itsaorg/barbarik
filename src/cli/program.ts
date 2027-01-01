@@ -23,6 +23,7 @@ import { ownVersion } from "../util/own-package.js";
 import { CliError } from "./cli-error.js";
 import { addDeviceCommands } from "./device-commands.js";
 import { ExitCode } from "./exit-code.js";
+import { listCommands } from "./list-commands.js";
 import { askConfirm, pickCommand } from "./prompts.js";
 
 /** Prints a result: one JSON object on stdout with `--json`, plain lines otherwise. */
@@ -78,6 +79,11 @@ export function createProgram(base: CliContext): {
     .command("info")
     .description("Show the repo, its config and the vk it uses")
     .action(() => run(() => info(context)));
+
+  program
+    .command("commands")
+    .description("List every command. With --json also its arguments and options, for programs")
+    .action(() => run(() => listCommands(program)));
 
   program
     .command("rules")
