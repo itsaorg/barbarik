@@ -1,10 +1,12 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
+import path from "node:path";
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
 import { loadConfig } from "../config/load.js";
+import { readGit } from "../git/run.js";
 import { applyChange } from "../subagents/apply.js";
 import { hasLinks, planInit } from "../subagents/plan.js";
 import type { Card, CliContext, TakenCard, Who } from "../types/index.js";
@@ -33,6 +35,34 @@ function linkSkills(folder: string): void {
       applyChange(folder, change);
     }
   }
+}
+
+/** The worktree that a branch of a card already has, or null. */
+function findWorktree(root: string, branch: string, context: CliContext): string | null {
+  const list = readGit(root, ["worktree", "list", "--porcelain"], context).split(/\r?\n\r?\n/);
+  const found = list.find((item) => item.split(/\r?\n/).includes(`branch refs/heads/${branch}`));
+  const folder = found && /^worktree (.+)$/m.exec(found)?.[1]?.trim();
+  return folder ? path.normalize(folder) : null;
+}
+
+/**
+ * Goes on after a crash between the first step and the worktree. The card may be claimed by this
+ * device without a known claim, so it waits until that one ends.
+ */
+export function retakeCard(
+  root: string,
+  card: Card,
+  who: Who & { agent: string; lease: number },
+  context: CliContext,
+): TakenCard {
+  const role = who.role ?? card.role ?? undefined;
+  const claim = claimCard(root, card, { ...who, role, takeOver: true }, false, context);
+  const { type, name } = branchOf(card);
+  const branch = `${type}/${name}`;
+  const folder = findWorktree(root, branch, context);
+  const made = folder ? { branch, path: folder } : openWorktree(root, card, false, context);
+  linkSkills(made.path);
+  return { ...made, role: role ?? null, claim };
 }
 
 /** Claims a card and opens its worktree. The claim is released when the worktree fails. */

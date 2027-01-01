@@ -56,6 +56,8 @@ export type Launch = (
     /** Undefined takes a variable away. */
     env?: Record<string, string | undefined>;
     signal?: AbortSignal;
+    /** Gets the number of the program as soon as it runs. */
+    onStart?: (pid: number) => void;
   },
 ) => Promise<LaunchResult>;
 
@@ -353,6 +355,7 @@ export interface AgentTask {
   turns: number;
   minutes: number;
   env: Record<string, string | undefined>;
+  onStart?: (pid: number) => void;
 }
 
 /** What an agent says at the end. `blocked` means that a person has to answer first. */
@@ -388,7 +391,10 @@ export interface WorkResult {
   url: string | null;
 }
 
-/** A card that Barbarik started and did not finish, and everything to go on with it. */
+/**
+ * A card that Barbarik started and did not finish, and everything to go on with it. The path is
+ * empty between the first step and the worktree.
+ */
 export interface Unfinished {
   repo: string;
   card: Card;
@@ -405,6 +411,9 @@ export interface Unfinished {
   isReady: boolean;
   /** The answer of an agent whose commits are fine, but not yet in a pull request. */
   answer: AgentAnswer | null;
+  /** The agent that works on it now. It can outlive a `brk run` that crashed. */
+  process: { pid: number; startedAt: string } | null;
+  since: string;
 }
 
 /** One start of an agent, for `brk log`. */

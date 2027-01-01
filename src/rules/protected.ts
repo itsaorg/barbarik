@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from "zod";
+import { CliError } from "../cli/cli-error.js";
 import type { CliContext } from "../types/index.js";
 import { callVk } from "../vk/call.js";
 
@@ -32,6 +33,9 @@ export function openBranches(root: string, repo: string, context: CliContext): s
     }
     const old = ask(`branches/${name}`, ".protected");
     // A branch that does not exist needs no lock.
-    return old.code === 0 ? old.stdout.trim() !== "true" : !/404/.test(old.stderr);
+    if (old.code !== 0 && !/404/.test(old.stderr)) {
+      throw new CliError(`Could not read the rules of ${repo}. ${old.stderr.trim()}`);
+    }
+    return old.code === 0 && old.stdout.trim() !== "true";
   });
 }

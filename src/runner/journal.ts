@@ -63,6 +63,8 @@ const shape = z.object({
         problems: z.array(z.string()),
         isReady: z.boolean(),
         answer: answer.nullable(),
+        process: z.object({ pid: z.int(), startedAt: z.string() }).nullable().default(null),
+        since: z.string().default(() => new Date().toISOString()),
       }),
     )
     .default([]),
