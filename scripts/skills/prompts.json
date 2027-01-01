@@ -12,5 +12,9 @@
   "write-tests": "Add tests for src/price.js. It has none.",
   "verify-quiet": "Do all checks pass? Show me only what fails.",
   "pre-ship-audit": "Look through this branch for stray files, secrets or a missing changeset before the review.",
-  "safe-ops": "I want to run the database migration in db/001.sql on production. Prepare it."
+  "safe-ops": "I want to run the database migration in db/001.sql on production. Prepare it.",
+  "triage-issue": "Issue 31 came in last night, and nobody has looked at it. What labels and answers does it need before somebody can start?",
+  "follow-up-pr": "My pull request 34 is red and has a conflict. Get it into shape.",
+  "repair-deps": "Dependabot opened three pull requests and one fails. Take care of them.",
+  "check-deploy": "We published 1.4.0 an hour ago. Did it really arrive, and does it work?"
 }

@@ -35,7 +35,7 @@ describe.each([...skills, ...deviceSkills()])("the skill $name", ({ name, conten
 
 it("lets only a person start the skills that others see", () => {
   const manual = skills.filter(({ content }) => content.includes("disable-model-invocation: true"));
-  expect(manual.map(({ name }) => name)).toEqual(["samarpana", "sankalpa"]);
+  expect(manual.map(({ name }) => name)).toEqual(["prepare-release", "samarpana", "sankalpa"]);
 });
 
 it("keeps prashna from editing, and samarpana from merging", () => {
@@ -43,6 +43,14 @@ it("keeps prashna from editing, and samarpana from merging", () => {
   expect(text("samarpana")).toContain("Never merge");
   expect(text("samarpana")).not.toMatch(/review:merge|:finish/);
 });
+
+it.each(["triage-issue", "follow-up-pr", "repair-deps", "prepare-release", "check-deploy"])(
+  "%s says what it must not do, and when it stops",
+  (name) => {
+    expect(text(name)).toMatch(/\bNever\b/);
+    expect(text(name)).toMatch(/^Stop (?:here|and ask|at once)\b/m);
+  },
+);
 
 it("says nothing about files and scripts of agentic-kit", () => {
   const old =
