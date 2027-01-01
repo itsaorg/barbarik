@@ -114,6 +114,16 @@ The tools start these on their own when they fit. You can also type them:
 | `/pre-ship-audit`    | Finds what does not belong in the pull request        |
 | `/safe-ops`          | Plan first, then a yes, then the change               |
 
+## 📬 Five skills around a release
+
+| Skill              | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `/triage-issue`    | Suggests labels and questions for a new issue                   |
+| `/follow-up-pr`    | Repairs failed checks, conflicts and requested changes          |
+| `/repair-deps`     | Checks Dependabot pull requests, and repairs the ones that fail |
+| `/prepare-release` | Gets a release ready, and stops before anything is published    |
+| `/check-deploy`    | Proves that a release arrived and works                         |
+
 ## 🌍 Three skills for the device
 
 `brk host skills` installs them for every folder. All other skills stay in the repo, so each repo keeps its own version.

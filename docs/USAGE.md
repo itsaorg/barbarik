@@ -6,6 +6,7 @@
 - [🤖 Subagents and skills](#-subagents-and-skills)
 - [🪷 The six workflows](#-the-six-workflows)
 - [🧰 Ten skills for everyday work](#-ten-skills-for-everyday-work)
+- [📬 Five skills around a release](#-five-skills-around-a-release)
 - [🎫 Take a card](#-take-a-card)
 - [🏃 Let agents work on your cards](#-let-agents-work-on-your-cards)
 - [🔍 Hand a change to parikshak](#-hand-a-change-to-parikshak)
@@ -229,6 +230,30 @@ flowchart LR
 - `/pariksha` finds out whether the code is right. `/pre-ship-audit` looks at everything around it, such as stray files, secrets, docs and the changeset.
 - `/grill-me`, `/blast-radius`, `/deep-plan` and `/pre-ship-audit` change nothing. Claude Code blocks its editing tools for them. In Antigravity the text of the skill asks for the same.
 - `/safe-ops` asks for a yes that names the action and the target, each time.
+
+## 📬 Five skills around a release
+
+```text
+/triage-issue 31
+/follow-up-pr 34
+/repair-deps
+/prepare-release 1.4.0
+/check-deploy 1.4.0
+```
+
+```mermaid
+flowchart LR
+    T["/triage-issue"] --> B["Build"] --> F["/follow-up-pr"]
+    D["/repair-deps"] --> F
+    F --> R["/prepare-release"]
+    R -- "a person says yes" --> P["Publish"]
+    P --> C["/check-deploy"]
+```
+
+- `/triage-issue` only suggests. A person marks a card as Ready.
+- `/repair-deps` works on a branch of its own, because Dependabot overwrites its branches. A major version gets an issue.
+- `/prepare-release` starts only when you type it in Claude Code. It stops before the first step that others can see, and each later step needs its own yes.
+- `/check-deploy` only reads, also when something is broken.
 
 ## 🎫 Take a card
 
