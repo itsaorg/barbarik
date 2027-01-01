@@ -37,6 +37,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | Command               | What it does                                                  |
 | --------------------- | ------------------------------------------------------------- |
 | `brk info`            | Show the repo, its config and the vk it uses                  |
+| `brk tools`           | Show every tool, its version and whether it is signed in      |
 | `brk init`            | Write the subagents and skills for both tools                 |
 | `brk next`            | Show the ready cards that an agent can take                   |
 | `brk claim`           | Claim a card, so that no other agent works on it              |

@@ -85,7 +85,10 @@ export async function launchVk<T>(
   args: string[],
   shape: z.ZodType<T>,
   context: CliContext,
-  options: { timeoutMs: number; signal?: AbortSignal },
+  {
+    allowPartial = false,
+    ...options
+  }: { timeoutMs: number; signal?: AbortSignal; allowPartial?: boolean },
 ): Promise<VkAnswer<T>> {
   const command = [findVk(root, context).main, ...args, "--json"];
   const answer = await context.launch(process.execPath, command, root, options);
@@ -93,5 +96,5 @@ export async function launchVk<T>(
     const minutes = String(Math.round(options.timeoutMs / 60_000));
     throw new CliError(`vk ${args.join(" ")} took longer than ${minutes} minutes.`);
   }
-  return readAnswer(args, answer, shape, false);
+  return readAnswer(args, answer, shape, allowPartial);
 }

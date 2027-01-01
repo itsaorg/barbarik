@@ -107,9 +107,12 @@ brk commands --json
 brk info
 brk info --json
 brk info --verbose
+brk tools
 ```
 
 `brk commands` lists every command, and `--json` adds the arguments and options for other programs.
+
+`brk tools` shows every tool on this device, such as Git, GitHub CLI, Claude Code and Ollama: its version, whether it is signed in, and the command that repairs a problem. A tool that nothing needs is no problem when it is missing.
 
 `brk info` shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
 
