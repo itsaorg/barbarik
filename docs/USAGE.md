@@ -102,12 +102,16 @@ flowchart LR
 ## 🔎 See what brk uses
 
 ```bash
+brk commands
+brk commands --json
 brk info
 brk info --json
 brk info --verbose
 ```
 
-It shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
+`brk commands` lists every command, and `--json` adds the arguments and options for other programs.
+
+`brk info` shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
 
 When a repo pins Barbarik in `node_modules`, the global `brk` hands over to that copy, so everybody in the repo gets the same version. Outside a Git repo, only a copy in the folder that you are in counts.
 
@@ -376,14 +380,34 @@ brk service off
 - It works while you are signed in and the computer is awake. It does not keep a laptop from sleeping.
 - Nobody has tried it on a Mac yet. When you do, please open an issue and say how it went.
 
-### See it in your browser
+### Control both tools in your browser
 
 ```bash
 brk ui
 brk ui --no-open
 ```
 
-`brk ui` opens a page with the current run, what waits and why, your limits, the watched repos and the log. You can pause and resume there. End it with Ctrl+C. The agents go on, because the page only looks at them.
+`brk ui` opens one page for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped.
+
+| Part                | What it has                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| Agents              | The current run, what waits and why, your limits, the watched repos and the log. Pause and resume |
+| Work in this folder | The way from an issue to a release, the open cards and the open pull requests                     |
+| This device         | Tools, sign-ins, limits, and the checks of `vk doctor`                                            |
+| All commands        | A form for every command of `vk` and `brk`, with its line for a terminal                          |
+
+```mermaid
+flowchart LR
+    F["Form of a command"] --> P["Preview: --dry-run"]
+    F --> R{"Does it change something?"}
+    R -- no --> G["Run"]
+    R -- yes --> Y["Ask once more, then run"]
+```
+
+- Commands run in the folder that you choose at the top: the one where `brk ui` started, or a repo on your watch list. Other folders are refused.
+- The page can start only commands that `vk` and `brk` have, with options that they know. No shell is used, and a value never counts as an option.
+- A text such as a review goes into a file that is deleted after the command. Tokens in the output are hidden.
+- A command that needs you in a terminal is only shown for copying.
 
 - Only this device can open it, and only with the key in the address. The key is new at every start.
 - The browser gets an address that works once. `--no-open` opens nothing and only shows the address.
@@ -828,5 +852,5 @@ flowchart LR
     J --> B
 ```
 
-- When `vk` is missing or older than 0.5.0, the message has the command that fixes it.
+- When `vk` is missing or older than 0.6.0, the message has the command that fixes it.
 - When `vk` fails, `brk` gives its message and keeps its exit code, so `2` stays `2`.

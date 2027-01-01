@@ -19,10 +19,11 @@ async function start() {
   const stop = new AbortController();
   const context = fakeContext({ home, whenStopped: () => stop.signal });
   const opened: string[] = [];
-  const end = ui(context, { ...FLAGS, open: true }, (address) => {
+  const openIt = (address: string) => {
     opened.push(address);
     return Promise.resolve(true);
-  });
+  };
+  const end = ui(context, { ...FLAGS, open: true }, openIt, []);
   onTestFinished(async () => {
     stop.abort();
     await end;
@@ -32,7 +33,12 @@ async function start() {
     /(http:\/\/127\.0\.0\.1:\d+)\/#key=(\S+)/.exec(context.err() + context.out()) ?? [];
   const ticket = opened[0]?.split("#ticket=")[1] ?? "";
   /** `fetch` does not let a test choose the Host header. */
-  const ask = (path: string, method = "GET", headers: http.OutgoingHttpHeaders = {}) =>
+  const ask = (
+    path: string,
+    method = "GET",
+    headers: http.OutgoingHttpHeaders = {},
+    sent?: unknown,
+  ) =>
     new Promise<{ code: number; body: string; headers: http.IncomingHttpHeaders }>(
       (resolve, reject) => {
         http
@@ -44,10 +50,10 @@ async function start() {
             });
           })
           .on("error", reject)
-          .end();
+          .end(sent === undefined ? undefined : JSON.stringify(sent));
       },
     );
-  return { home, origin, key, ticket, opened, ask, stop, end };
+  return { cwd: context.cwd, home, origin, key, ticket, opened, ask, stop, end };
 }
 
 const FLAGS = { yes: false, json: false, dryRun: false, verbose: false };
@@ -113,9 +119,35 @@ describe("brk ui", () => {
     expect((await start()).key).not.toBe(first.key);
   });
 
-  it("serves only its own three files, and ends cleanly", async () => {
+  it("runs commands only with the key, and only what it understands", async () => {
+    const { key, ask, cwd } = await start();
+    const headers = { "x-brk-key": key };
+    const wanted = {
+      ...{ tool: "brk", command: "x", folder: cwd, values: {}, mode: "run", steps: false },
+    };
+    expect((await ask("/api/run", "POST", {}, wanted)).code).toBe(401);
+    expect((await ask("/api/commands", "POST", {}, { folder: cwd })).code).toBe(401);
+    expect((await ask("/api/job/1", "GET")).code).toBe(401);
+    expect((await ask("/api/stop/1", "POST")).code).toBe(401);
+    const run = async (sent: unknown) => {
+      const { code, body } = await ask("/api/run", "POST", headers, sent);
+      return [code, (JSON.parse(body) as { error: string }).error];
+    };
+    expect(await run(wanted)).toEqual([400, "brk has no command x."]);
+    expect(await run({ ...wanted, shell: true })).toEqual([
+      ...[400, "The page sent something that brk does not understand."],
+    ]);
+    expect((await run({ ...wanted, folder: tempTree() }))[1]).toMatch(/not on the watch list/);
+    expect((await run({ ...wanted, command: "x".repeat(2 ** 20) }))[1]).toMatch(/too long/);
+    expect((await ask("/api/run", "GET", headers)).code).toBe(404);
+    expect((await ask("/api/job/1", "GET", headers)).code).toBe(400);
+    const state = JSON.parse((await ask("/api/state", "GET", headers)).body) as object;
+    expect(state).toMatchObject({ folders: [cwd], jobs: [] });
+  });
+
+  it("serves only its own files, and ends cleanly", async () => {
     const { ask, stop, end } = await start();
-    for (const path of ["/", "/page.css", "/page.js"]) {
+    for (const path of ["/", "/page.css", "/page.js", "/shared.js", "/work.js", "/commands.js"]) {
       expect((await ask(path)).code).toBe(200);
     }
     for (const path of ["/../package.json", "/%2e%2e/package.json", "/constructor", "/x"]) {
@@ -129,7 +161,7 @@ describe("brk ui", () => {
   it("starts nothing with --dry-run", async () => {
     const opened: string[] = [];
     const open = (address: string) => Promise.resolve(opened.push(address) > 0);
-    await ui(fakeContext(), { ...FLAGS, dryRun: true, open: true }, open);
+    await ui(fakeContext(), { ...FLAGS, dryRun: true, open: true }, open, []);
     expect(opened).toEqual([]);
   });
 });
@@ -139,7 +171,7 @@ describe("the page", () => {
 
   it("has every part that the script uses, and never writes HTML", () => {
     const html = read("index.html");
-    const script = read("page.js");
+    const script = ["page.js", "shared.js", "work.js", "commands.js"].map(read).join("\n");
     for (const [, id = ""] of script.matchAll(/byId\("([^"]+)"\)/g)) {
       expect(html).toContain(`id="${id}"`);
     }

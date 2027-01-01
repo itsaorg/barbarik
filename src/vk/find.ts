@@ -11,7 +11,7 @@ import { isRecord, readJson } from "../util/read-json.js";
 const VK_PACKAGE = "@itsaorg/vishwakarma";
 
 /** The oldest vk with every command Barbarik calls. */
-export const MIN_VK = "0.5.0";
+export const MIN_VK = "0.6.0";
 
 /** Reads a copy of vk from a `node_modules` folder. The name `vk` on npm is another package. */
 function readInstall(modules: string, source: VkInstall["source"]): VkInstall | null {

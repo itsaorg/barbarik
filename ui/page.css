@@ -172,9 +172,238 @@ td[data-outcome="done"] {
   color: var(--good);
 }
 
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--quiet);
+}
+
+.folder span {
+  flex: none;
+}
+
+ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.steps li::marker {
+  color: var(--quiet);
+}
+
+.rows li + li {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.25rem;
+}
+
+.mark {
+  color: var(--good);
+}
+
+.mark[data-state="warn"] {
+  color: var(--accent);
+}
+
+.mark[data-state="fail"] {
+  color: var(--bad);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav a {
+  margin-bottom: -1px;
+  padding: 0.5rem 0;
+  border-bottom: 3px solid transparent;
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+nav a[aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+input:not([type="checkbox"]),
+textarea,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+/* The one button of a form that does the work stands out. */
+.buttons button:not(.main),
+.line button,
+dialog header button {
+  background: transparent;
+  color: var(--accent);
+}
+
+h3 {
+  margin: 1.1rem 0 0.5rem;
+  color: var(--quiet);
+  font-size: 0.95rem;
+}
+
+.commands {
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+#command-list button,
+.commands button,
+.actions button,
+#jobs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+}
+
+.commands button:hover,
+.actions button:hover,
+#jobs button:hover {
+  text-decoration: underline;
+}
+
+dialog {
+  width: min(44rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+dialog header {
+  align-items: start;
+  margin-bottom: 0.25rem;
+}
+
+dialog label {
+  display: block;
+  margin-top: 0.9rem;
+}
+
+dialog label small {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--quiet);
+}
+
+dialog label.check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+details {
+  margin-top: 1rem;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.line button {
+  flex: none;
+  padding: 0.25rem 0.7rem;
+}
+
+code,
+pre {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+pre {
+  max-height: 22rem;
+  margin: 0.6rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--page);
+  white-space: pre-wrap;
+}
+
+#problem,
+#result[data-state="bad"] {
+  color: var(--bad);
+}
+
+#problem,
+#result {
+  margin-top: 0.9rem;
+  font-weight: 600;
+}
+
+#result[data-state="good"] {
+  color: var(--good);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 @media (width <= 40rem) {
   body {
     padding: 1rem 0.75rem 2rem;
+  }
+
+  body > header {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   thead {
