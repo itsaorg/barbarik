@@ -333,6 +333,8 @@ export interface Job {
   plan: string;
   config: BrkConfig;
   limits: NonNullable<Allowance["limits"]>;
+  /** What an earlier try left. */
+  unfinished: Unfinished | null;
 }
 
 /** What a watched repo gave at the last look. */
@@ -360,18 +362,76 @@ export interface AgentAnswer {
   body: string;
 }
 
+/** Why an agent cannot work for now, and until when. Null means that nobody knows. */
+export interface Pause {
+  why: "limit" | "signed-out";
+  text: string;
+  until: string | null;
+}
+
 /** How a run of an agent ended. `answer` is null when it failed. */
 export interface AgentResult {
   answer: AgentAnswer | null;
   reason: string;
+  /** Set when the card is not the problem, but the plan or the sign-in. */
+  pause?: Pause;
+  /** When the sign-in ends, if the program says so. */
+  signInEnds?: string;
 }
 
 /** What became of a card. */
 export interface WorkResult {
-  outcome: "published" | "blocked" | "failed" | "lost" | "stopped";
+  /** `retry` comes after the first failure, and `paused` when the plan or sign-in is used up. */
+  outcome: "published" | "blocked" | "failed" | "retry" | "paused" | "lost" | "stopped";
   detail: string;
   /** The pull request. */
   url: string | null;
+}
+
+/** A card that Barbarik started and did not finish, and everything to go on with it. */
+export interface Unfinished {
+  repo: string;
+  card: Card;
+  branch: string;
+  path: string;
+  role: string | null;
+  /** The claim of this device, or null after the card was given back. */
+  claim: string | null;
+  /** The commit that the branch started from. */
+  start: string;
+  /** How often an agent failed, and what went wrong. */
+  problems: string[];
+  /** Whether the packages in the folder are installed. */
+  isReady: boolean;
+  /** The answer of an agent whose commits are fine, but not yet in a pull request. */
+  answer: AgentAnswer | null;
+}
+
+/** One start of an agent, for `brk log`. */
+export interface CardRun extends RunRecord {
+  agent: RunnerId;
+  detail: string;
+  url: string | null;
+}
+
+/** What `brk run` remembers on this device, in `~/.barbarik/runs.json`. */
+export interface Journal {
+  runs: CardRun[];
+  unfinished: Unfinished[];
+  pauses: Partial<Record<RunnerId, Pause>>;
+  /** When each sign-in ends, where the program says so. */
+  signInEnds: Partial<Record<RunnerId, string>>;
+  /** Since when nothing new may start, after `brk pause`. */
+  pausedSince: string | null;
+  /** What `brk run` does right now. Null when it does not run. */
+  now: {
+    pid: number;
+    since: string;
+    card: string | null;
+    text: string;
+    /** Why something that could be done is not done. */
+    reasons: string[];
+  } | null;
 }
 
 /** Who wants a card. */
@@ -409,7 +469,7 @@ export interface VkInstall {
   source: "repo" | "global";
 }
 
-/** One run of a subagent. Nothing writes these yet. */
+/** One run of a subagent. `brk run` writes them. */
 export interface RunRecord {
   id: string;
   subagent: SubagentName;
@@ -419,7 +479,7 @@ export interface RunRecord {
   /** Times in ISO 8601. `endedAt` is null while it runs. */
   startedAt: string;
   endedAt: string | null;
-  outcome: "running" | "done" | "failed" | "blocked";
+  outcome: "running" | "done" | "failed" | "blocked" | "stopped";
 }
 
 /** An add-on for Barbarik. Nothing loads these yet. */

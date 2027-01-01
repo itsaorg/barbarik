@@ -125,7 +125,7 @@ describe("brk run with text from outside", () => {
     });
     const { data } = await board.brk(["run", "--once"]);
     expect(data).toMatchObject({
-      cards: [{ outcome: "failed", detail: expect.stringContaining("hooks") as string }],
+      cards: [{}, { outcome: "failed", detail: expect.stringContaining("hooks") as string }],
     });
     expect(existsSync(path.join(board.repo.root, ".git/hooks/pre-push"))).toBe(false);
     expect(board.state().pulls).toBeUndefined();

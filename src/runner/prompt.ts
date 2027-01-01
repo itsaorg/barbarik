@@ -20,8 +20,8 @@ export function cardPrompt(
     name,
     branch,
     vk,
-    problem,
-  }: { name: string; branch: string; vk: string; problem?: string | null },
+    problems = [],
+  }: { name: string; branch: string; vk: string; problems?: string[] },
 ): string {
   // Nobody can guess this word, so a text cannot pretend to end before it does.
   const mark = `CARD-${randomUUID()}`;
@@ -46,10 +46,11 @@ export function cardPrompt(
     "- `outcome`: `done` when everything is committed, or `blocked`.",
     "- `title`: for `done`, the title of the pull request. For `blocked`, one line that says why.",
     "- `body`: for `done`, the text of the pull request in Markdown: why, what changed, how to test it, and what you could not check. Use the headings of the template in .github when there is one. For `blocked`, your questions to a person. The text is public.",
-    ...(problem
+    ...(problems.length > 0
       ? [
           "",
-          `An earlier try did not work: ${problem}`,
+          "Somebody already worked on this in your folder, and it did not end well:",
+          ...problems.map((item) => `- ${item}`),
           "Look at what is there with `git status` and `git log`, and go on from it.",
         ]
       : []),

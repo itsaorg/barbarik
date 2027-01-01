@@ -287,9 +287,36 @@ flowchart LR
 - `brk` starts the program that you installed, with your own sign-in. It uses the first agent that the card, the repo and you allow, and both run in their auto mode, where the program checks each step itself.
 - The agent commits, and `brk` does the rest: it looks at the commits, pushes the branch and opens the pull request. It never merges.
 - The claim is renewed every 10 minutes. When another agent took the card, `brk` stops its own.
-- No new commit counts as a failure, whatever the agent says. The work so far stays in its folder.
+- No new commit counts as a failure, whatever the agent says. The next try gets the reason and the same folder. After two failures the card moves to Blocked, with a comment that says what went wrong.
 - It works only for the GitHub account that was signed in when you ran `brk watch add`.
 - Claude Code uses only the settings of the repo, not your own, and no MCP servers.
+
+### Limits, and what it waits for
+
+```bash
+brk service status
+brk log
+brk log --last 50 --json
+brk pause
+brk resume
+```
+
+```mermaid
+flowchart LR
+    C["Next card"] --> A{"May the first agent start?"}
+    A -- yes --> W["It works"]
+    A -- "no runs or plan left" --> B{"May another one?"}
+    B -- yes --> W
+    B -- no --> S["Wait, and say why"]
+```
+
+- `brk run` keeps your runs a day, minutes, turns and [hours](#-what-agents-may-use), and the ones of the repo. It works on one card at a time.
+- When a plan has no room left, `brk` reads the time of the reset from the message of the program. Until then it gives the card back, and another agent that you allow goes on in the same folder. Without a time in the message, it tries again after an hour.
+- When a sign-in has ended, only that agent waits. `brk service status` shows the command for the sign-in, and `brk` sees by itself when it is done. Claude Code says when its sign-in will end, so you get a warning five days before.
+- `brk pause` starts nothing new, and the current card finishes. `brk resume` goes on.
+- `brk service status` names the reason for everything that waits, and `brk log` shows each run with its card, agent, minutes, result and pull request.
+
+The log is in `~/.barbarik/runs.json` on your device and holds the last 500 runs.
 
 ### What keeps an agent in its place
 
@@ -511,7 +538,7 @@ flowchart LR
 - Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
 - The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
 
-`brk run` takes its agents, minutes and turns from here.
+`brk run` takes its agents and limits from here.
 
 ## 🎁 Packs
 

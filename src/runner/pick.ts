@@ -12,6 +12,8 @@ import { sameRepo, signedInAs } from "../git/github.js";
 import type { Card, CliContext, Device, Job, RunnerId, Seen } from "../types/index.js";
 import { isOnPath } from "../util/on-path.js";
 import { RUNNER_IDS } from "./agents.js";
+import { readJournal } from "./journal.js";
+import { whyNot } from "./limits.js";
 
 const PRIORITIES = ["critical", "high", "medium", "low"];
 
@@ -58,7 +60,19 @@ export function findCards(
       return [];
     }
   });
-  return { found: found.sort((a, b) => rank(a.card) - rank(b.card)), problems };
+  // What was started comes first.
+  const { unfinished } = readJournal(context.home);
+  const isNew = ({ place, card }: { place: Watched; card: Card }): number =>
+    unfinished.some((item) => item.repo === place.repo && item.card.number === card.number) ? 0 : 1;
+  // A card that this device still has claimed is not Ready, so no list shows it.
+  const held = unfinished.flatMap(({ repo, card, claim }) => {
+    const place = watched.find((item) => item.repo === repo);
+    return claim !== null && place ? [{ place, card }] : [];
+  });
+  return {
+    found: [...held, ...found].sort((a, b) => isNew(a) - isNew(b) || rank(a.card) - rank(b.card)),
+    problems,
+  };
 }
 
 /** Who does a card here, or why nobody can. */
@@ -67,24 +81,39 @@ export function planJob(
   card: Card,
   device: Device,
   context: CliContext,
+  now = new Date(),
 ): Job | string {
+  const journal = readJournal(context.home);
   const { config } = trustedConfig(folder, context);
   const { agents, limits } = allowance(config.rules, device);
-  const wanted = (id: RunnerId) =>
-    card.agent === null || card.agent === id || card.agent === AGENTS[id].command;
+  const unfinished =
+    journal.unfinished.find(
+      (item) => item.repo === repo && item.card.number === card.number && existsSync(item.path),
+    ) ?? null;
+  // The board keeps the last agent, which is not a wish of the person.
+  const wish = unfinished ? unfinished.card.agent : card.agent;
+  const wanted = (id: RunnerId) => wish === null || wish === id || wish === AGENTS[id].command;
   const allowed = RUNNER_IDS.filter((id) => agents[id] !== undefined && wanted(id));
-  const agent = allowed.find((id) => isOnPath(AGENTS[id].command, context));
-  if (agent === undefined || limits === null) {
-    const reason =
-      allowed.length > 0
-        ? `${allowed.map((id) => AGENTS[id].title).join(" and ")} is not installed`
-        : "no agent is allowed by both the repo and you";
-    return `${describeCard(card)}: ${reason}.`;
+  if (allowed.length === 0 || limits === null) {
+    return `${describeCard(card)}: no agent is allowed by both the repo and you.`;
+  }
+  const reasons: string[] = [];
+  const agent = allowed.find((id) => {
+    const reason = isOnPath(AGENTS[id].command, context)
+      ? whyNot(id, repo, config.rules, device, journal, now)
+      : `${AGENTS[id].title} is not installed`;
+    if (reason !== null) {
+      reasons.push(reason);
+    }
+    return reason === null;
+  });
+  if (agent === undefined) {
+    return `${describeCard(card)}: ${reasons.join(", and ")}.`;
   }
   const open = unprotected ? [] : openBranches(folder, repo, context);
   if (open.length > 0) {
     return `${describeCard(card)}: ${open.join(" and ")} of ${repo} can be changed without a pull request, so no agent starts there. Guard them with: vk gh:org:ruleset`;
   }
   const plan = agents[agent]?.plan ?? "subscription";
-  return { root: folder, repo, card, agent, plan, config, limits };
+  return { root: folder, repo, card, agent, plan, config, limits, unfinished };
 }

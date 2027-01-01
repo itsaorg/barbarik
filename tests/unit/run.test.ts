@@ -56,17 +56,26 @@ describe("brk run", () => {
     const board = fakeBoard([readyCard(7)], ({ write }) => {
       if (file) {
         write("first.txt", "1");
-        write(file, "2", commit);
+        // Every try leaves something else behind.
+        write(file, String(Math.random()), commit);
       }
       return answer("done");
     });
     const { code, data } = await board.brk(["run", "--once"]);
     expect(code).toBe(1);
     expect(data).toMatchObject({
-      cards: [{ outcome: "failed", detail: expect.stringMatching(reason) as string }],
+      cards: [
+        { outcome: "retry" },
+        { outcome: "failed", detail: expect.stringMatching(reason) as string },
+      ],
     });
+    expect(board.agentCalls).toHaveLength(2);
+    expect(board.agentCalls[1]?.prompt).toMatch(reason);
     expect(board.state().pulls).toBeUndefined();
     expect(board.state().cards[0]?.status).toBe("blocked");
+    expect(board.state().comments).toEqual([
+      { number: 7, body: expect.stringMatching(/tried 2 times[^]*1\. [^]*2\. /) as string },
+    ]);
   });
 
   it("writes the questions of an agent on the card", async () => {
@@ -96,7 +105,10 @@ describe("brk run", () => {
   it("looks again until somebody stops it", async () => {
     const controller = new AbortController();
     const waits: number[] = [];
-    const board = fakeBoard([]);
+    const board = fakeBoard([], ({ write }) => {
+      write("a.txt", "a");
+      return answer("done");
+    });
     const { code, data } = await board.brk(["run"], {
       whenStopped: () => controller.signal,
       sleep: (seconds) => {
@@ -175,7 +187,7 @@ describe("an agent", () => {
 
   it.each([
     ["claude", ended({ is_error: true, terminal_reason: "max_turns" }), /all its turns/],
-    ["claude", ended({ is_error: true, result: "Limit reached" }), /Limit reached/],
+    ["claude", ended({ is_error: true, result: "Something broke" }), /Something broke/],
     ["claude", ended("", { code: 1, stderr: "no sign-in" }), /gave no answer. no sign-in/],
     ["claude", ended({ result: "fine" }), /without saying/],
     ["claude", ended("", { stopped: "time" }), /too long/],
