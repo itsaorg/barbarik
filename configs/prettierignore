@@ -3,3 +3,6 @@ coverage/
 schema/
 node_modules/
 COMMANDS.md
+out/
+.next/
+next-env.d.ts

@@ -11,10 +11,11 @@
       "npm run prettier:check",
       "npm run eslint:lint",
       "npm run layout:check",
-      "npm run vitest:run",
-      "npm run tsc:build"
+      "npm run tsc:build",
+      "npm run dashboard:build",
+      "npm run vitest:run"
     ],
-    "build": ["npm run tsc:build"],
+    "build": ["npm run tsc:build", "npm run dashboard:build"],
     "test": ["npm run vitest:run"],
     "dev": ["npm run vitest"]
   },

@@ -107,9 +107,12 @@ brk commands --json
 brk info
 brk info --json
 brk info --verbose
+brk tools
 ```
 
 `brk commands` lists every command, and `--json` adds the arguments and options for other programs.
+
+`brk tools` shows every tool on this device, such as Git, GitHub CLI, Claude Code and Ollama: its version, whether it is signed in, and the command that repairs a problem. A tool that nothing needs is no problem when it is missing.
 
 `brk info` shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
 
@@ -387,14 +390,16 @@ brk ui
 brk ui --no-open
 ```
 
-`brk ui` opens one page for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped.
+`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped.
 
-| Part                | What it has                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| Agents              | The current run, what waits and why, your limits, the watched repos and the log. Pause and resume |
-| Work in this folder | The way from an issue to a release, the open cards and the open pull requests                     |
-| This device         | Tools, sign-ins, limits, and the checks of `vk doctor`                                            |
-| All commands        | A form for every command of `vk` and `brk`, with its line for a terminal                          |
+| Page          | What it has                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Overview      | The state of the agents, charts of their runs, what needs you, the load, the board and the tools |
+| Work          | The way from an issue to a release, the board and the open pull requests                         |
+| Agents        | Runs of today, limits, watched repos, regular work and the log                                   |
+| Tools         | A card and a page for each tool that `brk tools` shows, with its state, its actions and commands |
+| This computer | Processor, memory and disks, the parts, and the checks of `vk doctor`                            |
+| Commands      | A form for every command of `vk` and `brk`, with its line for a terminal                         |
 
 ```mermaid
 flowchart LR
@@ -412,6 +417,7 @@ flowchart LR
 - Only this device can open it, and only with the key in the address. The key is new at every start.
 - The browser gets an address that works once. `--no-open` opens nothing and only shows the address.
 - It refuses requests from other websites, and loads nothing from the internet.
+- The pages are a Next.js app in `dashboard/`. They are built before a release, so your computer needs no Next.js. In a checkout of this repo, build them with `npm run dashboard:build`.
 
 ### Limits, and what it waits for
 

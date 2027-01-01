@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/barbarik",
   "description": "The agent layer for Vishwakarma: subagents, skills, model routing, local models and workspaces for Claude Code and Antigravity",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -39,7 +39,7 @@
     "device-skills",
     "skills",
     "subagents",
-    "ui",
+    "dashboard/out",
     "dist/",
     "package.json",
     "CHANGELOG.md",
@@ -66,9 +66,10 @@
     "format:fix": "npm run prettier:write && npm run eslint:fix",
     "format:write": "npm run prettier:write && npm run eslint:fix && npm run layout:check",
     "format:check": "npm run prettier:check && npm run eslint:lint && npm run layout:check",
-    "tsc:typecheck": "tsc --project tsconfig.json --noEmit --pretty",
+    "tsc:typecheck": "tsc --project tsconfig.json --noEmit --pretty && tsc --project dashboard/tsconfig.json --noEmit --pretty",
     "tsc:emit": "tsc --project tsconfig.json --pretty",
     "tsc:build": "npm run clean:dist && npm run tsc:emit",
+    "dashboard:build": "node scripts/dashboard/build.mjs",
     "schema:build": "node scripts/schema/build.mjs",
     "docs:build": "node scripts/docs/commands.mjs",
     "pack:try": "node scripts/pack/try.mjs",
@@ -87,8 +88,8 @@
     "clean:dist": "vk clean dist",
     "clean:coverage": "vk clean coverage",
     "clean:modules": "vk clean node_modules",
-    "clean:all": "vk clean dist coverage node_modules",
-    "prepublishOnly": "npm run tsc:build",
+    "clean:all": "vk clean dist coverage dashboard/out dashboard/.next node_modules",
+    "prepublishOnly": "npm run tsc:build && npm run dashboard:build",
     "agents:try": "vitest --config configs/vitest.live.config.ts --run"
   },
   "devDependencies": {
@@ -97,21 +98,29 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@itsaorg/vishwakarma": "^0.6.0",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.0.3",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
+    "lucide-react": "^1.98.0",
+    "next": "^16.5.3",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.79.0",
     "vitest": "^5.0.3"
   },
   "lint-staged": {
-    "*.{ts,js,mjs,cjs,json,md,yml,yaml}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
-    "*.ts": "eslint --config configs/eslint.config.js --fix"
+    "*.{ts,tsx,js,mjs,cjs,json,md,yml,yaml,css}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
+    "*.{ts,tsx}": "eslint --config configs/eslint.config.js --fix"
   },
   "peerDependencies": {
     "@itsaorg/vishwakarma": ">=0.6.0 <1.0.0"

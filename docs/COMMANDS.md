@@ -7,6 +7,7 @@ New here? Start with the [step-by-step guide](GUIDE.md). [USAGE.md](USAGE.md) ex
 | Command | What it does |
 | --- | --- |
 | [`brk info`](#brk-info) | Show the repo, its config and the vk it uses |
+| [`brk tools`](#brk-tools) | Show every tool, its version and whether it is signed in |
 | [`brk commands`](#brk-commands) | List every command. With --json also its arguments and options, for programs |
 | [`brk rules`](#brk-rules) | Show what agents may do here, and which files need a person |
 | [`brk init`](#brk-init) | Write the subagents and skills for Claude Code and Antigravity |
@@ -66,6 +67,20 @@ brk info
 brk info
 brk info --json
 brk info --verbose
+```
+
+### brk tools
+
+Show every tool, its version and whether it is signed in.
+
+👀 Only looks
+
+```text
+brk tools
+```
+
+```bash
+brk tools
 ```
 
 ### brk commands

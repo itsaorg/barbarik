@@ -16,6 +16,7 @@ import { next } from "../commands/next.js";
 import { proAdd, proRemove, proUpdate } from "../commands/pro.js";
 import { route, scout } from "../commands/route.js";
 import { rules } from "../commands/rules.js";
+import { tools } from "../commands/tools.js";
 import { buildJsonSchema } from "../config/schema.js";
 import type { CliContext, CommandResult, GlobalOptions, Runner, Who } from "../types/index.js";
 import { createReporter } from "../output/reporter.js";
@@ -79,6 +80,11 @@ export function createProgram(base: CliContext): {
     .command("info")
     .description("Show the repo, its config and the vk it uses")
     .action(() => run(() => info(context)));
+
+  program
+    .command("tools")
+    .description("Show every tool, its version and whether it is signed in")
+    .action(() => run(() => tools(context)));
 
   program
     .command("commands")
