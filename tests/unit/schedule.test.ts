@@ -1,15 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -147,7 +139,8 @@ describe("a schedule that is on", () => {
     expect(board.state().created).toHaveLength(1);
     expect(board.state().comments).toMatchObject([{ number: 501 }]);
     expect(board.repo.git("worktree", "list").trim().split("\n")).toHaveLength(1);
-    expect(readdirSync(tmpdir()).filter((name) => name.startsWith("brk-read-"))).toEqual([]);
+    const isLeft = board.agentCalls.map(({ folder }) => existsSync(path.dirname(folder)));
+    expect(isLeft).toEqual([false, false]);
   });
 
   it("names the other open issues, and turns links into the folder into paths", async () => {
