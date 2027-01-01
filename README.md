@@ -42,6 +42,8 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk claim`           | Claim a card, so that no other agent works on it              |
 | `brk dispatch`        | Claim a card and open its worktree                            |
 | `brk run`             | Let your agents take your cards to open pull requests         |
+| `brk service on`      | Start `brk run` at every login, in the background             |
+| `brk service off`     | Stop that, and remove everything it added                     |
 | `brk service status`  | Show what Barbarik does, and why something waits              |
 | `brk log`             | Show each run with its card, agent, time and result           |
 | `brk pause`           | Start nothing new. `brk resume` goes on                       |

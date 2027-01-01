@@ -41,6 +41,8 @@ export const deviceSchema = z.looseObject({
       atOnce: count(1, 8).default(1),
     })
     .prefault({}),
+  // A no to starting at the login, so that setup does not ask again.
+  atLogin: z.enum(["no"]).nullable().default(null),
   hours: hoursSchema.nullable().default(null),
   watched: z
     .array(

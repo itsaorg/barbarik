@@ -126,6 +126,7 @@ const shape = z.object({
       since: z.string(),
       card: z.string().nullable(),
       text: z.string(),
+      background: z.boolean().default(false),
       reasons: z.array(z.string()),
     })
     .nullable()

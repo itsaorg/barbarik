@@ -14,6 +14,7 @@ import { findTasks } from "../runner/tasks.js";
 import { recover } from "../runner/work.js";
 import { doChores } from "../schedules/chores.js";
 import { askSignIns } from "../setup/sign-in.js";
+import { ownVersion } from "../util/own-package.js";
 import type {
   CliContext,
   CommandResult,
@@ -91,10 +92,11 @@ function whyNothing({ hours }: Device, context: CliContext): string | null {
 /** Looks once, and takes one card or pull request a step further. */
 async function look(
   seen: Map<string, Seen>,
-  isDry: boolean,
+  options: GlobalOptions & { background?: boolean },
   context: CliContext,
   stopped: AbortSignal,
 ): Promise<Looked> {
+  const isDry = options.dryRun;
   const device = readAnswers(context);
   const nothing = whyNothing(device, context);
   if (nothing !== null) {
@@ -116,7 +118,7 @@ async function look(
       }
       const text = `${AGENTS[plan.agent].title} works on ${task.text}`;
       context.progress(text);
-      sayNow(context.home, text, reasons, task.name);
+      sayNow(context.home, text, reasons, task.name, options.background === true);
       const result = await plan.start(stopped);
       return { done: { task, agent: plan.agent, result }, reasons };
     } catch (error) {
@@ -131,18 +133,31 @@ async function look(
 }
 
 /** Writes down what this program does, for `brk service status`. */
-function sayNow(home: string, text: string, reasons: string[], card: string | null): void {
-  const now = { pid: process.pid, since: new Date().toISOString(), card, text, reasons };
+function sayNow(
+  home: string,
+  text: string,
+  reasons: string[],
+  card: string | null,
+  background: boolean,
+): void {
+  const since = new Date().toISOString();
+  const now = { pid: process.pid, since, card, text, background, reasons };
   updateJournal(home, () => ({ now }));
 }
 
 /** `brk run`: works on the cards and pull requests of this person, one after the other, until somebody stops it. */
 export async function runCards(
-  options: GlobalOptions & { once?: boolean },
+  options: GlobalOptions & { once?: boolean; background?: boolean },
   context: CliContext,
 ): Promise<CommandResult> {
-  const giveLockBack = options.dryRun ? null : await beTheOnlyOne(context.home);
-  const stopped = context.whenStopped();
+  const asked = new AbortController();
+  const giveLockBack = options.dryRun
+    ? null
+    : await beTheOnlyOne(context.home, () => {
+        asked.abort();
+      });
+  const stopped = AbortSignal.any([context.whenStopped(), asked.signal]);
+  const version = ownVersion();
   const isStopped = (): boolean => stopped.aborted;
   const seen = new Map<string, Seen>();
   const ended: { task: Task; result: WorkResult }[] = [];
@@ -156,7 +171,7 @@ export async function runCards(
       if (!options.dryRun) {
         await doChores(readAnswers(context), context);
       }
-      const { done, reasons } = await look(seen, options.dryRun, context, stopped);
+      const { done, reasons } = await look(seen, options, context, stopped);
       for (const reason of reasons.filter((text) => !problems.has(text))) {
         problems.add(reason);
         context.progress(reason);
@@ -182,6 +197,11 @@ export async function runCards(
         ended.push({ task: done.task, result });
         context.progress(describeResult(done.task, result));
       }
+      // The system starts the new version.
+      if (options.background && ownVersion() !== version) {
+        context.progress("There is a new version of brk, so this one ends.");
+        break;
+      }
       const goesOn = ["retry", "paused", "nothing"].includes(result?.outcome ?? "");
       if (isStopped() || (options.once && !goesOn)) {
         break;
@@ -191,7 +211,7 @@ export async function runCards(
       } else {
         const text = `Nothing to do. Looking again in ${String(Math.round(wait))} seconds.`;
         context.progress(text);
-        sayNow(context.home, "Waits for work", reasons, null);
+        sayNow(context.home, "Waits for work", reasons, null, options.background === true);
         await context.sleep(wait, stopped);
         wait = Math.min(wait * 1.5, LONGEST_WAIT);
         if (isStopped()) {

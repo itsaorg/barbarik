@@ -28,9 +28,26 @@ const answers = (address: string): Promise<boolean> =>
     });
   });
 
-const listen = (address: string): Promise<net.Server | null> =>
+const STOP = "stop";
+const LONGEST_STOP_MS = 60_000;
+
+const listen = (
+  address: string,
+  clients: Set<net.Socket>,
+  onStop: () => void,
+): Promise<net.Server | null> =>
   new Promise((resolve, reject) => {
-    const server = net.createServer((socket) => socket.destroy());
+    const server = net.createServer((socket) => {
+      clients.add(socket);
+      socket.unref();
+      socket.setEncoding("utf8").on("data", (text) => {
+        if (String(text).startsWith(STOP)) {
+          onStop();
+        }
+      });
+      socket.on("error", () => undefined);
+      socket.on("close", () => clients.delete(socket));
+    });
     server.once("error", (error: NodeJS.ErrnoException) => {
       // Windows says EACCES when the pipe belongs to another program.
       if (error.code === "EADDRINUSE" || error.code === "EACCES") {
@@ -46,18 +63,23 @@ const listen = (address: string): Promise<net.Server | null> =>
 
 /**
  * Makes sure that one `brk run` works on this device. The system ends the lock together with the
- * program, also after a crash, so no old lock can stay. Returns how to give it back.
+ * program, also after a crash, so no old lock can stay. Returns how to give it back. Another `brk`
+ * can ask it to stop, because Windows has no polite way to end a program without a window.
  */
-export async function beTheOnlyOne(home: string): Promise<() => Promise<void>> {
+export async function beTheOnlyOne(
+  home: string,
+  onStop: () => void = () => undefined,
+): Promise<() => Promise<void>> {
   const address = addressOf(home);
   const isFile = process.platform !== "win32";
   if (isFile) {
     mkdirSync(path.dirname(address), { recursive: true, mode: 0o700 });
   }
-  let server = await listen(address);
+  const clients = new Set<net.Socket>();
+  let server = await listen(address, clients, onStop);
   if (!server && isFile && !(await answers(address))) {
     rmSync(address, { force: true });
-    server = await listen(address);
+    server = await listen(address, clients, onStop);
   }
   if (!server) {
     throw new CliError(
@@ -76,5 +98,23 @@ export async function beTheOnlyOne(home: string): Promise<() => Promise<void>> {
         }
         resolve();
       });
+      for (const client of clients) {
+        client.destroy();
+      }
     });
 }
+
+/** Asks the `brk run` of this device to stop, and waits for its end. False when it takes longer. */
+export const askToStop = (home: string, longest = LONGEST_STOP_MS): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = net.connect(addressOf(home), () => socket.write(STOP));
+    socket.setTimeout(longest, () => {
+      resolve(false);
+      socket.destroy();
+    });
+    socket.on("error", () => undefined);
+    // The other side hangs up when it ends.
+    socket.on("close", () => {
+      resolve(true);
+    });
+  });
