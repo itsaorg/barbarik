@@ -287,12 +287,6 @@ export interface Card {
   labels: string[];
 }
 
-/** A card with everything that an agent has to know. */
-export interface CardDetails extends Card {
-  body: string;
-  assignees: string[];
-}
-
 /** A claimed card with its branch. `claim` is null when vk gave no id. */
 export interface TakenCard {
   branch: string;
@@ -304,12 +298,39 @@ export interface TakenCard {
 /** The agents that `brk run` can start without a person. */
 export type RunnerId = Exclude<AgentId, "grok">;
 
+/** Something that somebody wrote on GitHub. */
+export interface Said {
+  /** Null when the account is gone. */
+  login: string | null;
+  /** Whether this person may change the repo. Only then it counts as a request. */
+  canWrite: boolean;
+  text: string;
+}
+
+/** What people wrote on a card. */
+export interface Talk {
+  title: string;
+  card: Said;
+  comments: Said[];
+}
+
+/** The Git settings and hooks of a repo, as they were before an agent started. */
+export interface GitLocks {
+  folder: string;
+  config: Buffer;
+  settings: string;
+  hooks: Map<string, Buffer>;
+}
+
 /** One card, and who does it with which limits. */
 export interface Job {
   /** The checkout of the repo that the person watches. */
   root: string;
+  /** The name on GitHub. */
+  repo: string;
   card: Card;
   agent: RunnerId;
+  plan: string;
   config: BrkConfig;
   limits: NonNullable<Allowance["limits"]>;
 }
@@ -329,6 +350,7 @@ export interface AgentTask {
   model: string | null;
   turns: number;
   minutes: number;
+  env: Record<string, string | undefined>;
 }
 
 /** What an agent says at the end. `blocked` means that a person has to answer first. */

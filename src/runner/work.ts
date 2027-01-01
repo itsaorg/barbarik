@@ -3,14 +3,17 @@
 
 import { z } from "zod";
 import { takeCard } from "../cards/take.js";
-import { comment, moveCard, readCard } from "../cards/vk-cards.js";
+import { readTalk } from "../cards/talk.js";
+import { comment, moveCard } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
-import { readGit } from "../git/run.js";
+import { readGit, splitNames } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
 import type { CliContext, Job, SubagentName, TakenCard, WorkResult } from "../types/index.js";
+import { needPerson } from "../rules/person-paths.js";
 import { launchVk } from "../vk/call.js";
 import { findVk } from "../vk/find.js";
 import { startAgent, writeTemp } from "./agents.js";
+import { guardEnv, readLocks, restoreLocks } from "./guard.js";
 import { keepClaim, LEASE_MINUTES } from "./lease.js";
 import { cardPrompt } from "./prompt.js";
 
@@ -39,6 +42,12 @@ function checkWork({ branch, path }: TakenCard, start: string, context: CliConte
   return ask("status", "--porcelain") === "" ? null : "it left changes that are not committed";
 }
 
+/** Asks for a closer look at files that decide what agents and workflows may do. */
+const personNote = (files: string[]): string =>
+  files.length === 0
+    ? ""
+    : `\n## 👤 Needs a person\n\nThese files decide what agents and workflows may do, so this stays a draft until a person has looked at them:\n\n${files.map((file) => `- \`${file}\``).join("\n")}\n`;
+
 /** Lets the agent work, checks the result and opens the pull request. */
 async function finishCard(
   job: Job,
@@ -46,25 +55,33 @@ async function finishCard(
   context: CliContext,
   signal: AbortSignal,
 ): Promise<WorkResult> {
-  const { root, card, agent, limits } = job;
+  const { root, repo, card, agent, limits, config } = job;
   const { path: folder, branch } = taken;
   const failed = (detail: string): WorkResult => ({ outcome: "failed", detail, url: null });
   const start = readGit(folder, ["rev-parse", "HEAD"], context).trim();
   context.progress(`Getting ${folder} ready.`);
   await launchVk(folder, ["setup", "--yes"], any, context, { timeoutMs: LONG, signal });
   const vk = findVk(folder, context).source === "repo" ? "npx --no vk" : "vk";
+  const name = `${repo}#${String(card.number)}`;
+  const talk = readTalk(root, repo, card.number, context);
+  const locks = readLocks(root, context);
   const { answer, reason } = await startAgent(
     agent,
     {
       folder,
-      prompt: cardPrompt(readCard(root, card, context), { branch, vk }),
+      prompt: cardPrompt(talk, { name, branch, vk }),
       model: modelFor(job, taken.role),
       turns: limits.turnsPerRun,
       minutes: limits.minutesPerRun,
+      env: guardEnv(agent, job.plan, context),
     },
     context,
     signal,
   );
+  // Before anything else runs Git here.
+  if (restoreLocks(root, locks, context)) {
+    return failed("it changed the Git settings or hooks of this repo, which are back as they were");
+  }
   if (signal.aborted) {
     return failed("it was stopped");
   }
@@ -84,8 +101,15 @@ async function finishCard(
     return failed(problem);
   }
   const [type = "feature"] = branch.split("/");
-  const body = writeTemp(folder, "pull-request.md", text);
-  const publish = [`gf:${type}:publish`, "--title", title || card.title, "--body-file", body];
+  const files = splitNames(
+    readGit(folder, ["diff", "--name-only", "--no-renames", "-z", `${start}..HEAD`], context),
+  );
+  const person = needPerson(files, config.rules.personPaths);
+  const body = writeTemp(folder, "pull-request.md", `${text.trim()}\n${personNote(person)}`);
+  const publish = [
+    ...[`gf:${type}:publish`, "--title", title || card.title, "--body-file", body],
+    ...(person.length > 0 ? ["--draft"] : []),
+  ];
   const { data } = await launchVk(folder, [...publish, "--yes"], publishSchema, context, {
     timeoutMs: LONG,
     signal,

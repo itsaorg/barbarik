@@ -28,7 +28,7 @@ describe("brk run", () => {
       {
         branch: "feature/8-card-8",
         title: "feat: add done.txt",
-        body: "It adds a file.",
+        body: "It adds a file.\n",
         draft: false,
       },
     ]);
@@ -165,10 +165,10 @@ describe("an agent", () => {
         return Promise.resolve(ended({ status: "SUCCESS", structured_output: done }));
       },
     });
-    const task = { folder, prompt: "Do it", model: null, turns: 5, minutes: 5 };
+    const task = { folder, prompt: "Do it", model: null, turns: 5, minutes: 5, env: {} };
     const result = await startAgent("antigravity", task, context, new AbortController().signal);
     expect(result.answer).toEqual(done);
-    expect(args.join(" ")).toContain("--mode auto");
+    expect(args.join(" ")).toContain("--mode auto --sandbox");
     expect(readFileSync(path.join(folder, ".barbarik/tmp/task.md"), "utf8")).toBe("Do it");
     expect(readFileSync(path.join(folder, ".barbarik/tmp/.gitignore"), "utf8")).toBe("*\n");
   });

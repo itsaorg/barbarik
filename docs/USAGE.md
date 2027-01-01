@@ -291,6 +291,23 @@ flowchart LR
 - It works only for the GitHub account that was signed in when you ran `brk watch add`.
 - Claude Code uses only the settings of the repo, not your own, and no MCP servers.
 
+### What keeps an agent in its place
+
+Anybody can write on a public repo, and an agent reads it. So these locks do not depend on what the agent decides:
+
+| Lock         | What it does                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-ins     | The agent runs without your tokens. `git push`, `gh` and npm are signed out for it, and only for it                                                |
+| Programs     | Claude Code and Antigravity refuse `git push`, `gh`, `npm publish` and web pages. Claude Code also refuses your keys and writes outside the folder |
+| Git          | Git settings and hooks that an agent changed are put back before anything else runs, and nothing is published                                      |
+| Who wrote it | Each text from GitHub is marked with its author. Text from somebody without write access counts as information, not as a request                   |
+| Files        | A change to workflows, hooks, rules or your own `rules.personPaths` opens as a draft, and the pull request names the files                         |
+| Branches     | No agent starts in a repo whose `main` or `develop` takes direct pushes                                                                            |
+
+An agent still runs as you on your computer, so these locks make harm hard, not impossible. The rule on GitHub is the strongest one, and `vk gh:org:ruleset` sets it. If you know the risk and want to work without it, run `brk watch add --unprotected` in that repo.
+
+With a plan that is paid by use, the agent keeps the API key of its own program, because it cannot work without it.
+
 ## 🔍 Hand a change to parikshak
 
 ```bash
@@ -434,6 +451,7 @@ brk device set grok off
 brk device set hours 18:00-09:00 --dry-run
 brk watch add
 brk watch add ../api --yes
+brk watch add --unprotected
 brk watch list
 brk watch remove acme/api
 ```

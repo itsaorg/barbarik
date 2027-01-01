@@ -6,6 +6,7 @@ import { describeCard } from "../cards/match.js";
 import { listReady } from "../cards/vk-cards.js";
 import { AGENTS } from "../device/agents.js";
 import { allowance } from "../rules/allowance.js";
+import { openBranches } from "../rules/protected.js";
 import { trustedConfig } from "../rules/trusted-config.js";
 import { sameRepo, signedInAs } from "../git/github.js";
 import type { Card, CliContext, Device, Job, RunnerId, Seen } from "../types/index.js";
@@ -62,7 +63,7 @@ export function findCards(
 
 /** Who does a card here, or why nobody can. */
 export function planJob(
-  { folder }: Watched,
+  { repo, folder, unprotected }: Watched,
   card: Card,
   device: Device,
   context: CliContext,
@@ -80,5 +81,10 @@ export function planJob(
         : "no agent is allowed by both the repo and you";
     return `${describeCard(card)}: ${reason}.`;
   }
-  return { root: folder, card, agent, config, limits };
+  const open = unprotected ? [] : openBranches(folder, repo, context);
+  if (open.length > 0) {
+    return `${describeCard(card)}: ${open.join(" and ")} of ${repo} can be changed without a pull request, so no agent starts there. Guard them with: vk gh:org:ruleset`;
+  }
+  const plan = agents[agent]?.plan ?? "subscription";
+  return { root: folder, repo, card, agent, plan, config, limits };
 }

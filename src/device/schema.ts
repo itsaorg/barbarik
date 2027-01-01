@@ -52,6 +52,8 @@ export const deviceSchema = z.looseObject({
           .regex(/^[A-Za-z0-9][\w-]*$/, "Use a login of GitHub.")
           .nullable()
           .default(null),
+        // The person took the risk of a repo without branch rules.
+        unprotected: z.boolean().default(false),
       }),
     )
     .default([]),
