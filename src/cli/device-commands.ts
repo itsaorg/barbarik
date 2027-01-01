@@ -4,6 +4,7 @@
 import type { Command } from "commander";
 import { deviceSet, deviceSetup, deviceShow } from "../commands/device.js";
 import { runCards } from "../commands/run.js";
+import { log, pause, resume, serviceStatus } from "../commands/service.js";
 import { setup } from "../commands/setup.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
@@ -44,6 +45,25 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .action((local: { once?: boolean }) =>
       run((options) => runCards({ ...options, ...local }, context)),
     );
+
+  program
+    .command("pause")
+    .description("Start nothing new. The current card finishes")
+    .action(() => run((options) => pause(context, options)));
+  program
+    .command("resume")
+    .description("Let agents start again")
+    .action(() => run((options) => resume(context, options)));
+  program
+    .command("log")
+    .description("Show each run: card, agent, time and result")
+    .option("--last <number>", "How many. Without it: 20")
+    .action((local: { last?: string }) => run(() => log(local, context)));
+  const service = program.command("service").description("Barbarik in the background");
+  service
+    .command("status")
+    .description("Show what Barbarik does, and why something waits")
+    .action(() => run(() => serviceStatus(context)));
 
   const watch = program.command("watch").description("Choose the repos Barbarik may work in");
   watch

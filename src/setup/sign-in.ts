@@ -11,7 +11,7 @@ const shape = z.object({
 });
 
 /** Asks each tool whether it is signed in. vk never shows what the tool answers. */
-const look = (root: string, ids: string[], context: CliContext) =>
+export const askSignIns = (root: string, ids: string[], context: CliContext) =>
   callVk(root, ["machine", "signin", ...ids, "--check"], shape, context, {
     timeoutMs: 300_000,
     allowPartial: true,
@@ -28,14 +28,14 @@ export function signIn(
   isPerson: boolean,
   context: CliContext,
 ): Omit<SetupStep, "id"> {
-  const before = look(root, ids, context);
+  const before = askSignIns(root, ids, context);
   const open = before.filter(
     ({ status }) => status === "signed-out" || (status === "unknown" && isNew),
   );
   if (open.length > 0 && isPerson) {
     runVk(root, ["machine", "signin", ...open.map(({ id }) => id)], context);
   }
-  const after = open.length > 0 && isPerson ? look(root, ids, context) : before;
+  const after = open.length > 0 && isPerson ? askSignIns(root, ids, context) : before;
   const titles = (status: string) => after.filter((tool) => tool.status === status);
   const signedOut = titles("signed-out");
   const parts = [

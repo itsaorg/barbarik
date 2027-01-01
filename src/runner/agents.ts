@@ -8,6 +8,7 @@ import { BRK_FOLDER } from "../config/files.js";
 import { AGENTS } from "../device/agents.js";
 import type { AgentResult, AgentTask, CliContext, LaunchResult, RunnerId } from "../types/index.js";
 import { ANTIGRAVITY_SETTINGS, CLAUDE_SETTINGS } from "./guard.js";
+import { readPause } from "./limits.js";
 
 export const RUNNER_IDS: RunnerId[] = ["claude", "antigravity"];
 
@@ -31,6 +32,7 @@ const ANSWER = JSON.stringify({
 const claudeSchema = z.looseObject({
   is_error: z.boolean().default(false),
   terminal_reason: z.string().nullish(),
+  credential_expires_at: z.string().nullish(),
   result: z.string().nullish(),
   structured_output: z.unknown().optional(),
 });
@@ -96,11 +98,20 @@ const lastWords = ({ stdout, stderr }: LaunchResult): string =>
   (stderr.trim() || stdout.trim()).split(/\r?\n/).slice(-3).join(" ").slice(0, 500);
 
 /** Reads what a program printed. The exit code alone says too little. */
-export function readResult(id: RunnerId, result: LaunchResult): AgentResult {
-  const failed = (reason: string): AgentResult => ({ answer: null, reason });
+export function readResult(id: RunnerId, result: LaunchResult, now = new Date()): AgentResult {
+  let signInEnds: string | undefined;
+  const failed = (reason: string, isAboutCard = false): AgentResult => {
+    const pause = isAboutCard ? null : readPause(reason, now);
+    return {
+      answer: null,
+      reason,
+      ...(pause ? { pause } : {}),
+      ...(signInEnds ? { signInEnds } : {}),
+    };
+  };
   const { title } = AGENTS[id];
   if (result.stopped === "time") {
-    return failed("it took too long");
+    return failed("it took too long", true);
   }
   const json = lastJson(result.stdout);
   let output: unknown;
@@ -111,6 +122,7 @@ export function readResult(id: RunnerId, result: LaunchResult): AgentResult {
       return failed(`${title} gave no answer. ${lastWords(result)}`.trim());
     }
     output = reply.data.structured_output;
+    signInEnds = reply.data.credential_expires_at ?? undefined;
     if (reply.data.terminal_reason === "max_turns") {
       problem = "it used all its turns";
     } else if (reply.data.is_error) {
@@ -131,8 +143,8 @@ export function readResult(id: RunnerId, result: LaunchResult): AgentResult {
   }
   const answer = answerSchema.safeParse(output);
   return answer.success
-    ? { answer: answer.data, reason: "" }
-    : failed(`${title} ended without saying what it did`);
+    ? { answer: answer.data, reason: "", ...(signInEnds ? { signInEnds } : {}) }
+    : failed(`${title} ended without saying what it did`, true);
 }
 
 /** Starts the program of this person, with their own sign-in, and waits until it ends. */
