@@ -81,7 +81,7 @@ describe("brk route", () => {
       model: null,
       skipped: [
         { model: "grok-bot", reason: expect.stringContaining("only a person") as string },
-        { model: "grok-build", reason: "Grok Build is not installed" },
+        { model: "grok-build", reason: "Grok Build CLI is not installed" },
         { model: "haiku", reason: "Claude Code is not installed" },
         { model: "local", reason: expect.stringContaining("does not answer") as string },
       ],

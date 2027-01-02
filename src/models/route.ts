@@ -86,7 +86,7 @@ function whyNoCloud(
     case "grok-build":
       return isOnPath("grok", context) && isRealGrok(root, context)
         ? null
-        : "Grok Build is not installed";
+        : "Grok Build CLI is not installed";
     default:
       return isOnPath("claude", context) ? null : "Claude Code is not installed";
   }

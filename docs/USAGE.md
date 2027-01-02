@@ -658,7 +658,7 @@ flowchart LR
 
 - **Files.** A local model can open only files that Git tracks. It never sees `.envs/`, `data/`, `.env` files, keys or credential files, even when Git tracks them. A link counts as the file behind it.
 - **Reviews.** `parikshak` always gets a cloud model when a change touches money, contracts, sign-in or secrets. `brk` looks for words such as `payment`, `login` or `token` in the file names and the changed lines. That finds too much rather than too little, but it cannot find everything. A file that Git does not track yet also goes to a cloud model.
-- **Tools.** Claude models need Claude Code, and `grok-build` needs xAI's Grok Build. Grok Bot has no command line, so `brk` only names it.
+- **Tools.** Claude models need Claude Code, and `grok-build` needs the Grok Build CLI of xAI. The app Grok Build, which was Cursor, is not enough. Grok Bot has no command line, so `brk` only names it.
 - The exit code is `1` when nothing on the list works.
 
 `brk scout` lets the local model of `chari` answer a question about the repo with three tools that only read. Nothing leaves your machine. The answer comes from a small model, so check it before you rely on it.
