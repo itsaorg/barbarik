@@ -399,7 +399,18 @@ brk ui
 brk ui --no-open
 ```
 
-`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped. Only an update or an installation finishes first, because stopping it halfway could break an app. Press Ctrl+C again to leave at once.
+`brk ui` opens a dashboard for `brk` and `vk`. Barbarik serves it in the background, always at the same address of this device, and it works from any folder and without any repo. When Barbarik does not run, `brk ui` asks and turns it on, as `brk service on` does. A `brk run` in a terminal serves it too.
+
+```mermaid
+flowchart LR
+    U["brk ui"] --> Q{"Does Barbarik run?"}
+    Q -- no --> S["Ask, and start it"]
+    S --> P["Check that it is really Barbarik"]
+    Q -- yes --> P
+    P --> B["Open the browser with a ticket"]
+```
+
+After an update of `brk`, Barbarik ends when no agent is at work, and the system starts the new version within ten minutes. `brk ui` starts it at once. Commands that you started from the page get ten minutes to finish first. `brk service off` stops them, and only lets an update or an installation finish, because stopping it halfway could break an app.
 
 | Page          | What it has                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -429,13 +440,15 @@ flowchart LR
 ```
 
 - A button that installs or updates something asks once more. They run one after the other, and the corner of the page shows how far they are.
-- Commands run in the folder that you choose at the top: the one where `brk ui` started, or a repo on your watch list. Other folders are refused.
+- Commands run in the folder that you choose at the top: a repo on your watch list, or your home folder when the list is empty. Other folders are refused.
 - The page can start only commands that `vk` and `brk` have, with options that they know. No shell is used, and a value never counts as an option.
 - A text such as a review goes into a file that is deleted after the command. Tokens in the output are hidden.
 - A command that needs you in a terminal is only shown for copying.
 
-- Only this device can open it, and only with the key in the address. The key is new at every start.
-- The browser gets an address that works once. `--no-open` opens nothing and only shows the address.
+- Only this device can open it, and only you. `brk ui` gives the browser an address that works once, within a minute. `--no-open` opens nothing and only shows that address.
+- Each tab gets a key of its own. It ends 12 hours after you close the tab, and when Barbarik starts again.
+- The secret behind it is in `~/.barbarik/page.json`, which only you can read. It is new at every start and never sent. The agents may not read that folder.
+- Before `brk ui` opens the browser, the page has to prove that it knows the secret. So no other program can pass for it.
 - It refuses requests from other websites, and loads nothing from the internet.
 - The pages are a Next.js app in `dashboard/`. They are built before a release, so your computer needs no Next.js. In a checkout of this repo, build them with `npm run dashboard:build`.
 

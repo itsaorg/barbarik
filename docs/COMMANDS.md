@@ -37,7 +37,7 @@ New here? Start with the [step-by-step guide](GUIDE.md). [USAGE.md](USAGE.md) ex
 | [`brk pause`](#brk-pause) | Start nothing new. The current card finishes |
 | [`brk resume`](#brk-resume) | Let agents start again |
 | [`brk log`](#brk-log) | Show each run: card, agent, time and result |
-| [`brk ui`](#brk-ui) | Control vk and brk from a page of this device |
+| [`brk ui`](#brk-ui) | Open the dashboard for vk and brk in your browser |
 | [`brk updates list`](#brk-updates-list) | Show what the last look found |
 | [`brk updates check`](#brk-updates-check) | Look for newer versions now. It installs nothing |
 | [`brk updates install`](#brk-updates-install) | Install the updates that you name |
@@ -360,7 +360,7 @@ brk log --last 50 --json
 
 ### brk ui
 
-Control vk and brk from a page of this device.
+Open the dashboard for vk and brk in your browser.
 
 ⌨️ Needs a person in a terminal
 
@@ -370,7 +370,7 @@ brk ui [options]
 
 | Takes | Needed | What it is |
 | --- | --- | --- |
-| `--no-open` | No | Only say the address |
+| `--no-open` | No | Only say the address, which works once |
 
 ```bash
 brk ui

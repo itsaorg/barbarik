@@ -1,16 +1,18 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { z } from "zod";
 import { CliError } from "../cli/cli-error.js";
 import type { Page, PageActions, PageServer } from "../types/index.js";
+import { newSecret, prove, ticketCheck } from "./door.js";
 import { contentRules } from "./pages.js";
 
 const HOST = "127.0.0.1";
-const TICKET_MS = 60_000;
+/** An open page asks every few seconds, so only a closed one gets this old. */
+const SESSION_MS = 12 * 60 * 60_000;
 const JSON_TYPE = "application/json; charset=utf-8";
 const MAX_BODY = 1024 * 1024;
 const HEADERS = {
@@ -47,23 +49,60 @@ async function readBody(request: http.IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(parts).toString("utf8"));
 }
 
-const newKey = (): string => randomBytes(32).toString("base64url");
-const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
-/** Takes the same time for every wrong key. */
-const isSame = (a: string, b: string): boolean => timingSafeEqual(digest(a), digest(b));
+const digest = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/** Opens the first port that is free. */
+async function listen(server: http.Server, ports: number[]): Promise<void> {
+  for (const [at, port] of ports.entries()) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(port, HOST, () => {
+          server.off("error", reject);
+          resolve();
+        });
+      });
+      return;
+    } catch (error) {
+      const { code = "" } = error as NodeJS.ErrnoException;
+      // Windows says EACCES for a port that it keeps for itself.
+      if (!["EADDRINUSE", "EACCES"].includes(code) || at === ports.length - 1) {
+        throw error;
+      }
+    }
+  }
+}
 
 /**
- * Serves the page to this device only, because it can run commands. Three things keep others out: the address `127.0.0.1`, a
- * key that is new at every start, and a check that the browser asks for this page itself. A
- * website can neither send the header with the key nor take over the name of this address.
+ * Serves the page to this device only, because it can run commands. These things keep others out:
+ * the address `127.0.0.1`, a ticket that only this person can make and that works once, a key for
+ * each browser tab, and a check that the browser asks for this page itself. A website can neither
+ * send the header with the key nor take over the name of this address.
  */
 export async function servePage(
   actions: PageActions,
   pages: Map<string, Page>,
+  { ports, secret }: { ports: number[]; secret: string },
 ): Promise<PageServer> {
-  const key = newKey();
-  const tickets = new Map<string, number>();
+  /** When each key was used last. Only a digest is kept, so looking one up tells nothing. */
+  const sessions = new Map<string, number>();
+  const isTicket = ticketCheck(secret);
   let origin = "";
+
+  const isKey = (key: string): boolean => {
+    const now = Date.now();
+    for (const [id, last] of sessions) {
+      if (now - last > SESSION_MS) {
+        sessions.delete(id);
+      }
+    }
+    const id = digest(key);
+    if (!sessions.has(id)) {
+      return false;
+    }
+    sessions.set(id, now);
+    return true;
+  };
 
   const reply = async (
     request: http.IncomingMessage,
@@ -80,23 +119,29 @@ export async function servePage(
       (headers.origin !== undefined && headers.origin !== origin) ||
       (site !== undefined && site !== "same-origin" && site !== "none")
     ) {
-      return json(403, { error: "Only the page of brk ui may ask here." });
+      return json(403, { error: "Only the page of brk may ask here." });
     }
     // Next.js first looks whether a page is there, and adds a question when it loads a part of it.
     const page = pages.get(url.replace(/\?.*$/, ""));
     if (page && (method === "GET" || method === "HEAD")) {
       return [200, page.type, page.body, page.rules];
     }
+    // `brk ui` asks this before it opens the browser, so no other program can pass for the page.
+    const [, question] = /^\/api\/hello\/([\w-]{43})$/.exec(url) ?? [];
+    if (method === "GET" && question !== undefined) {
+      return json(200, { proof: prove(secret, "hello", question) });
+    }
     const given = String(headers["x-brk-key"] ?? "");
     if (method === "POST" && url === "/api/enter") {
-      const ends = tickets.get(given) ?? 0;
-      tickets.delete(given);
-      return ends > Date.now()
-        ? json(200, { key })
-        : json(401, { error: "This address worked only once. Open the one in the terminal." });
+      if (!isTicket(given)) {
+        return json(401, { error: "This address worked only once. Get a new one with: brk ui" });
+      }
+      const key = newSecret();
+      sessions.set(digest(key), Date.now());
+      return json(200, { key });
     }
-    if (!isSame(given, key)) {
-      return json(401, { error: "The key is missing or old. Open the address in the terminal." });
+    if (!isKey(given)) {
+      return json(401, { error: "This page is not signed in, or not any more. Run: brk ui" });
     }
     if (method === "GET" && url === "/api/state") {
       return json(200, actions.state());
@@ -147,18 +192,11 @@ export async function servePage(
           .end(body);
       });
   });
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, HOST, resolve);
-  });
-  origin = `http://${HOST}:${String((server.address() as AddressInfo).port)}`;
+  await listen(server, ports);
+  const { port } = server.address() as AddressInfo;
+  origin = `http://${HOST}:${String(port)}`;
   return {
-    address: `${origin}/#key=${key}`,
-    ticketAddress: () => {
-      const ticket = newKey();
-      tickets.set(ticket, Date.now() + TICKET_MS);
-      return `${origin}/#ticket=${ticket}`;
-    },
+    port,
     close: () =>
       new Promise((resolve) => {
         server.close(() => {

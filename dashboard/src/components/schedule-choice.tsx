@@ -29,7 +29,7 @@ export function ScheduleChoice({ state: { status, device } }: { state: PanelStat
     <div className="settings">
       <Setting
         title="Start at the login"
-        about="Barbarik then runs in the background, without a window. It looks for updates, and your agents work if you allowed some."
+        about="Barbarik then runs in the background, without a window. It serves this page, looks for updates, and your agents work if you allowed some. When you turn it off, this page ends too. Get it back with: brk ui"
       >
         <Switch
           label="Start at the login"

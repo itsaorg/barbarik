@@ -813,7 +813,7 @@ export interface PageJobs {
   list: () => Omit<PageJob, "output" | "data">[];
   stop: (id: number) => void;
   /** Starts nothing new, and waits for updates and installations. Says so first when one runs. */
-  finishInstalls: (onWait: () => void) => Promise<void>;
+  finish: (isAll: boolean, onWait: () => void) => Promise<void>;
   stopAll: () => Promise<void>;
 }
 
@@ -873,9 +873,21 @@ export interface PageActions {
 
 /** A server that runs, and how to end it. */
 export interface PageServer {
-  /** The address with the key, for the terminal of the person. */
-  address: string;
-  /** An address that works once and not for long, because other programs can see it. */
-  ticketAddress: () => string;
+  port: number;
   close: () => Promise<void>;
 }
+
+/** Where the page is, and the secret that opens it. It lies in the home folder. */
+export interface PageDoor {
+  port: number;
+  secret: string;
+}
+
+/** The page with its commands. After an update, `end` also waits for commands that only look. */
+export interface Panel {
+  port: number;
+  end: (isUpdate: boolean) => Promise<void>;
+}
+
+/** The thread that serves the page. */
+export type PageThread = Pick<Panel, "end">;

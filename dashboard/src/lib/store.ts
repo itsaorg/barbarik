@@ -139,7 +139,7 @@ export async function refresh(): Promise<void> {
     update({
       problem:
         error instanceof TypeError
-          ? "brk ui has ended, so these numbers are old. The agents go on. Start it again with: brk ui"
+          ? "Barbarik has ended, or it starts again after an update. These numbers are old. Open the page again with: brk ui"
           : error instanceof Error
             ? error.message
             : String(error),
@@ -153,17 +153,13 @@ export async function setPaused(isPaused: boolean): Promise<void> {
   await refresh();
 }
 
-/** The address holds the key only until here, so it stays out of the history and of screenshots. */
+/** The address holds the ticket only until here, so it stays out of the history and of screenshots. */
 async function readKey(): Promise<void> {
   const [kind, secret] = location.hash.slice(1).split("=");
-  if (!secret || (kind !== "key" && kind !== "ticket")) {
+  if (!secret || kind !== "ticket") {
     return;
   }
   history.replaceState(null, "", location.pathname);
-  if (kind === "key") {
-    setKey(secret);
-    return;
-  }
   await ask<{ key: string }>("/api/enter", "POST", { secret }).then(
     ({ key }) => {
       setKey(key);

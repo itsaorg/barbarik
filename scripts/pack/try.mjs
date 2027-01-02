@@ -9,9 +9,18 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const source = fileURLToPath(new URL("../../", import.meta.url));
@@ -39,21 +48,40 @@ function expect(what, right) {
   console.log(`ok ${what}`);
 }
 
-/** Starts `brk ui`, and gets each page with everything that is written in it. */
+/** Starts Barbarik, signs in with `brk ui`, and gets each page with everything that is written in it. */
 async function tryPages(main) {
-  const child = spawn(process.execPath, [main, "ui", "--no-open"], { cwd });
+  // A home folder of its own, so that nothing of this person is read or changed.
+  const home = path.join(cwd, "home");
+  mkdirSync(path.join(home, ".barbarik"), { recursive: true });
+  writeFileSync(path.join(home, ".barbarik", "device.json"), JSON.stringify({ updates: "off" }));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const child = spawn(process.execPath, [main, "run", "--background"], {
+    cwd: home,
+    env,
+    stdio: "ignore",
+  });
   try {
-    const origin = await new Promise((resolve, reject) => {
-      let text = "";
-      child.stderr.on("data", (part) => {
-        text += part;
-        const found = /(http:\/\/127\.0\.0\.1:\d+)\//.exec(text);
-        if (found) {
-          resolve(found[1]);
-        }
-      });
-      child.on("exit", () => reject(new Error(`brk ui ended: ${text}`)));
+    for (let tries = 0; !existsSync(path.join(home, ".barbarik", "page.json")); tries++) {
+      if (tries > 300 || child.exitCode !== null) {
+        const log = path.join(home, ".barbarik", "service.log");
+        throw new Error(`No page. ${existsSync(log) ? readFileSync(log, "utf8") : ""}`);
+      }
+      await setTimeout(100);
+    }
+    const { status: code, stdout } = spawnSync(process.execPath, [main, "ui", "--no-open"], {
+      cwd: home,
+      env,
+      encoding: "utf8",
     });
+    const [, origin, ticket] = /(http:\/\/127\.0\.0\.1:\d+)\/#ticket=(\S+)/.exec(stdout) ?? [];
+    expect("brk ui gives an address", code === 0 && origin !== undefined);
+    const enter = () =>
+      fetch(`${origin}/api/enter`, { method: "POST", headers: { "x-brk-key": ticket } });
+    const { key } = await (await enter()).json();
+    const look = (headers) => fetch(`${origin}/api/state`, { headers });
+    expect("the page opens with it", (await look({ "x-brk-key": key })).status === 200);
+    expect("the address works only once", (await enter()).status === 401);
+    expect("the page needs a key", (await look({})).status === 401);
     const loaded = new Set();
     for (const page of ["/", "/work/", "/agents/", "/tools/", "/tools/git/", "/computer/"]) {
       const response = await fetch(origin + page);
