@@ -1,8 +1,9 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { getFileInfo } from "prettier";
 import { describe, expect, it, vi } from "vitest";
 import { readResult, startAgent } from "../../src/runner/agents.js";
 import { keepClaim } from "../../src/runner/lease.js";
@@ -181,7 +182,12 @@ describe("an agent", () => {
     const result = await startAgent("antigravity", task, context, new AbortController().signal);
     expect(result.answer).toEqual(done);
     expect(args.join(" ")).toContain("--mode auto --sandbox");
-    expect(readFileSync(path.join(folder, ".barbarik/tmp/task.md"), "utf8")).toBe("Do it");
+    const temp = path.join(folder, ".barbarik/tmp");
+    expect(readFileSync(path.join(temp, "task.txt"), "utf8")).toBe("Do it");
+    // Prettier does not read the .gitignore in that folder, and would stop the commit.
+    for (const name of readdirSync(temp)) {
+      expect((await getFileInfo(path.join(temp, name))).inferredParser, name).toBeNull();
+    }
     expect(readFileSync(path.join(folder, ".barbarik/tmp/.gitignore"), "utf8")).toBe("*\n");
   });
 
