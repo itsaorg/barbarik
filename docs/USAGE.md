@@ -746,9 +746,11 @@ flowchart LR
 | `claude`, `antigravity`, `grok`           | `subscription`, `api`, `free`, or `off`                   |
 | `claude.runs` and the same for the others | Runs a day                                                |
 | `minutes`, `turns`                        | The longest a run may take                                |
-| `at-once`                                 | Runs at the same time. The default is `1`                 |
+| `at-once`                                 | Agents at the same time, each in its own repo. First `1`  |
 | `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
 
+- With `at-once` above `1`, `brk run` starts more agents, but only one in each repo. While it works, `brk` looks at nothing else there, because an agent could have changed the Git settings or hooks, and those are checked when it ends. A card without an agent goes to one that is free.
+- Updates and the regular clean-up wait until no agent works.
 - `brk watch add` puts the repo that you are in on a list. `brk run` only touches repos on this list.
 - With `--yes`, `brk device setup` allows every installed agent four runs a day.
 - When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
