@@ -17,12 +17,21 @@ export const SETTINGS = [
   ...AGENT_IDS.flatMap((id) => [id, `${id}.runs`]),
   ...Object.keys(LIMITS),
   "hours",
+  "updates",
 ];
+const TIMES = ["day", "week", "month", "off"] as const;
 
 /** Changes one setting. `parseDevice` checks the number or time afterwards. */
 export function changeSetting(device: Device, name: string, value: string): Device {
   if (name === "hours") {
     return { ...device, hours: value === "any" ? null : value };
+  }
+  if (name === "updates") {
+    const updates = TIMES.find((time) => time === value);
+    if (!updates) {
+      throw new CliError(`Use ${TIMES.join(", ")} for updates.`);
+    }
+    return { ...device, updates };
   }
   if (Object.hasOwn(LIMITS, name)) {
     const key = LIMITS[name as keyof typeof LIMITS];

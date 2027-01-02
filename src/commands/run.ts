@@ -5,7 +5,7 @@ import process from "node:process";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
 import { AGENTS } from "../device/agents.js";
-import { readDevice } from "../device/profile.js";
+import { parseDevice, readDevice } from "../device/profile.js";
 import { RUNNER_IDS } from "../runner/agents.js";
 import { readJournal, updateJournal } from "../runner/journal.js";
 import { isInHours, showTime } from "../runner/limits.js";
@@ -41,9 +41,15 @@ const MARKS: Record<WorkResult["outcome"], string> = {
   stopped: "✋",
 };
 
-/** The answers of the person. Without them, nothing may start. */
-function readAnswers(context: CliContext): Device {
+/**
+ * The answers of the person. Without them, no agent may start. In the background, Barbarik runs
+ * anyway, because it also looks for updates.
+ */
+function readAnswers(context: CliContext, background = false): Device {
   const device = readDevice(context.home);
+  if (background) {
+    return device ?? parseDevice({}, "An empty device");
+  }
   if (!device) {
     throw new CliError("Say first what agents may use on this device. Run: brk device setup");
   }
@@ -81,7 +87,10 @@ function endPauses(context: CliContext): void {
 }
 
 /** Why nothing may start at all, or null. */
-function whyNothing({ hours }: Device, context: CliContext): string | null {
+function whyNothing({ hours, watched }: Device, context: CliContext): string | null {
+  if (watched.length === 0) {
+    return "No repo is watched, so no agent starts. Add one with: brk watch add";
+  }
   const { pausedSince } = readJournal(context.home);
   if (pausedSince !== null) {
     return `Paused since ${showTime(new Date(pausedSince), new Date(pausedSince))}. Go on with: brk resume`;
@@ -97,7 +106,7 @@ async function look(
   stopped: AbortSignal,
 ): Promise<Looked> {
   const isDry = options.dryRun;
-  const device = readAnswers(context);
+  const device = readAnswers(context, options.background);
   const nothing = whyNothing(device, context);
   if (nothing !== null) {
     return { done: null, reasons: [nothing] };
@@ -163,13 +172,15 @@ export async function runCards(
   const ended: { task: Task; result: WorkResult }[] = [];
   const problems = new Set<string>();
   let wait = FIRST_WAIT;
+  let isStart = true;
   try {
     if (!options.dryRun) {
       recover(context);
     }
     for (;;) {
       if (!options.dryRun) {
-        await doChores(readAnswers(context), context);
+        await doChores(readAnswers(context, options.background), context, isStart);
+        isStart = false;
       }
       const { done, reasons } = await look(seen, options, context, stopped);
       for (const reason of reasons.filter((text) => !problems.has(text))) {

@@ -55,6 +55,7 @@ describe("brk device", () => {
       limits: { minutesPerRun: 60, turnsPerRun: 100, atOnce: 1 },
       atLogin: null,
       hours: "09:00-18:00",
+      updates: "day",
       watched: [],
     });
     expect(existsSync(path.join(context.cwd, ".barbarik"))).toBe(false);
@@ -101,6 +102,7 @@ describe("brk device", () => {
       ["claude.runs", "many", /claude\.runsPerDay/],
       ["turns", "0", /limits\.turnsPerRun/],
       ["hours", "25:00-26:00", /two times/],
+      ["updates", "hourly", /day, week, month, off/],
       ["claude", "gold", /subscription, api, free or off/],
       ["codex", "api", /no setting "codex"/],
       ["constructor", "1", /no setting/],

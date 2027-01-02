@@ -183,8 +183,9 @@ export const TOOL_PAGES: readonly ToolPage[] = [
   },
   {
     id: "grok",
-    title: "Grok Build",
-    story: "An optional agent of xAI. It needs a paid plan, and nothing else depends on it.",
+    title: "Grok Build CLI",
+    story:
+      "An optional agent of xAI for the terminal. It needs a paid plan, and nothing else depends on it. The app Grok Build, which was Cursor, is under Apps.",
     actions: [install("grok-build"), signIn("grok-build"), update("grok-build")],
     checks: /grok/,
     commands: /^brk (?:dispatch|device|route|next|claim|host)/,

@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AppWindow,
   Bot,
   Cpu,
   KanbanSquare,
@@ -14,6 +15,8 @@ import {
   Moon,
   Pause,
   Play,
+  RefreshCw,
+  Settings,
   Sun,
   TerminalSquare,
   Wrench,
@@ -21,6 +24,7 @@ import {
 import { baseName } from "@/lib/format";
 import { chooseFolder, openCommand, setPaused, start, usePanel } from "@/lib/store";
 import { CommandSheet } from "./command-sheet";
+import { Dock } from "./dock";
 import { Badge, type Tone } from "./ui";
 
 const PAGES = [
@@ -28,8 +32,11 @@ const PAGES = [
   { href: "/work/", title: "Work", Icon: KanbanSquare },
   { href: "/agents/", title: "Agents", Icon: Bot },
   { href: "/tools/", title: "Tools", Icon: Wrench },
+  { href: "/apps/", title: "Apps", Icon: AppWindow },
+  { href: "/updates/", title: "Updates", Icon: RefreshCw },
   { href: "/computer/", title: "This computer", Icon: Cpu },
   { href: "/commands/", title: "Commands", Icon: TerminalSquare },
+  { href: "/settings/", title: "Settings", Icon: Settings },
 ] as const;
 
 const THEME = "theme";
@@ -122,6 +129,14 @@ function AgentSwitch() {
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const problem = usePanel((panel) => panel.problem);
+  const isOld = usePanel((panel) => panel.state?.isOld ?? false);
+  const updates = usePanel((panel) =>
+    panel.state
+      ? panel.state.updates.updates.filter(
+          ({ id, latest }) => panel.state?.updates.skipped[id] !== latest,
+        ).length
+      : 0,
+  );
   useEffect(() => {
     const theme = localStorage.getItem(THEME);
     if (theme === "light" || theme === "dark") {
@@ -153,6 +168,11 @@ export function Shell({ children }: { children: ReactNode }) {
             >
               <Icon aria-hidden />
               <span>{title}</span>
+              {href === "/updates/" && updates > 0 && (
+                <b className="count" aria-label={`${String(updates)} ready`}>
+                  {updates}
+                </b>
+              )}
             </Link>
           ))}
         </nav>
@@ -172,8 +192,14 @@ export function Shell({ children }: { children: ReactNode }) {
             {problem}
           </p>
         )}
+        {isOld && (
+          <p className="problem" role="alert">
+            brk has a new version. End brk ui in its terminal, and start it again to see it.
+          </p>
+        )}
         <main id="main">{children}</main>
       </div>
+      <Dock />
       <CommandSheet />
     </div>
   );

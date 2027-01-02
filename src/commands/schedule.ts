@@ -35,9 +35,13 @@ function findPlace(context: CliContext) {
 export function scheduleList(context: CliContext): CommandResult {
   const { root, repo, known } = findPlace(context);
   const { chores } = readJournal(context.home);
-  const device = (Object.keys(CHORES) as Chore[]).map((name) => ({
-    ...{ name, ...CHORES[name], lastRun: chores[name]?.at ?? null },
-  }));
+  const updates = readDevice(context.home)?.updates ?? "day";
+  const device = (Object.keys(CHORES) as Chore[])
+    .filter((name) => name !== "updates" || updates !== "off")
+    .map((name) => ({
+      ...{ name, ...CHORES[name], lastRun: chores[name]?.at ?? null },
+      ...(name === "updates" ? { every: updates } : {}),
+    }));
   const merged = trustedSchedules(root, context);
   const marks = repo === null ? new Map<string, { at: string }>() : readMarks(root, context);
   const own = [...new Map([...localSchedules(root), ...merged])].map(([name, schedule]) => ({

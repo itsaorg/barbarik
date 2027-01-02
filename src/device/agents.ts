@@ -7,7 +7,7 @@ import type { AgentId } from "../types/index.js";
 export const AGENTS: Record<AgentId, { title: string; command: string; vkTool: string }> = {
   claude: { title: "Claude Code", command: "claude", vkTool: "claude-cli" },
   antigravity: { title: "Antigravity", command: "agy", vkTool: "agy-cli" },
-  grok: { title: "Grok Build", command: "grok", vkTool: "grok-build" },
+  grok: { title: "Grok Build CLI", command: "grok", vkTool: "grok-build" },
 };
 
 export const AGENT_IDS = Object.keys(AGENTS) as AgentId[];

@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { isDue, readMarks, setMark } from "../../src/schedules/marker.js";
 import { periodOf } from "../../src/schedules/period.js";
 import { buildScheduleSchema, scheduleSchema } from "../../src/schedules/schema.js";
@@ -196,31 +196,30 @@ describe("a schedule that is on", () => {
 });
 
 describe("the regular work of the device", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("names sign-ins that ended and new versions, once a day and a week", async () => {
-    const ask = vi.fn(() => Promise.resolve(Response.json({ version: "99.0.0" })));
-    vi.stubGlobal("fetch", ask);
+  it("names sign-ins that ended and new versions, once a day", async () => {
     const board = fakeBoard([], undefined, { chores: true });
     board.change((state) => {
       state.signIns = [{ id: "claude", title: "Claude Code", status: "signed-out" }];
+      state.items = [
+        ...[
+          { id: "vlc", title: "VLC", kind: "app", version: "3.0", latest: "3.1", hasUpdate: true },
+        ],
+      ];
     });
     await board.brk(["run", "--once"]);
     const { data } = await board.brk(["service", "status"]);
     expect(data.notes).toContain(
       "Claude Code is not signed in. Sign in with: vk machine signin claude",
     );
-    expect(String(data.notes)).toMatch(/brk 99\.0\.0 is out/);
-    const before = ask.mock.calls.length;
+    expect(data.notes).toContain("1 update is ready. See: brk updates list");
+    const looks = () => board.vkCalls().filter((call) => call.startsWith("machine list")).length;
+    expect(looks()).toBe(1);
     await board.brk(["run", "--once"]);
-    expect(ask).toHaveBeenCalledTimes(before);
+    expect(looks()).toBe(1);
     expect(board.agentCalls).toEqual([]);
   });
 
   it("removes only folders that are merged and that nobody changed", async () => {
-    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed")));
     const board = fakeBoard([], undefined, { chores: true });
     const keep = tempTree({ "precious.txt": "keep me" });
     const make = (name: string, number: number) => {
