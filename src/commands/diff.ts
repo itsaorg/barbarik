@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BRK_FOLDER } from "../config/files.js";
+import { checkRepoVersion } from "../config/load.js";
 import { readChange } from "../git/change.js";
 import type { CliContext, CommandResult, GlobalOptions } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
@@ -14,6 +15,7 @@ export function diff(
   options: GlobalOptions & { base?: string },
 ): CommandResult {
   const root = findRepoRoot(context.cwd);
+  checkRepoVersion(root);
   const { base, text, files, untracked } = readChange(root, options.base, context);
   const file = `${BRK_FOLDER}/tmp/review.diff`;
   const data = { base, file, files, untracked, dryRun: options.dryRun };

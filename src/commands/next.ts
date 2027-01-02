@@ -4,6 +4,7 @@
 import { describeCard, fits } from "../cards/match.js";
 import { listReady } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
+import { checkRepoVersion } from "../config/load.js";
 import type { Card, CliContext, CommandResult, Who } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
 import { repoName } from "../vk/repo-name.js";
@@ -28,6 +29,7 @@ export async function next(
   context: CliContext,
 ): Promise<CommandResult> {
   const root = findRepoRoot(context.cwd);
+  checkRepoVersion(root);
   const seconds = readMinutes(options.timeout) * 60;
   const repo = options.all ? null : repoName(root, context);
   const mine = (card: Card) =>

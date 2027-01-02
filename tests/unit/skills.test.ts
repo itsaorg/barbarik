@@ -80,3 +80,9 @@ it("is described in the README", () => {
   );
   expect(missing).toEqual([]);
 });
+
+it("does not tell brk-add to pin @itsaorg/barbarik in package.json", () => {
+  const add = deviceSkills().find(({ name }) => name === "brk-add")?.content ?? "";
+  expect(add).not.toContain("--save-dev @itsaorg/vishwakarma @itsaorg/barbarik");
+  expect(add).toContain("minVersion");
+});

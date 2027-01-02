@@ -116,7 +116,15 @@ brk tools
 
 `brk info` shows the repo, the config, the models of each subagent, which copy of `brk` runs, and which copy of `vk` it calls.
 
-When a repo pins Barbarik in `node_modules`, the global `brk` hands over to that copy, so everybody in the repo gets the same version. Outside a Git repo, only a copy in the folder that you are in counts.
+`brk` runs as one global program, and a repo only holds its own rules, skills and schedules. To require a minimum version of `brk` without adding it to `package.json`, set `minVersion` in `.barbarik/brk.json`. An older global `brk` refuses with exit code `2` and gives the update command.
+
+If an older repo still pins `@itsaorg/barbarik` in `node_modules`, the global `brk` still hands over to that copy so it keeps working. Outside a Git repo, only a copy in the folder that you are in counts.
+
+| Global (on your device)                                       | Repo (committed in the repo)                              |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
+| The `brk` CLI (`npm install --global @itsaorg/barbarik`)      | `.barbarik/brk.json` (`minVersion`, `subagents`, `rules`) |
+| Device answers, watch list, logs and reviews (`~/.barbarik/`) | `.barbarik/schedules/`                                    |
+| Device skills: `/brk-new`, `/brk-add`, `/brk-status`          | Subagents, skills, `AGENTS.md` and `CLAUDE.md`            |
 
 ```mermaid
 flowchart LR
@@ -164,7 +172,7 @@ brk host skills --yes --json
 
 `/brk-new` starts a project, `/brk-add` adds Barbarik to a repo, and `/brk-status` shows where your work stands. They go to `~/.claude/skills/` for Claude Code and `~/.gemini/config/skills/` for Antigravity. A skill with the same name that you wrote yourself stays.
 
-Only these three are global. In Claude Code a global skill wins over one of the repo with the same name, so a global `/sankalpa` would replace the version that the repo pins.
+Only these three are global. In Claude Code a global skill wins over one of the repo with the same name, so a global `/sankalpa` would replace the repo's own version.
 
 What each subagent may do:
 
@@ -776,8 +784,9 @@ flowchart LR
 - `runsPerDay`, `minutesPerRun`, `turnsPerRun` and `atOnce` are limits. When repo and person both set one, the lower one counts. A repo that leaves one out has no say in it.
 - An agent works only when the repo lists it and you allowed it. Without `agents`, a repo allows all three.
 - `personPaths` needs a person for a file, a folder with everything in it, or a pattern. In a pattern, `*` stays in one folder and `**` does not.
-- Workflows, `vk.json` and `brk.json` always need a person. When the config of `vk` is in `package.json`, add that file.
-- The rules come from the default branch on origin, so a pull request cannot loosen the rules that it is checked with. When origin cannot be reached, `brk` stops and does not guess.
+- Workflows, `vk.json`, `brk.json`, schedules, `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/`, `.agents/agents/` and `.claude/agents/` always need a person. When the config of `vk` is in `package.json`, add that file.
+- The rules and schedules come from the default branch on origin, so a pull request cannot loosen the limits that it is checked with.
+- The written rules (`AGENTS.md`, `CLAUDE.md`), subagents and skills that an agent runs under come from the commit where the branch left its base branch on origin (`git merge-base HEAD origin/<base>`). Swapped files stay out of commits and are restored afterwards, or from `HEAD` before the next run if a run is cut off. When origin cannot be reached, `brk` stops and does not guess.
 
 `brk run` takes its agents and limits from here.
 
@@ -855,7 +864,7 @@ The config is `.barbarik/brk.json`. A repo without one gets the defaults, and so
 }
 ```
 
-[Rules of a repo](#-rules-of-a-repo) has the `rules` part. `models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
+[Rules of a repo](#-rules-of-a-repo) has the `rules` part. You can also set `"minVersion": "0.6.2"` to name the oldest `brk` that this repo works with. An older global `brk` refuses, exits with `2`, and gives the update command. `models` is an order: the first model that fits the machine and the task is the one to use. `local` stands for the local model that fits. `brk route` [chooses between them](#-choose-a-model).
 
 A wrong config stops every command, and the message names the file, the field and the reason:
 
