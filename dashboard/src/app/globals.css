@@ -1244,6 +1244,15 @@ thead th {
   min-height: 0;
 }
 
+.tool-foot {
+  flex-wrap: wrap;
+}
+
+.tool-foot .item-actions > .quiet,
+.tool-foot .sure-box {
+  flex-basis: 100%;
+}
+
 .tool-foot button {
   position: relative;
   padding: 0.3rem 0.8rem;
@@ -1307,6 +1316,32 @@ thead th {
 .item button,
 .update button {
   padding: 0.35rem 0.8rem;
+}
+
+/* Its parts take their places in the card, so that the preview can be as wide as the card. */
+.item-actions {
+  display: contents;
+}
+
+.item-actions > button {
+  grid-column: 3;
+}
+
+/* With two buttons they stand one above the other, beside the text. */
+.item:has(.item-actions > button + button) > .letters,
+.item:has(.item-actions > button + button) > .item-text {
+  grid-row: span 2;
+}
+
+.item-actions > .quiet,
+.item-actions > .sure-box {
+  grid-column: 1 / -1;
+}
+
+.sure-box {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
 }
 
 .item > a {

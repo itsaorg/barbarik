@@ -15,9 +15,11 @@ import {
   showLine,
   slug,
 } from "../src/lib/format";
+import { actionsOf, whyItStays } from "../src/lib/inventory";
 import { STEPS } from "../src/lib/steps";
+import { manualOf } from "../src/lib/tasks";
 import { commandsOf, TOOL_PAGES } from "../src/lib/tools";
-import type { Card, CommandInfo } from "../src/lib/types";
+import type { Card, CommandInfo, Item } from "../src/lib/types";
 
 describe("the texts of the pages", () => {
   it("show times and sizes in one short unit", () => {
@@ -46,6 +48,45 @@ describe("the texts of the pages", () => {
     expect(isGitHub("javascript:alert(1)")).toBe(false);
     expect(showLine(["vk", "git:commit", "two words"])).toBe('vk git:commit "two words"');
     expect([baseName("C:\\work\\app"), baseName("/work/app/")]).toEqual(["app", "app"]);
+  });
+});
+
+describe("the buttons of an item", () => {
+  const item = (more: Partial<Item>): Item => ({
+    ...{ id: "vlc", title: "VLC", about: "", category: "media", kind: "app", isInstalled: true },
+    ...{ version: "1", latest: null, hasUpdate: false, source: "winget", canInstall: true },
+    ...{ page: "", canUninstall: true },
+    ...more,
+  });
+
+  it("offer what fits how it is on this computer", () => {
+    expect(actionsOf(item({ isInstalled: false }))).toEqual(["install"]);
+    expect(actionsOf(item({ isInstalled: false, canInstall: false }))).toEqual([]);
+    expect(actionsOf(item({}))).toEqual(["uninstall"]);
+    expect(actionsOf(item({ hasUpdate: true }))).toEqual(["update", "uninstall"]);
+    // An older vk says nothing about removing.
+    const old = item({});
+    delete old.canUninstall;
+    expect(actionsOf(old)).toEqual([]);
+    expect(whyItStays(old)).toBeNull();
+  });
+
+  it("say why vk refuses to remove something", () => {
+    for (const id of ["node", "git", "vishwakarma", "barbarik"]) {
+      expect(whyItStays(item({ id, canUninstall: false })), id).toMatch(/need it/);
+    }
+    const store = item({ source: "store", canUninstall: false });
+    expect(whyItStays(store)).toMatch(/no package manager/);
+    expect(actionsOf(store)).toEqual([]);
+    expect(whyItStays(item({}))).toBeNull();
+    expect(whyItStays(item({ isInstalled: false, canUninstall: false }))).toBeNull();
+  });
+
+  it("keep the text of a removal that is not finished", () => {
+    const output = "👉 vlc: manual, Its own uninstaller is still open.\r\n";
+    expect(manualOf(output)).toBe("Its own uninstaller is still open.");
+    expect(manualOf("👉 vlc (winget): manual, Close it.")).toBe("Close it.");
+    expect(manualOf("✅ vlc: removed, done")).toBeNull();
   });
 });
 

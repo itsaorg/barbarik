@@ -20,7 +20,7 @@ const KEPT = 30;
 /** The end of an output says how it went, so the start is what goes. */
 const MAX_CHARS = 200_000;
 /** Stopping one of these halfway can leave an app broken. */
-const INSTALLS = ["updates install", "machine install", "machine update"];
+const INSTALLS = ["updates install", "machine install", "machine update", "machine uninstall"];
 const LIST_MS = 60_000;
 
 const listSchema = z.object({

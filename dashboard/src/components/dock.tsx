@@ -12,6 +12,7 @@ const STATES: Record<Task["state"], [tone: Tone, text: string]> = {
   waiting: ["plain", "Waits"],
   running: ["busy", "Running"],
   good: ["good", "Done"],
+  manual: ["warn", "Not finished"],
   bad: ["bad", "Did not work"],
 };
 

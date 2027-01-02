@@ -185,6 +185,8 @@ export interface Item {
   /** Who installed it, such as winget, npm or store. */
   source: string | null;
   canInstall: boolean;
+  /** Missing with a `vk` that cannot remove anything. */
+  canUninstall?: boolean;
   page: string;
 }
 

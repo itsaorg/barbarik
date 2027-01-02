@@ -12,7 +12,8 @@ export interface Task {
   title: string;
   /** What it is about, such as the id of an app, so that its card can show it. */
   ids: string[];
-  state: "waiting" | "running" | "good" | "bad";
+  /** With `manual`, it ended well, but something is left for the person to do. */
+  state: "waiting" | "running" | "good" | "manual" | "bad";
   job: number | null;
   line: string;
   /** The last line that it printed. */
@@ -53,6 +54,10 @@ const lastLine = (text: string): string =>
     .filter((line) => /[\p{L}\p{N}]/u.test(line))
     .at(-1) ?? "";
 
+/** What `vk` says when a removal ends well and the program is still there. */
+export const manualOf = (output: string): string | null =>
+  /^👉 [^:\n]+: manual, (.+)$/mu.exec(output)?.[1]?.trim() ?? null;
+
 async function work(key: number, { tool, name, values = {} }: Wanted): Promise<void> {
   if (!tasks.some((task) => task.key === key)) {
     return;
@@ -62,12 +67,17 @@ async function work(key: number, { tool, name, values = {} }: Wanted): Promise<v
     const body = { tool, command: name, folder, values, mode: "run", steps: false };
     const { id } = await ask<{ id: number }>("/api/run", "POST", { body });
     change(key, { state: "running", job: id });
-    const { code } = await follow(id, ({ output, line }) => {
+    const { code, output } = await follow(id, ({ output, line }) => {
       change(key, { last: lastLine(output), line });
       return true;
     });
-    change(key, { state: code === 0 ? "good" : "bad" });
-    if (code === 0) {
+    const manual = name === "machine uninstall" && code === 0 ? manualOf(output) : null;
+    if (manual !== null) {
+      change(key, { state: "manual", last: manual });
+    } else {
+      change(key, { state: code === 0 ? "good" : "bad" });
+    }
+    if (code === 0 && manual === null) {
       // What did not work stays until the person has read it.
       setTimeout(() => {
         forgetTask(key);

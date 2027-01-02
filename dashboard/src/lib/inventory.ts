@@ -35,6 +35,29 @@ export type Filter = keyof typeof FILTERS;
 export const useInventory = () =>
   useAnswer<{ items: Item[] }>("vk", "machine list", { ofDevice: true });
 
+/** What `vk` and `brk` need to run, so `vk` never removes them. */
+const NEEDED = ["node", "git", "vishwakarma", "barbarik"];
+
+/** Why an installed item has no button to uninstall it, if the page can tell. */
+export function whyItStays({ id, isInstalled, canUninstall }: Item): string | null {
+  if (!isInstalled || canUninstall !== false) {
+    return null;
+  }
+  return NEEDED.includes(id)
+    ? "Cannot be uninstalled, because vk and brk need it."
+    : "Cannot be uninstalled here, because no package manager installed it.";
+}
+
+/** What can be done to an item, as buttons. */
+export function actionsOf(item: Item): ("install" | "update" | "uninstall")[] {
+  const { isInstalled, hasUpdate, canInstall, canUninstall } = item;
+  const update = hasUpdate ? (["update"] as const) : [];
+  if (!isInstalled) {
+    return hasUpdate ? [...update] : canInstall ? ["install"] : [];
+  }
+  return [...update, ...(canUninstall === true ? (["uninstall"] as const) : [])];
+}
+
 const matches = ({ id, title, about }: Item, words: string[]): boolean => {
   const text = `${id} ${title} ${about}`.toLowerCase();
   return words.every((word) => text.includes(word));

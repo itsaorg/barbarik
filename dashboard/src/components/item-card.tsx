@@ -4,10 +4,12 @@
 "use client";
 
 import { ArrowUp, Download } from "lucide-react";
+import { actionsOf, whyItStays } from "@/lib/inventory";
 import { useTaskOf, runTask } from "@/lib/tasks";
 import type { Item } from "@/lib/types";
 import { SureButton } from "./sure-button";
 import { Badge } from "./ui";
+import { UninstallButton } from "./uninstall-button";
 
 /** A colour that stays the same for one name. */
 const hueOf = (text: string): number =>
@@ -22,50 +24,56 @@ export const Letters = ({ id, title }: { id: string; title: string }) => (
   </svg>
 );
 
-/** Installs or updates one thing right away. */
+/** Installs, updates or uninstalls one thing. */
 export function ItemButton({ item }: { item: Item }) {
-  const { id, title, isInstalled, hasUpdate, canInstall, page, latest } = item;
+  const { id, title, isInstalled, page, latest } = item;
   const task = useTaskOf(id);
   if (task) {
     return <Badge tone="busy">{task.state === "waiting" ? "Waits" : "Working on it"}</Badge>;
   }
-  if (hasUpdate) {
-    return (
-      <SureButton
-        question="Yes, update"
-        label={`Update ${title}`}
-        onSure={() => {
-          void runTask({
-            ...{ title: `Update ${title} to ${latest ?? "the newest"}`, ids: [id] },
-            ...{ tool: "vk", name: "machine update", values: { tools: [id] } },
-          });
-        }}
-      >
-        <ArrowUp aria-hidden /> Update
-      </SureButton>
+  const actions = actionsOf(item);
+  const why = whyItStays(item);
+  if (actions.length === 0 && why === null) {
+    return isInstalled ? null : (
+      <a href={page} target="_blank" rel="noreferrer">
+        Download page
+      </a>
     );
   }
-  if (isInstalled) {
-    return null;
-  }
-  return canInstall ? (
-    <SureButton
-      className="plain"
-      question="Yes, install"
-      label={`Install ${title}`}
-      onSure={() => {
-        void runTask({
-          ...{ title: `Install ${title}`, ids: [id] },
-          ...{ tool: "vk", name: "machine install", values: { tools: [id] } },
-        });
-      }}
-    >
-      <Download aria-hidden /> Install
-    </SureButton>
-  ) : (
-    <a href={page} target="_blank" rel="noreferrer">
-      Download page
-    </a>
+  return (
+    <div className="item-actions">
+      {actions.includes("update") && (
+        <SureButton
+          question="Yes, update"
+          label={`Update ${title}`}
+          onSure={() => {
+            void runTask({
+              ...{ title: `Update ${title} to ${latest ?? "the newest"}`, ids: [id] },
+              ...{ tool: "vk", name: "machine update", values: { tools: [id] } },
+            });
+          }}
+        >
+          <ArrowUp aria-hidden /> Update
+        </SureButton>
+      )}
+      {actions.includes("install") && (
+        <SureButton
+          className="plain"
+          question="Yes, install"
+          label={`Install ${title}`}
+          onSure={() => {
+            void runTask({
+              ...{ title: `Install ${title}`, ids: [id] },
+              ...{ tool: "vk", name: "machine install", values: { tools: [id] } },
+            });
+          }}
+        >
+          <Download aria-hidden /> Install
+        </SureButton>
+      )}
+      {actions.includes("uninstall") && <UninstallButton item={item} />}
+      {why !== null && <p className="quiet">{why}</p>}
+    </div>
   );
 }
 

@@ -36,6 +36,7 @@ const COMMANDS = [
   command("look", { kind: "look" }),
   command("wait"),
   command("machine update"),
+  command("machine uninstall"),
   command("signin", { kind: "terminal" }),
 ];
 const TOKEN = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
@@ -136,6 +137,15 @@ describe("the commands of the page", () => {
     expect(jobs.read(second).isRunning).toBe(true);
     await jobs.stopAll();
     expect(jobs.list().some(({ isRunning }) => isRunning)).toBe(false);
+  });
+
+  it("lets a removal finish before the page ends", async () => {
+    const { jobs, request } = start();
+    const id = await jobs.start(request("machine uninstall"));
+    let said = 0;
+    await jobs.finishInstalls(() => said++);
+    expect(said).toBe(1);
+    expect(jobs.read(id)).toMatchObject({ isRunning: false, code: 0 });
   });
 
   it("lets an update finish before the page ends, and starts nothing new", async () => {

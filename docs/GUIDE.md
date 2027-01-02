@@ -83,7 +83,7 @@ Your browser opens a dashboard for both tools. It has nine pages:
 | Work          | Go from an issue to a release with eight buttons, and see the board and the open pull requests |
 | Agents        | See what runs, what waits and why. Set the limits, the watched repos and the regular work      |
 | Tools         | Open a card for each tool: its version, its sign-in, what it can do, and every command for it  |
-| Apps          | Install and update popular apps, such as browsers, chat and video                              |
+| Apps          | Install, update and uninstall popular apps, such as browsers, chat and video                   |
 | Updates       | See what has a newer version, and choose: install it, skip it, or hear about it later          |
 | This computer | See the load, the disk space and the checks. Install, update and sign in to tools              |
 | Commands      | Find every command of `vk` and `brk`, fill in its form, and run it                             |

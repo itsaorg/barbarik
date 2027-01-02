@@ -399,7 +399,7 @@ brk ui
 brk ui --no-open
 ```
 
-`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped. Only an update or an installation finishes first, because stopping it halfway could break an app. Press Ctrl+C again to leave at once.
+`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped. Only an update, an installation or a removal finishes first, because stopping it halfway could break an app. Press Ctrl+C again to leave at once.
 
 | Page          | What it has                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -428,6 +428,10 @@ flowchart LR
     R -- yes --> Y["Ask once more, then run"]
 ```
 
+- A missing item has **Install**. An installed one has **Uninstall**, and also **Update** when there is a newer version. The tools and apps are read again after each change.
+- **Uninstall** first shows the exact command that would run, and removes nothing until you click **Yes, uninstall**. It needs a `vk` that has `vk machine uninstall`. With an older one there is no such button.
+- `node`, `git`, `vishwakarma` and `barbarik` are never removed, because `vk` and `brk` need them. Nothing is removed that no package manager installed, such as an app of the Microsoft Store. The page says which of the two it is.
+- When a removal ends but the program is still there, for example while its own uninstaller is open, the page says **Not finished** and shows why.
 - A button that installs or updates something asks once more. They run one after the other, and the corner of the page shows how far they are.
 - Commands run in the folder that you choose at the top: the one where `brk ui` started, or a repo on your watch list. Other folders are refused.
 - The page can start only commands that `vk` and `brk` have, with options that they know. No shell is used, and a value never counts as an option.
