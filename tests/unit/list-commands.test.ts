@@ -13,6 +13,7 @@ const CHANGES = [
   ...["ws:bootstrap", "pro add", "pro update", "pro remove", "host setup", "host skills"],
   ...["device set", "pause", "resume", "service on", "service off", "watch add", "watch remove"],
   ...["schedule add", "schedule on", "schedule off", "config init"],
+  ...["updates check", "updates install", "updates skip", "updates later"],
 ];
 
 describe("brk commands", () => {

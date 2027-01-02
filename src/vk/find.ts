@@ -13,6 +13,9 @@ const VK_PACKAGE = "@itsaorg/vishwakarma";
 /** The oldest vk with every command Barbarik calls. */
 export const MIN_VK = "0.6.0";
 
+/** The oldest vk that knows `machine list`, which only the updates need. */
+export const MIN_VK_UPDATES = "0.8.0";
+
 /** Reads a copy of vk from a `node_modules` folder. The name `vk` on npm is another package. */
 function readInstall(modules: string, source: VkInstall["source"]): VkInstall | null {
   const folder = path.join(modules, ...VK_PACKAGE.split("/"));

@@ -3,7 +3,7 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { readDevice } from "../device/profile.js";
+import { parseDevice, readDevice } from "../device/profile.js";
 import { readJournal } from "../runner/journal.js";
 import { isServiceOn } from "../service/find.js";
 import type {
@@ -18,10 +18,13 @@ import { createJobs } from "../ui/jobs.js";
 import { readPages } from "../ui/pages.js";
 import { servePage } from "../ui/server.js";
 import { readSystem } from "../ui/system.js";
+import { readUpdates } from "../updates/state.js";
+import { ownVersion } from "../util/own-package.js";
 import { findRepoRoot } from "../util/repo-root.js";
 import { pause, resume, serviceStatus } from "./service.js";
 
 const LAST_RUNS = 100;
+const VERSION = ownVersion();
 const LOGIN_MS = 60_000;
 
 /** The folders that the page may use: where `brk ui` started, and the watched repos. */
@@ -41,6 +44,11 @@ function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object 
     folders,
     jobs: jobs.list(),
     status: serviceStatus(context, atLogin).data,
+    device: device ?? parseDevice({}, "An empty device"),
+    updates: readUpdates(context.home),
+    // After an update of brk, this page still is the old one.
+    isOld: ownVersion() !== VERSION,
+    home: context.home,
     limits: device?.limits ?? null,
     hours: device?.hours ?? null,
     watched: (device?.watched ?? []).map(({ repo, folder, account }) => ({

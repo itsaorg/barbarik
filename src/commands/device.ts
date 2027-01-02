@@ -45,6 +45,7 @@ function describe(device: Device): string[] {
     ...(agents.length > 0 ? agents : ["Agents       none"]),
     `Each run     ${String(minutesPerRun)} minutes, ${String(turnsPerRun)} turns, ${String(atOnce)} at once`,
     `Hours        ${device.hours ?? "any time"}`,
+    `Updates      ${device.updates === "off" ? "nobody looks" : `look every ${device.updates} and at the login, and ask me`}`,
     `Watched      ${device.watched.map(({ repo }) => repo).join(", ") || "no repo"}`,
   ];
 }

@@ -42,10 +42,7 @@ export async function serviceOn(
   options: GlobalOptions,
   confirm: Confirm,
 ): Promise<CommandResult> {
-  const device = readDevice(context.home);
-  if (!device || device.watched.length === 0) {
-    throw new CliError("There is no repo to work in yet. Go to one and run: brk watch add");
-  }
+  const isWatching = (readDevice(context.home)?.watched.length ?? 0) > 0;
   const service = findService(context);
   const answer = (on: boolean, text: string[], warnings: string[] = []): CommandResult => ({
     data: { on, dryRun: options.dryRun, file: service.file, title: service.title },
@@ -81,7 +78,12 @@ export async function serviceOn(
   const late = service.start ? call(service.start, context) : null;
   return answer(
     true,
-    [`Barbarik starts at every login, with ${service.title}. Look at it with: brk service status`],
+    [
+      `Barbarik starts at every login, with ${service.title}. Look at it with: brk service status`,
+      ...(isWatching
+        ? []
+        : ["No repo is watched yet, so it only looks for updates. Add one with: brk watch add"]),
+    ],
     late === null ? [] : [`It starts at the next login, but not now. ${late}`],
   );
 }

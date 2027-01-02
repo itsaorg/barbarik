@@ -8,6 +8,7 @@ import { readJournal, runsToday, updateJournal } from "../runner/journal.js";
 import { isInHours, showTime } from "../runner/limits.js";
 import { isServiceOn } from "../service/find.js";
 import type { CliContext, CommandResult, GlobalOptions } from "../types/index.js";
+import { openUpdates, readUpdates } from "../updates/state.js";
 import { isAlive } from "../util/is-alive.js";
 
 const DAY = 24 * 60 * 60_000;
@@ -63,7 +64,15 @@ export function serviceStatus(context: CliContext, atLogin = isServiceOn(context
       },
     ];
   });
-  const notes = Object.values(journal.chores).flatMap((chore) => chore.notes);
+  const updates = openUpdates(readUpdates(context.home)).length;
+  const notes = [
+    ...Object.values(journal.chores).flatMap((chore) => chore.notes),
+    ...(updates > 0
+      ? [
+          `${String(updates)} ${updates === 1 ? "update is" : "updates are"} ready. See: brk updates list`,
+        ]
+      : []),
+  ];
   const reasons = [
     ...(journal.pausedSince === null ? [] : ["Paused. Go on with: brk resume"]),
     ...(device && !isInHours(device.hours, now)

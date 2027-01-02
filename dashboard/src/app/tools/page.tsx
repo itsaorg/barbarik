@@ -3,10 +3,12 @@
 
 "use client";
 
+import { useInventory } from "@/lib/inventory";
 import { useAnswer } from "@/lib/questions";
-import { askAgain, openCommand } from "@/lib/store";
+import { askAgain } from "@/lib/store";
 import { TOOL_ORDER } from "@/lib/tools";
 import type { ToolState } from "@/lib/types";
+import { Inventory } from "@/components/inventory";
 import { ToolCard } from "@/components/tool-card";
 import { PageHead, Waiting } from "@/components/ui";
 
@@ -18,24 +20,20 @@ const GROUPS = [
 
 export default function Tools() {
   const { data, problem, isLoading } = useAnswer<{ tools: ToolState[] }>("brk", "tools");
+  const inventory = useInventory();
+  const tools = inventory.data?.items.filter(({ kind }) => kind === "tool");
   const find = (id: string): ToolState[] => data?.tools.filter((tool) => tool.id === id) ?? [];
   // A tool that a newer brk adds still has to be seen.
   const others = data?.tools.filter(({ id }) => !TOOL_ORDER.includes(id)) ?? [];
   return (
     <>
-      <PageHead title="Tools" about="Each card leads to everything about that tool.">
+      <PageHead
+        title="Tools"
+        about="What works in the terminal, for you and your agents. Programs with a window are under Apps."
+      >
         <div className="buttons">
           <button type="button" className="plain" onClick={askAgain} disabled={isLoading}>
             {isLoading ? "Looking..." : "Look again"}
-          </button>
-          <button
-            type="button"
-            className="plain"
-            onClick={() => {
-              openCommand("vk", "machine update");
-            }}
-          >
-            Update all
           </button>
         </div>
       </PageHead>
@@ -48,11 +46,26 @@ export default function Tools() {
               <h2>{title}</h2>
               <div className="tool-grid">
                 {ids.flatMap(find).map((tool) => (
-                  <ToolCard key={tool.id} tool={tool} />
+                  <ToolCard
+                    key={tool.id}
+                    tool={tool}
+                    item={tools?.find(({ id }) => id === (tool.vkTool ?? "vishwakarma"))}
+                  />
                 ))}
               </div>
             </section>
           ))}
+      <section className="group">
+        <h2>Everything that vk can install</h2>
+        {tools ? (
+          <Inventory items={tools} what="tools" />
+        ) : (
+          <Waiting
+            problem={inventory.problem}
+            text="Asking your package managers what is installed. This takes up to half a minute."
+          />
+        )}
+      </section>
     </>
   );
 }

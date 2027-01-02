@@ -376,6 +376,7 @@ brk service off
 | Linux   | A unit of systemd, in `~/.config/systemd/user/` | It starts again after a minute    |
 | macOS   | A launch agent, in `~/Library/LaunchAgents/`    | It starts again after a minute    |
 
+- Without a watched repo it only looks for updates, and starts no agent.
 - It needs no administrator rights, and a `brk` that is installed for all folders: `npm install --global @itsaorg/barbarik`.
 - `brk service off` removes the file and the entry. An agent that works is stopped, and its card goes on with the next `brk run`. A `brk run` in your own terminal is left alone.
 - After an update of `brk`, the one in the background ends by itself, and the new version starts.
@@ -397,9 +398,12 @@ brk ui --no-open
 | Overview      | The state of the agents, charts of their runs, what needs you, the load, the board and the tools |
 | Work          | The way from an issue to a release, the board and the open pull requests                         |
 | Agents        | Runs of today, limits, watched repos, regular work and the log                                   |
-| Tools         | A card and a page for each tool that `brk tools` shows, with its state, its actions and commands |
+| Tools         | A card and a page for each tool, with its state, its actions and commands, to install and update |
+| Apps          | Popular apps by group, with a search, to install and update                                      |
+| Updates       | What has a newer version: install, skip or later, and how often to look                          |
 | This computer | Processor, memory and disks, the parts, and the checks of `vk doctor`                            |
 | Commands      | A form for every command of `vk` and `brk`, with its line for a terminal                         |
+| Settings      | Switches for the start at the login, the agents, their limits and hours, and the watched repos   |
 
 ```mermaid
 flowchart LR
@@ -409,6 +413,7 @@ flowchart LR
     R -- yes --> Y["Ask once more, then run"]
 ```
 
+- A button that installs or updates something asks once more. They run one after the other, and the corner of the page shows how far they are.
 - Commands run in the folder that you choose at the top: the one where `brk ui` started, or a repo on your watch list. Other folders are refused.
 - The page can start only commands that `vk` and `brk` have, with options that they know. No shell is used, and a value never counts as an option.
 - A text such as a review goes into a file that is deleted after the command. Tokens in the output are hidden.
@@ -496,13 +501,35 @@ brk schedule off sort-issues
 
 These start no agent and use no plan:
 
-| When   | What it does                                                                                  |
-| ------ | --------------------------------------------------------------------------------------------- |
-| Daily  | Checks that your agents and `gh` are signed in                                                |
-| Daily  | Removes the folder and the local branch of a pull request that `brk run` opened and is merged |
-| Weekly | Looks for new versions of `brk`, `vk` and Claude Code. It installs nothing                    |
+| When  | What it does                                                                                  |
+| ----- | --------------------------------------------------------------------------------------------- |
+| Daily | Checks that your agents and `gh` are signed in                                                |
+| Daily | Removes the folder and the local branch of a pull request that `brk run` opened and is merged |
+| Daily | Looks for new versions of your tools and apps. It installs nothing                            |
 
 What you should know shows up in `brk service status`. A folder stays when it has changes that are not committed or not merged, or when you use it for another branch.
+
+### Updates of your tools and apps
+
+```bash
+brk updates list
+brk updates check
+brk updates install vlc git --dry-run
+brk updates install --all
+brk updates skip vlc
+brk updates skip vlc --undo
+brk updates later --days 7
+brk device set updates week
+```
+
+`brk run` asks `vk` at every login and once a day which tools and apps have a newer version, `vk` and `brk` too. When there is something new, you see a message of your system. Then you decide:
+
+- `brk updates install` installs what you name, and `--all` everything that you did not skip. It asks once more.
+- `brk updates skip` says nothing more about this version. The next one counts again.
+- `brk updates later` shows no message for some days.
+- `brk device set updates` takes `day`, `week`, `month` or `off`.
+
+**Nothing is ever installed without you.** This needs `vk` 0.8.0 or newer. To look at the login, turn on `brk service on`, which also works without a watched repo.
 
 ### Your repo
 

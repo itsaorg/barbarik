@@ -37,6 +37,11 @@ New here? Start with the [step-by-step guide](GUIDE.md). [USAGE.md](USAGE.md) ex
 | [`brk resume`](#brk-resume) | Let agents start again |
 | [`brk log`](#brk-log) | Show each run: card, agent, time and result |
 | [`brk ui`](#brk-ui) | Control vk and brk from a page of this device |
+| [`brk updates list`](#brk-updates-list) | Show what the last look found |
+| [`brk updates check`](#brk-updates-check) | Look for newer versions now. It installs nothing |
+| [`brk updates install`](#brk-updates-install) | Install the updates that you name |
+| [`brk updates skip`](#brk-updates-skip) | Say nothing more about this version of a tool or app |
+| [`brk updates later`](#brk-updates-later) | Show no message about updates for some days |
 | [`brk service on`](#brk-service-on) | Start Barbarik at every login, and now |
 | [`brk service off`](#brk-service-off) | No longer start it, and stop it |
 | [`brk service status`](#brk-service-status) | Show what Barbarik does, and why something waits |
@@ -633,13 +638,102 @@ brk device set <setting> <value>
 
 | Takes | Needed | What it is |
 | --- | --- | --- |
-| `setting` | Yes | claude, claude.runs, antigravity, antigravity.runs, grok, grok.runs, minutes, turns, at-once, hours |
-| `value` | Yes | Such as subscription, 12, 09:00-18:00, or off |
+| `setting` | Yes | claude, claude.runs, antigravity, antigravity.runs, grok, grok.runs, minutes, turns, at-once, hours, updates |
+| `value` | Yes | Such as subscription, 12, 09:00-18:00, week, or off |
 
 ```bash
+brk device set updates week
 brk device set claude.runs 12
 brk device set grok off
 brk device set hours 18:00-09:00 --dry-run
+```
+
+## updates
+
+### brk updates list
+
+Show what the last look found.
+
+👀 Only looks
+
+```text
+brk updates list
+```
+
+```bash
+brk updates list
+```
+
+### brk updates check
+
+Look for newer versions now. It installs nothing.
+
+✏️ Changes something. Try it with `--dry-run` first
+
+```text
+brk updates check
+```
+
+```bash
+brk updates check
+```
+
+### brk updates install
+
+Install the updates that you name.
+
+✏️ Changes something. Try it with `--dry-run` first
+
+```text
+brk updates install [ids...] [options]
+```
+
+| Takes | Needed | What it is |
+| --- | --- | --- |
+| `ids` | No | Such as git vlc. Can be several |
+| `--all` | No | Everything that is not skipped |
+
+```bash
+brk updates install vlc git --dry-run
+brk updates install --all
+```
+
+### brk updates skip
+
+Say nothing more about this version of a tool or app.
+
+✏️ Changes something. Try it with `--dry-run` first
+
+```text
+brk updates skip <ids...> [options]
+```
+
+| Takes | Needed | What it is |
+| --- | --- | --- |
+| `ids` | Yes | Such as git vlc. Can be several |
+| `--undo` | No | Count it again |
+
+```bash
+brk updates skip vlc
+brk updates skip vlc --undo
+```
+
+### brk updates later
+
+Show no message about updates for some days.
+
+✏️ Changes something. Try it with `--dry-run` first
+
+```text
+brk updates later [options]
+```
+
+| Takes | Needed | What it is |
+| --- | --- | --- |
+| `--days <number>` | No | How many. Without it: 1 |
+
+```bash
+brk updates later --days 7
 ```
 
 ## service

@@ -100,6 +100,9 @@ export const closeSheet = (): void => {
   update({ sheet: null });
 };
 
+/** Where commands run that are about the whole computer. */
+export const homeFolder = (): string => panel.state?.home ?? "";
+
 /** Asks everything again, for example after a command changed something. */
 export const askAgain = (): void => {
   update({ round: panel.round + 1 });

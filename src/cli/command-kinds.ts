@@ -15,6 +15,7 @@ const LOOKS = new Set([
   "device show",
   "log",
   "service status",
+  "updates list",
   "watch list",
   "schedule list",
   "config validate",

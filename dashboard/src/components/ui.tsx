@@ -60,10 +60,10 @@ export const Badge = ({ tone, children }: { tone: Tone; children: ReactNode }) =
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
 
 /** What to show while an answer is on its way, or when none came. */
-export function Waiting({ problem }: { problem: string }) {
+export function Waiting({ problem, text = "Looking..." }: { problem: string; text?: string }) {
   return problem === "" ? (
     <p className="empty" aria-busy="true">
-      Looking...
+      {text}
     </p>
   ) : (
     <p className="empty" role="alert">

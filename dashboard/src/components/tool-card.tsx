@@ -15,7 +15,8 @@ import {
   Workflow,
   type LucideIcon,
 } from "lucide-react";
-import type { ToolState } from "@/lib/types";
+import type { Item, ToolState } from "@/lib/types";
+import { ItemButton } from "./item-card";
 import { Badge, type Tone } from "./ui";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -38,15 +39,28 @@ export const ToolBadge = ({ tool }: { tool: ToolState }) => (
   <Badge tone={TONES[tool.state]}>{tool.detail}</Badge>
 );
 
-/** One tool at a glance. The whole card leads to its page. */
-export const ToolCard = ({ tool, isSmall = false }: { tool: ToolState; isSmall?: boolean }) => (
-  <Link className={isSmall ? "tool-card small" : "tool-card"} href={`/tools/${tool.id}/`}>
+/** One tool at a glance. Its name leads to its page, and `item` brings a button to update it. */
+export const ToolCard = ({
+  tool,
+  item,
+  isSmall = false,
+}: {
+  tool: ToolState;
+  item?: Item | undefined;
+  isSmall?: boolean;
+}) => (
+  <div className={isSmall ? "tool-card small" : "tool-card"}>
     <ToolIcon id={tool.id} />
     <span className="tool-text">
-      <strong>{tool.title}</strong>
+      <strong>
+        <Link href={`/tools/${tool.id}/`}>{tool.title}</Link>
+      </strong>
       <span className="quiet">{tool.version ?? "No version"}</span>
     </span>
     {!isSmall && <span className="tool-about">{tool.about}</span>}
-    <ToolBadge tool={tool} />
-  </Link>
+    <div className="tool-foot">
+      <ToolBadge tool={tool} />
+      {item && <ItemButton item={item} />}
+    </div>
+  </div>
 );

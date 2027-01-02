@@ -66,6 +66,22 @@ export interface PanelState {
     unfinished: { card: string; branch: string; path: string; problems: string[] }[];
   };
   limits: { minutesPerRun: number; turnsPerRun: number; atOnce: number } | null;
+  /** The home folder, for commands that are about the computer and not about a repo. */
+  home: string;
+  device: {
+    agents: Partial<Record<AgentId, { plan: string; runsPerDay: number }>>;
+    limits: { minutesPerRun: number; turnsPerRun: number; atOnce: number };
+    hours: string | null;
+    updates: "day" | "week" | "month" | "off";
+  };
+  updates: {
+    checkedAt: string | null;
+    updates: Update[];
+    skipped: Record<string, string>;
+    laterUntil: string | null;
+  };
+  /** Whether brk was updated since this page started. */
+  isOld: boolean;
   hours: string | null;
   watched: { repo: string; folder: string; account: string | null; isThere: boolean }[];
   runs: Run[];
@@ -119,6 +135,31 @@ export interface ToolState {
   state: "good" | "problem" | "missing";
   detail: string;
   fix: string | null;
+}
+
+export interface Update {
+  id: string;
+  title: string;
+  kind: "tool" | "app";
+  version: string | null;
+  latest: string;
+}
+
+/** One line of `vk machine list`. */
+export interface Item {
+  id: string;
+  title: string;
+  about: string;
+  category: string;
+  kind: "tool" | "app";
+  isInstalled: boolean;
+  version: string | null;
+  latest: string | null;
+  hasUpdate: boolean;
+  /** Who installed it, such as winget, npm or store. */
+  source: string | null;
+  canInstall: boolean;
+  page: string;
 }
 
 export interface Check {

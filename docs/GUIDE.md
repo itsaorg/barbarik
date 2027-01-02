@@ -75,7 +75,7 @@ The answers are in `~/.barbarik/device.json`, only on this device. A new device 
 brk ui
 ```
 
-Your browser opens a dashboard for both tools. It has six pages:
+Your browser opens a dashboard for both tools. It has nine pages:
 
 | Page          | What you do there                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------- |
@@ -83,8 +83,11 @@ Your browser opens a dashboard for both tools. It has six pages:
 | Work          | Go from an issue to a release with eight buttons, and see the board and the open pull requests |
 | Agents        | See what runs, what waits and why. Set the limits, the watched repos and the regular work      |
 | Tools         | Open a card for each tool: its version, its sign-in, what it can do, and every command for it  |
+| Apps          | Install and update popular apps, such as browsers, chat and video                              |
+| Updates       | See what has a newer version, and choose: install it, skip it, or hear about it later          |
 | This computer | See the load, the disk space and the checks. Install, update and sign in to tools              |
 | Commands      | Find every command of `vk` and `brk`, fill in its form, and run it                             |
+| Settings      | Turn the start at the login and the agents on or off, and set their limits                     |
 
 - At the top you choose the folder. The list has the one where you started `brk ui`, and every repo on your watch list.
 - **Preview** shows what a command would do, and changes nothing. **Run** asks once more before it changes something.
@@ -199,6 +202,8 @@ brk service status
 ```
 
 `brk` now works through your cards in the background, one after the other, also after a restart. It works while you are signed in and the computer is awake.
+
+It also looks for newer versions of your tools and apps, at the login and once a day, and tells you. Nothing is installed until you choose it, on the page Updates of `brk ui` or with `brk updates install`.
 
 ### Step 15. Pause, go on and stop
 

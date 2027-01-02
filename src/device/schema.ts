@@ -44,6 +44,8 @@ export const deviceSchema = z.looseObject({
   // A no to starting at the login, so that setup does not ask again.
   atLogin: z.enum(["no"]).nullable().default(null),
   hours: hoursSchema.nullable().default(null),
+  // How often to look for newer versions, besides the login. Installing one stays with the person.
+  updates: z.enum(["day", "week", "month", "off"]).default("day"),
   watched: z
     .array(
       z.looseObject({
