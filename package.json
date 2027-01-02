@@ -97,7 +97,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@itsaorg/vishwakarma": "^0.6.0",
+    "@itsaorg/vishwakarma": "^0.8.0",
     "@next/eslint-plugin-next": "^16.5.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
