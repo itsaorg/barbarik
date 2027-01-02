@@ -1,12 +1,46 @@
 # @itsaorg/barbarik
 
+## 0.6.0
+
+### ✨ Minor Changes
+
+- 4f38259: ✨ Barbarik looks for updates, and its page controls your tools and apps
+
+  - [✨ Added](#-added)
+  - [🔧 Changed](#-changed)
+
+  #### ✨ Added
+  - ✨ `brk updates` lists, checks, installs, skips or postpones newer versions of your tools and apps
+  - ✨ `brk run` looks for updates at the login and on a schedule, and shows a message of the system. Nothing is installed without you
+  - ✨ `brk device set updates` takes `day`, `week`, `month` or `off`
+  - ✨ `brk ui` has pages for apps, updates and settings, with buttons and switches that work at once
+
+  #### 🔧 Changed
+  - 🔧 `brk service on` works without a watched repo, and then only looks for updates
+
+### 🩹 Patch Changes
+
+- 572d1f9: 🩹 The terminal tool of xAI is shown as Grok Build CLI
+
+  - [🔧 Changed](#-changed-1)
+
+  #### 🔧 Changed
+  - 🔧 `brk tools` and `brk ui` say Grok Build CLI, because Cursor is now named Grok Build
+
+- bb93af2: 🩹 Tested with vk 0.8.0
+
+  - [🔧 Changed](#-changed-2)
+
+  #### 🔧 Changed
+  - 🔧 The repo is tested with `vk` 0.8.0, which the updates and the page for apps need
+
 ## 0.5.0
 
 ### ✨ Minor Changes
 
 - 895e6a3: 🧰 Every tool at a glance
 
-  - [✨ Added](#-added)
+  - [✨ Added](#-added-1)
 
   #### ✨ Added
   - 🧰 `brk tools` shows `vk`, `brk`, Node.js, Git, GitHub CLI, Claude Code, Antigravity, Grok Build, Ollama and Docker, each with its version
@@ -14,7 +48,7 @@
 
 - 941bdda: ✨ A real dashboard for `brk ui`
 
-  - [✨ Added](#-added-1)
+  - [✨ Added](#-added-2)
   - [♻️ Changed](#️-changed)
 
   #### ✨ Added
@@ -33,8 +67,8 @@
 
 - 1f4f9a0: 🖥️ One control panel for vk and brk
 
-  - [✨ Added](#-added-2)
-  - [🔧 Changed](#-changed)
+  - [✨ Added](#-added-3)
+  - [🔧 Changed](#-changed-3)
 
   #### ✨ Added
   - ✨ `brk ui` runs every command of `vk` and `brk` from a form, with a preview, the output as it comes, and a button to stop it
@@ -52,7 +86,7 @@
 
 - aebbc6a: ✨ Work on your cards with brk run
 
-  - [✨ Added](#-added-3)
+  - [✨ Added](#-added-4)
 
   #### ✨ Added
   - ✨ `brk run` takes the Ready cards that are assigned to you in the repos on your watch list, one after the other, to an open pull request
@@ -72,7 +106,7 @@
 
 - 76042f1: 🚦 Keep to limits, try again, and say why it waits
 
-  - [✨ Added](#-added-4)
+  - [✨ Added](#-added-5)
 
   #### ✨ Added
   - ✨ `brk run` keeps the runs a day, the hours and the other limits of you and of the repo
@@ -83,7 +117,7 @@
 
 - c817704: 🩹 Go on after sleep, a restart or a crash
 
-  - [✨ Added](#-added-5)
+  - [✨ Added](#-added-6)
 
   #### ✨ Added
   - ✨ `brk run` goes on with the card that it had when the computer slept, restarted or crashed
@@ -93,7 +127,7 @@
 
 - 87ad799: 🔧 Follow up on pull requests
 
-  - [✨ Added](#-added-6)
+  - [✨ Added](#-added-7)
 
   #### ✨ Added
   - ✨ `brk run` repairs failed checks, conflicts and requested changes on the pull requests that it opened
@@ -103,7 +137,7 @@
 
 - e96d1b5: 📬 Five skills around a release
 
-  - [✨ Added](#-added-7)
+  - [✨ Added](#-added-8)
 
   #### ✨ Added
   - ✨ `/triage-issue` suggests labels and questions for a new issue
@@ -116,7 +150,7 @@
 
 - 0f11dec: 📅 Regular work
 
-  - [✨ Added](#-added-8)
+  - [✨ Added](#-added-9)
 
   #### ✨ Added
   - ✨ `brk run` checks sign-ins, removes the folders of merged pull requests and looks for new versions, without using a plan
@@ -126,7 +160,7 @@
 
 - 06fb631: 🔌 Start at the login
 
-  - [✨ Added](#-added-9)
+  - [✨ Added](#-added-10)
 
   #### ✨ Added
   - ✨ `brk service on` starts Barbarik at every login, without a window and without administrator rights
@@ -138,7 +172,7 @@
 
 - c2775e2: 🍴 Work from a fork
 
-  - [✨ Added](#-added-10)
+  - [✨ Added](#-added-11)
 
   #### ✨ Added
   - ✨ `brk watch add` offers your own fork for a repo where you cannot push
@@ -147,7 +181,7 @@
 
 - 0073754: 🖥️ A page for the watcher
 
-  - [✨ Added](#-added-11)
+  - [✨ Added](#-added-12)
 
   #### ✨ Added
   - ✨ `brk ui` shows the current run, what waits and why, the limits, the watched repos and the log in your browser
@@ -160,7 +194,7 @@
 
 - 6df7075: 🤝 Use the brk that a repo pins
 
-  - [✨ Added](#-added-12)
+  - [✨ Added](#-added-13)
 
   #### ✨ Added
   - ✨ Inside a repo that pins Barbarik, a global `brk` runs the pinned copy, with the same arguments and exit code
@@ -168,8 +202,8 @@
 
 - d5de45b: 📜 Rules in AGENTS.md, three skills for the device, and vk as a peer
 
-  - [✨ Added](#-added-13)
-  - [🔧 Changed](#-changed-1)
+  - [✨ Added](#-added-14)
+  - [🔧 Changed](#-changed-4)
   - [📌 Good to know](#-good-to-know)
 
   #### ✨ Added
@@ -184,7 +218,7 @@
 
 - 814c59e: 👤 Remember what agents may use on a device
 
-  - [✨ Added](#-added-14)
+  - [✨ Added](#-added-15)
   - [📌 Good to know](#-good-to-know-1)
 
   #### ✨ Added
@@ -196,7 +230,7 @@
 
 - e1812df: 📏 Let a repo limit what agents may do
 
-  - [✨ Added](#-added-15)
+  - [✨ Added](#-added-16)
   - [📌 Good to know](#-good-to-know-2)
 
   #### ✨ Added
@@ -208,7 +242,7 @@
 
 - 3a1b613: 🚀 Set up a device and a repo with one command
 
-  - [✨ Added](#-added-16)
+  - [✨ Added](#-added-17)
   - [📌 Good to know](#-good-to-know-3)
 
   #### ✨ Added
@@ -220,8 +254,8 @@
 
 - 618c0a8: 👀 Show each step like vk
 
-  - [✨ Added](#-added-17)
-  - [🔧 Changed](#-changed-2)
+  - [✨ Added](#-added-18)
+  - [🔧 Changed](#-changed-5)
   - [📌 Good to know](#-good-to-know-4)
 
   #### ✨ Added
@@ -251,7 +285,7 @@
 
 - 594d660: ✨ Add the brk command
 
-  - [✨ Added](#-added-18)
+  - [✨ Added](#-added-19)
   - [📌 Good to know](#-good-to-know-5)
 
   #### ✨ Added
@@ -265,7 +299,7 @@
 
 - 6c10795: ✨ Add the four subagents
 
-  - [✨ Added](#-added-19)
+  - [✨ Added](#-added-20)
   - [📌 Good to know](#-good-to-know-6)
 
   #### ✨ Added
@@ -278,8 +312,8 @@
 
 - c5675e9: ✨ Add the six workflows
 
-  - [✨ Added](#-added-20)
-  - [🔧 Changed](#-changed-3)
+  - [✨ Added](#-added-21)
+  - [🔧 Changed](#-changed-6)
   - [📌 Good to know](#-good-to-know-7)
 
   #### ✨ Added
@@ -293,7 +327,7 @@
 
 - b059d66: ✨ Add brk next, claim and dispatch
 
-  - [✨ Added](#-added-21)
+  - [✨ Added](#-added-22)
 
   #### ✨ Added
   - ✨ `brk next` shows the ready cards that an agent can take, and `--watch` waits for one
@@ -302,7 +336,7 @@
 
 - 2111eea: ✨ Add local models
 
-  - [✨ Added](#-added-22)
+  - [✨ Added](#-added-23)
   - [📌 Good to know](#-good-to-know-8)
 
   #### ✨ Added
@@ -315,8 +349,8 @@
 
 - 4752072: ✨ Choose a model for each task
 
-  - [✨ Added](#-added-23)
-  - [🔧 Changed](#-changed-4)
+  - [✨ Added](#-added-24)
+  - [🔧 Changed](#-changed-7)
 
   #### ✨ Added
   - ✨ `brk route` names the model that a subagent uses for a task, and every model it skipped with the reason
@@ -329,7 +363,7 @@
 
 - 955948b: ✨ Set up a machine and a folder of repos
 
-  - [✨ Added](#-added-24)
+  - [✨ Added](#-added-25)
 
   #### ✨ Added
   - ✨ `brk ws:bootstrap` clones the repos of a list that are missing, and never touches one that is there
@@ -339,8 +373,8 @@
 
 - 0778d06: ✨ Add ten skills for everyday work
 
-  - [✨ Added](#-added-25)
-  - [🔧 Changed](#-changed-5)
+  - [✨ Added](#-added-26)
+  - [🔧 Changed](#-changed-8)
 
   #### ✨ Added
   - ✨ `/grill-me`, `/blast-radius`, `/deep-plan`, `/contract-sync`, `/surgical-refactor`, `/root-cause-debug`, `/write-tests`, `/verify-quiet`, `/pre-ship-audit` and `/safe-ops`, rewritten from my older package agentic-kit
@@ -351,7 +385,7 @@
 
 - 06148ff: ✨ Add packs of skills and subagents
 
-  - [✨ Added](#-added-26)
+  - [✨ Added](#-added-27)
   - [📌 Good to know](#-good-to-know-9)
 
   #### ✨ Added
