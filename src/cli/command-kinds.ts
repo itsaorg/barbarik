@@ -13,6 +13,7 @@ const LOOKS = new Set([
   "models:list",
   "ws:status",
   "device show",
+  "device limits",
   "log",
   "service status",
   "updates list",

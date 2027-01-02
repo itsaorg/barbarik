@@ -19,11 +19,13 @@ import path from "node:path";
 const [name, ...rest] = process.argv.slice(2);
 const home = process.env.FAKE_BOARD;
 const file = path.join(home, "board.json");
-const state = JSON.parse(readFileSync(file, "utf8"));
+const before = readFileSync(file, "utf8");
+const state = JSON.parse(before);
 const option = (key) => rest.includes(key) ? rest[rest.indexOf(key) + 1] : undefined;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: "pipe" }).trim();
 const say = (data, code = 0) => {
-  writeFileSync(file, JSON.stringify(state));
+  // Another agent may have changed the board in the meantime, so only a change is written.
+  if (JSON.stringify(state) !== JSON.stringify(JSON.parse(before))) writeFileSync(file, JSON.stringify(state));
   console.log(JSON.stringify(code ? { ok: false, error: { message: data } } : { ok: true, ...data }));
   process.exit(code);
 };
@@ -65,7 +67,16 @@ if (name === "gh:issue:create") {
 if (name === "machine" && rest[0] === "list") say({ items: state.items ?? [] });
 if (name === "machine" && rest[0] === "update") {
   state.items = state.items.filter(({ id }) => !rest.includes(id) || state.stuck?.includes(id));
-  say({});
+  if (state.noise) process.stderr.write(state.noise);
+  const results = rest.filter((id) => state.reasons?.[id]).map((id) => ({
+    id, status: "failed", parts: [{ name: id, status: "failed", detail: state.reasons[id] }], notes: [],
+  }));
+  if (results.length > 0) {
+    writeFileSync(file, JSON.stringify(state));
+    console.log(JSON.stringify({ ok: false, results }));
+    process.exit(1);
+  }
+  say({ results });
 }
 if (name === "machine") say({ results: state.signIns ?? [] });
 if (name === "git:sync:base") {
@@ -85,6 +96,7 @@ if (flow === "gf" && step === "start") {
 if (flow === "gf" && step === "publish") {
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
   git("push", "-q", "origin", branch);
+  Object.assign(state, JSON.parse(readFileSync(file, "utf8")));
   const at = (state.pulls ?? []).findIndex((pull) => pull.branch === branch);
   if (at !== -1) say({ url: "https://github.com/acme/app/pull/" + (101 + at) });
   (state.pulls ??= []).push({ branch, title: option("--title"), body: readFileSync(option("--body-file"), "utf8"), draft: rest.includes("--draft") });
@@ -225,6 +237,10 @@ interface BoardState {
   items?: object[];
   /** The ids that `vk machine update` cannot update. */
   stuck?: string[];
+  /** Why `vk machine update` could not update an id. */
+  reasons?: Record<string, string>;
+  /** What winget prints meanwhile. */
+  noise?: string;
   comments?: { number: number; body: string }[];
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
@@ -257,6 +273,7 @@ export function fakeBoard(
     chores = false,
     fork,
     diff = "diff --git a/b.txt b/b.txt\n+evil\n",
+    plans = () => "",
   }: {
     files?: Record<string, unknown>;
     device?: Record<string, unknown>;
@@ -270,6 +287,8 @@ export function fakeBoard(
     chores?: boolean;
     /** The change of every pull request. */
     diff?: string;
+    /** What `claude` and `agy` print when they are asked about the plan. */
+    plans?: (program: string, args: string[]) => string;
   } = {},
 ) {
   const repo = gitRepo({ "README.md": "hello\n", ...files });
@@ -294,6 +313,7 @@ export function fakeBoard(
   const calls: AgentCall[] = [];
   const ghCalls: string[] = [];
   const messages: string[] = [];
+  const planCalls: string[] = [];
   const overrides: Partial<CliContext> = {
     cwd: repo.root,
     home,
@@ -302,9 +322,12 @@ export function fakeBoard(
     exec: (program, args, cwd, options) =>
       program === "gh"
         ? (ghCalls.push(args.join(" ")), fakeGh(args, { login, open, diff, fork }, state()))
-        : program.endsWith("powershell.exe")
-          ? (messages.push(options?.env?.BRK_TEXT ?? ""), { code: 0, stdout: "", stderr: "" })
-          : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
+        : program === "claude" || program === "agy"
+          ? (planCalls.push([program, ...args].join(" ")),
+            { code: 0, stdout: plans(program, args), stderr: "" })
+          : program.endsWith("powershell.exe")
+            ? (messages.push(options?.env?.BRK_TEXT ?? ""), { code: 0, stdout: "", stderr: "" })
+            : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.
       if (real || program === process.execPath || program === "git") {
@@ -354,16 +377,25 @@ export function fakeBoard(
     origin,
     state,
     agentCalls: calls,
+    /** What the programs of the agents were asked, besides working. */
+    planCalls,
     /** The messages of the system that the person saw. */
     messages,
     ghCalls: () => ghCalls,
     launch: overrides.launch as Launch,
+    exec: overrides.exec as CliContext["exec"],
     /** What was asked of vk, without the questions. */
     vkCalls: () => readFileSync(path.join(home, "calls.txt"), "utf8").trim().split("\n"),
     change: (edit: (now: BoardState) => void) => {
       const now = state();
       edit(now);
       writeFileSync(file, JSON.stringify(now));
+    },
+    /** Changes the list of watched repos. */
+    watch: (watched: object[]) => {
+      const answers = path.join(home, ".barbarik/device.json");
+      const old = JSON.parse(readFileSync(answers, "utf8")) as object;
+      writeFileSync(answers, JSON.stringify({ ...old, watched }));
     },
     /** When some of the regular work was done last. */
     setChores: (times: Record<string, string>) => {
@@ -382,6 +414,12 @@ export function fakeBoard(
         data: JSON.parse(context.out()) as Record<string, unknown>,
         err: context.err(),
       };
+    },
+    /** The same without `--json`, as a person sees it. */
+    show: async (args: string[]) => {
+      const context = fakeContext({ ...overrides });
+      const code = await runCli(args, context);
+      return { code, out: context.out(), err: context.err() };
     },
   };
 }

@@ -10,7 +10,13 @@ const ALWAYS = [
   ".barbarik/schedules/",
   ".claude/settings.json",
   ".claude/hooks/",
+  ".claude/agents/",
+  ".claude/skills/",
   ".agents/hooks.json",
+  ".agents/agents/",
+  ".agents/skills/",
+  "AGENTS.md",
+  "CLAUDE.md",
   ".husky/",
 ];
 

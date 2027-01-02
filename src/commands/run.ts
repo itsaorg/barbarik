@@ -98,143 +98,223 @@ function whyNothing({ hours, watched }: Device, context: CliContext): string | n
   return isInHours(hours, new Date()) ? null : `Agents may start only during ${hours ?? ""}.`;
 }
 
-/** Looks once, and takes one card or pull request a step further. */
-async function look(
+/** Looks once for something to do in the repos where no agent works. */
+function look(
   seen: Map<string, Seen>,
-  options: GlobalOptions & { background?: boolean },
+  device: Device,
+  skip: { repos: ReadonlyMap<string, string>; names: ReadonlySet<string> },
+  isDry: boolean,
   context: CliContext,
-  stopped: AbortSignal,
-): Promise<Looked> {
-  const isDry = options.dryRun;
-  const device = readAnswers(context, options.background);
+): Looked {
   const nothing = whyNothing(device, context);
   if (nothing !== null) {
-    return { done: null, reasons: [nothing] };
+    return { found: null, reasons: [nothing] };
   }
   if (!isDry) {
     endPauses(context);
   }
-  const { tasks, problems: reasons } = findTasks(device, seen, isDry, context);
-  for (const task of tasks) {
+  // An agent can change the Git settings and hooks of its repo. They are only checked when it
+  // ends, so until then nothing else may run Git there.
+  const watched = device.watched.filter(({ repo }) => !skip.repos.has(repo));
+  const { tasks, problems: reasons } = findTasks({ ...device, watched }, seen, isDry, context);
+  for (const task of tasks.filter(({ name }) => !skip.names.has(name))) {
     try {
       const plan = task.plan();
-      if (typeof plan === "string") {
-        reasons.push(plan);
-        continue;
+      if (typeof plan !== "string") {
+        return { found: { task, ...plan }, reasons };
       }
-      if (isDry) {
-        return { done: { task, agent: plan.agent, result: null }, reasons };
-      }
-      const text = `${AGENTS[plan.agent].title} works on ${task.text}`;
-      context.progress(text);
-      sayNow(context.home, text, reasons, task.name, options.background === true);
-      const result = await plan.start(stopped);
-      return { done: { task, agent: plan.agent, result }, reasons };
+      reasons.push(plan);
     } catch (error) {
-      // Somebody was faster, or the card already has a branch. The next card may still work.
       if (!(error instanceof CliError)) {
         throw error;
       }
       reasons.push(`${task.text}: ${error.message}`);
     }
   }
-  return { done: null, reasons };
+  return { found: null, reasons };
 }
+
+const whenAborted = (signal: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    signal.addEventListener(
+      "abort",
+      () => {
+        resolve();
+      },
+      { once: true },
+    );
+  });
 
 /** Writes down what this program does, for `brk service status`. */
 function sayNow(
   home: string,
-  text: string,
+  active: ReadonlyMap<string, string>,
   reasons: string[],
   card: string | null,
   background: boolean,
 ): void {
   const since = new Date().toISOString();
+  const text = active.size > 0 ? [...active.values()].join("\n") : "Waits for work";
   const now = { pid: process.pid, since, card, text, background, reasons };
   updateJournal(home, () => ({ now }));
 }
 
-/** `brk run`: works on the cards and pull requests of this person, one after the other, until somebody stops it. */
+/** Says what `brk run --dry-run` would start. */
+function preview({ found, reasons }: Looked): CommandResult {
+  return {
+    data: {
+      dryRun: true,
+      card: found?.task.card ?? null,
+      name: found?.task.name ?? null,
+      agent: found?.agent ?? null,
+    },
+    text: [
+      found
+        ? `Would let ${AGENTS[found.agent].title} work on ${found.task.text}`
+        : "There is nothing to do for you.",
+    ],
+    warnings: reasons,
+  };
+}
+
+/**
+ * `brk run`: works on the cards and pull requests of this person until somebody stops it. As many
+ * agents work at the same time as the person allows, each in a repo of its own.
+ */
 export async function runCards(
   options: GlobalOptions & { once?: boolean; background?: boolean },
   context: CliContext,
 ): Promise<CommandResult> {
+  const isBackground = options.background === true;
+  const seen = new Map<string, Seen>();
+  if (options.dryRun) {
+    const device = readAnswers(context, isBackground);
+    return preview(look(seen, device, { repos: new Map(), names: new Set() }, true, context));
+  }
   const asked = new AbortController();
-  const giveLockBack = options.dryRun
-    ? null
-    : await beTheOnlyOne(context.home, () => {
-        asked.abort();
-      });
+  const giveLockBack = await beTheOnlyOne(context.home, () => {
+    asked.abort();
+  });
   const stopped = AbortSignal.any([context.whenStopped(), asked.signal]);
   const version = ownVersion();
   const isStopped = (): boolean => stopped.aborted;
-  const seen = new Map<string, Seen>();
   const ended: { task: Task; result: WorkResult }[] = [];
   const problems = new Set<string>();
+  const tell = (reasons: string[]): void => {
+    for (const reason of reasons.filter((text) => !problems.has(text))) {
+      problems.add(reason);
+      context.progress(reason);
+    }
+  };
+  /** What the agents do now, by repo. */
+  const active = new Map<string, string>();
+  const works: Promise<void>[] = [];
+  const endings: { task: Task; result: WorkResult | null; error: unknown }[] = [];
+  /** Somebody else was faster with these. They are tried again after the next wait. */
+  const refused = new Set<string>();
+  let anyEnd = new AbortController();
+  const begin = ({ task, agent, start }: NonNullable<Looked["found"]>): void => {
+    const repo = task.name.split("#")[0] ?? "";
+    const text = `${AGENTS[agent].title} works on ${task.text}`;
+    context.progress(text);
+    active.set(repo, text);
+    const end = (result: WorkResult | null, error: unknown): void => {
+      active.delete(repo);
+      endings.push({ task, result, error });
+      anyEnd.abort();
+    };
+    sayNow(context.home, active, [], task.name, isBackground);
+    works.push(
+      start(stopped).then(
+        (result) => {
+          end(result, null);
+        },
+        (error: unknown) => {
+          end(null, error);
+        },
+      ),
+    );
+  };
   let wait = FIRST_WAIT;
   let isStart = true;
+  let isLeaving = false;
   try {
-    if (!options.dryRun) {
-      recover(context);
-    }
+    // The first chores take a while, and `brk service off` only stops what it finds here.
+    sayNow(context.home, active, [], null, isBackground);
+    recover(context);
     for (;;) {
-      if (!options.dryRun) {
-        await doChores(readAnswers(context, options.background), context, isStart);
-        isStart = false;
-      }
-      const { done, reasons } = await look(seen, options, context, stopped);
-      for (const reason of reasons.filter((text) => !problems.has(text))) {
-        problems.add(reason);
-        context.progress(reason);
-      }
-      if (options.dryRun) {
-        return {
-          data: {
-            dryRun: true,
-            card: done?.task.card ?? null,
-            name: done?.task.name ?? null,
-            agent: done?.agent ?? null,
-          },
-          text: [
-            done
-              ? `Would let ${AGENTS[done.agent].title} work on ${done.task.text}`
-              : "There is nothing to do for you.",
-          ],
-          warnings: reasons,
-        };
-      }
-      const result = done?.result;
-      if (done && result) {
-        ended.push({ task: done.task, result });
-        context.progress(describeResult(done.task, result));
-      }
-      // The system starts the new version.
-      if (options.background && ownVersion() !== version) {
-        context.progress("There is a new version of brk, so this one ends.");
-        break;
-      }
-      const goesOn = ["retry", "paused", "nothing"].includes(result?.outcome ?? "");
-      if (isStopped() || (options.once && !goesOn)) {
-        break;
-      }
-      if (result) {
-        wait = FIRST_WAIT;
-      } else {
-        const text = `Nothing to do. Looking again in ${String(Math.round(wait))} seconds.`;
-        context.progress(text);
-        sayNow(context.home, "Waits for work", reasons, null, options.background === true);
-        await context.sleep(wait, stopped);
-        wait = Math.min(wait * 1.5, LONGEST_WAIT);
-        if (isStopped()) {
-          break;
+      anyEnd = new AbortController();
+      for (const { task, result, error } of endings.splice(0)) {
+        if (result) {
+          ended.push({ task, result });
+          context.progress(describeResult(task, result));
+          wait = FIRST_WAIT;
+          isLeaving ||=
+            options.once === true && !["retry", "paused", "nothing"].includes(result.outcome);
+        } else if (error instanceof CliError) {
+          refused.add(task.name);
+          tell([`${task.text}: ${error.message}`]);
+        } else {
+          throw error;
         }
       }
+      // The system starts the new version.
+      if (isBackground && !isLeaving && ownVersion() !== version) {
+        context.progress("There is a new version of brk, so this one ends.");
+        isLeaving = true;
+      }
+      if (isStopped() || isLeaving) {
+        if (active.size === 0) {
+          break;
+        }
+        await whenAborted(anyEnd.signal);
+        continue;
+      }
+      const device = readAnswers(context, isBackground);
+      if (active.size === 0) {
+        await doChores(device, context, isStart);
+        isStart = false;
+        if (isStopped()) {
+          continue;
+        }
+      }
+      if (active.size >= (options.once ? 1 : device.limits.atOnce)) {
+        await whenAborted(AbortSignal.any([stopped, anyEnd.signal]));
+        continue;
+      }
+      const { found, reasons } = look(
+        seen,
+        device,
+        { repos: active, names: refused },
+        false,
+        context,
+      );
+      tell(reasons);
+      if (found) {
+        begin(found);
+        continue;
+      }
+      if (options.once) {
+        break;
+      }
+      if (active.size === 0) {
+        context.progress(`Nothing to do. Looking again in ${String(Math.round(wait))} seconds.`);
+      }
+      sayNow(context.home, active, reasons, null, isBackground);
+      await context.sleep(wait, AbortSignal.any([stopped, anyEnd.signal]));
+      wait = Math.min(wait * 1.5, LONGEST_WAIT);
+      refused.clear();
     }
   } finally {
-    if (!options.dryRun) {
-      updateJournal(context.home, () => ({ now: null }));
-    }
-    await giveLockBack?.();
+    // After an error, the other agents must not go on alone.
+    asked.abort();
+    await Promise.all(works);
+    updateJournal(context.home, () => ({ now: null }));
+    await giveLockBack();
   }
   return {
     data: {

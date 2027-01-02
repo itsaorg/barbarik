@@ -44,7 +44,7 @@ describe("brk", () => {
     const wrong = fakeContext();
     expect(await runCli(["fly", "--json"], wrong)).toBe(1);
     expect(JSON.parse(wrong.out())).toMatchObject({ ok: false, error: { exitCode: 1 } });
-    for (const args of [[], ["--help"], ["--version"]]) {
+    for (const args of [[], ["--help"], ["--version"], ["-v"], ["-V"]]) {
       const context = fakeContext();
       expect(await runCli(args, context)).toBe(0);
       expect(context.out()).not.toBe("");

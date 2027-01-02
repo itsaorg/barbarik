@@ -34,7 +34,7 @@ export type Exec = (
   file: string,
   args: string[],
   cwd: string,
-  options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
+  options?: { input?: string; timeoutMs?: number; env?: Record<string, string | undefined> },
 ) => ExecResult;
 
 /** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
@@ -60,7 +60,7 @@ export type Launch = (
     /** Gets the number of the program as soon as it runs. */
     onStart?: (pid: number) => void;
     /** Gets each part of the output as soon as it is there, errors included. */
-    onOutput?: (text: string) => void;
+    onOutput?: (text: string, from: "stdout" | "stderr") => void;
   },
 ) => Promise<LaunchResult>;
 
@@ -373,9 +373,9 @@ export interface Task {
   plan: () => { agent: RunnerId; start: (stopped: AbortSignal) => Promise<WorkResult> } | string;
 }
 
-/** What became of one look. `result` is null when nothing was started. */
+/** What one look found to do next. */
 export interface Looked {
-  done: { task: Task; agent: RunnerId; result: WorkResult | null } | null;
+  found: ({ task: Task } & Exclude<ReturnType<Task["plan"]>, string>) | null;
   reasons: string[];
 }
 
@@ -443,6 +443,23 @@ export interface Pause {
   until: string | null;
 }
 
+/** One limit of a plan, and how much of it is used, from 0 to 1. */
+export interface PlanWindow {
+  window: "5h" | "week";
+  /** The models that share it, or null when all do. */
+  group: string | null;
+  used: number;
+  resetsAt: string | null;
+}
+
+/** What was read about a plan at one time. Without windows, it was not readable. */
+export interface PlanReading {
+  agent: RunnerId;
+  at: string;
+  plan: string | null;
+  windows: PlanWindow[];
+}
+
 /** How a run of an agent ended. `answer` is null when it failed. */
 export interface AgentResult {
   answer: AgentAnswer | null;
@@ -451,6 +468,8 @@ export interface AgentResult {
   pause?: Pause;
   /** When the sign-in ends, if the program says so. */
   signInEnds?: string;
+  /** The limits of the plan, if the run reports them. */
+  windows?: PlanWindow[];
 }
 
 /** What became of a card. */
@@ -789,6 +808,8 @@ export interface PageJobs {
   read: (id: number) => PageJob;
   list: () => Omit<PageJob, "output" | "data">[];
   stop: (id: number) => void;
+  /** Starts nothing new, and waits for updates and installations. Says so first when one runs. */
+  finishInstalls: (onWait: () => void) => Promise<void>;
   stopAll: () => Promise<void>;
 }
 

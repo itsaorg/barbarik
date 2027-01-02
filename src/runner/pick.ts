@@ -15,6 +15,7 @@ import { isOnPath } from "../util/on-path.js";
 import { RUNNER_IDS } from "./agents.js";
 import { readJournal } from "./journal.js";
 import { whyNot } from "./limits.js";
+import { currentReading, whyFull } from "./usage.js";
 
 const PRIORITIES = ["critical", "high", "medium", "low"];
 
@@ -105,15 +106,25 @@ export function chooseAgent(
   }
   const journal = readJournal(context.home);
   const reasons: string[] = [];
-  const agent = allowed.find((id) => {
-    const reason = isOnPath(AGENTS[id].command, context)
-      ? whyNot(id, repo, config.rules, device, journal, now)
-      : `${AGENTS[id].title} is not installed`;
-    if (reason !== null) {
-      reasons.push(reason);
-    }
-    return reason === null;
-  });
+  const working = (id: RunnerId): number =>
+    journal.runs.filter((run) => run.agent === id && run.outcome === "running").length;
+  // One that is free goes first.
+  const agent = [...allowed]
+    .sort((a, b) => working(a) - working(b))
+    .find((id) => {
+      // The plan is only read when nothing else is in the way.
+      const full = (): string | null => {
+        const reading = currentReading(id, agents[id]?.plan ?? "subscription", context);
+        return whyFull(id, reading, device.limits.keepWeek, now);
+      };
+      const reason = isOnPath(AGENTS[id].command, context)
+        ? (whyNot(id, repo, config.rules, device, journal, now) ?? full())
+        : `${AGENTS[id].title} is not installed`;
+      if (reason !== null) {
+        reasons.push(reason);
+      }
+      return reason === null;
+    });
   if (agent === undefined) {
     return `${what}: ${reasons.join(", and ")}.`;
   }

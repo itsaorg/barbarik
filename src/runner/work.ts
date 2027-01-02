@@ -9,6 +9,7 @@ import { claimCard, comment, moveCard, releaseCard, renewClaim } from "../cards/
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
 import { readGit } from "../git/run.js";
+import { workBranches } from "../rules/protected.js";
 import type {
   AgentAnswer,
   Card,
@@ -127,7 +128,8 @@ async function letWork(
     entry.process = { pid, startedAt: new Date().toISOString() };
     remember(entry, context);
   };
-  const found = await runAgent(job, { folder, role, prompt, onStart }, context, signal);
+  const base = workBranches(job.root, context).develop;
+  const found = await runAgent(job, { folder, role, prompt, base, onStart }, context, signal);
   entry.process = null;
   return typeof found === "string" || "why" in found || found.outcome === "blocked"
     ? found

@@ -8,6 +8,7 @@ import { comment } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
 import { tryGit } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
+import { restoreSwappedRules } from "../rules/trusted-rules.js";
 import type {
   Assignment,
   CliContext,
@@ -129,6 +130,7 @@ function catchUp(
   if (git("rev-parse", "--verify", "--quiet", "MERGE_HEAD") !== null) {
     git("merge", "--abort");
   }
+  restoreSwappedRules(folder, context);
   const remote = git("rev-parse", "FETCH_HEAD")?.trim() ?? "";
   if (git("status", "--porcelain")?.trim() && problems.length === 0) {
     throw new CliError(`${folder} has changes of a person.`);
@@ -207,7 +209,7 @@ async function tryRepair(
     };
     const found = await runAgent(
       place,
-      { folder, role: pull.role, prompt, onStart },
+      { folder, role: pull.role, prompt, base: now.base, onStart },
       context,
       signal,
     );

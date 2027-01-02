@@ -19,6 +19,8 @@ const AT_ONCE = 4;
 const KEPT = 30;
 /** The end of an output says how it went, so the start is what goes. */
 const MAX_CHARS = 200_000;
+/** Stopping one of these halfway can leave an app broken. */
+const INSTALLS = ["updates install", "machine install", "machine update"];
 const LIST_MS = 60_000;
 
 const listSchema = z.object({
@@ -67,9 +69,10 @@ export function createJobs(
   ownCommands: CommandInfo[],
   brk = path.join(ownRoot, "dist", "cli", "main.js"),
 ): PageJobs {
-  const jobs = new Map<number, { job: PageJob; stop: AbortController }>();
+  const jobs = new Map<number, { job: PageJob; stop: AbortController; isInstall: boolean }>();
   const vkCommands = new Map<string, Promise<CommandInfo[]>>();
   let last = 0;
+  let isEnding = false;
 
   const checkFolder = (folder: string): void => {
     // What is about the whole computer runs in the home folder.
@@ -106,6 +109,9 @@ export function createJobs(
     },
     start: async ({ tool, command: name, folder, ...form }: PageRequest) => {
       checkFolder(folder);
+      if (isEnding) {
+        throw new CliError("brk ui is about to end, so it starts nothing new.", ExitCode.blocked);
+      }
       const command = (await commandsOf(tool, folder)).find((item) => item.name === name);
       if (!command) {
         throw new CliError(`${tool} has no command ${name}.`);
@@ -152,7 +158,8 @@ export function createJobs(
         output: "",
         data: null,
       };
-      jobs.set(job.id, { job, stop });
+      const isInstall = form.mode === "run" && INSTALLS.includes(name);
+      jobs.set(job.id, { job, stop, isInstall });
       for (const [id, { job: old }] of jobs) {
         if (jobs.size > KEPT && !old.isRunning) {
           jobs.delete(id);
@@ -203,6 +210,17 @@ export function createJobs(
         .reverse(),
     stop: (id) => {
       jobs.get(id)?.stop.abort();
+    },
+    finishInstalls: async (onWait) => {
+      isEnding = true;
+      const runs = (): boolean =>
+        [...jobs.values()].some(({ job, isInstall }) => isInstall && job.isRunning);
+      if (runs()) {
+        onWait();
+      }
+      while (runs()) {
+        await context.sleep(0.5);
+      }
     },
     stopAll: async () => {
       for (const { stop } of jobs.values()) {

@@ -71,7 +71,7 @@ export function cardPrompt(
     "",
     "- `outcome`: `done` when everything is committed, or `blocked`.",
     "- `title`: for `done`, the title of the pull request. For `blocked`, one line that says why.",
-    "- `body`: for `done`, the text of the pull request in Markdown: why, what changed, how to test it, and what you could not check. Use the headings of the template in .github when there is one. For `blocked`, your questions to a person. The text is public.",
+    "- `body`: for `done`, the text of the pull request in Markdown: why, what changed, how to test it, and what you could not check. Use the headings of the template in .github when there is one. Write no line about who or what wrote it. For `blocked`, your questions to a person. The text is public.",
     ...earlier(problems),
     ...outside(mark),
     `Title: ${title}`,

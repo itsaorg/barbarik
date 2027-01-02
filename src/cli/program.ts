@@ -67,7 +67,7 @@ export function createProgram(base: CliContext): {
 
   program
     .description("Run coding agents on the cards of a GitHub Project, with vk doing the DevOps.")
-    .version(ownVersion(), "-V, --version", "Show the version")
+    .version(ownVersion(), "-v, --version", "Show the version")
     .option("-y, --yes", "Take every default and ask nothing", false)
     .option("--json", "Print one JSON object on stdout and send logs to stderr", false)
     .option("--dry-run", "Show what would change and change nothing", false)
@@ -278,7 +278,8 @@ export async function runCli(args: string[], context: CliContext): Promise<numbe
       }
       argv = await pickCommand();
     }
-    await program.parseAsync(argv, { from: "user" });
+    // -V is how it was called before.
+    await program.parseAsync(argv[0] === "-V" ? ["--version"] : argv, { from: "user" });
     finish(exitCode());
     return exitCode();
   } catch (error) {

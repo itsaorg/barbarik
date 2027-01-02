@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/barbarik",
   "description": "The agent layer for Vishwakarma: subagents, skills, model routing, local models and workspaces for Claude Code and Antigravity",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -97,7 +97,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "@itsaorg/vishwakarma": "^0.8.0",
+    "@itsaorg/vishwakarma": "^0.9.1",
     "@next/eslint-plugin-next": "^16.5.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

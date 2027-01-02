@@ -18,6 +18,7 @@ export const CATEGORIES: readonly (readonly [id: string, title: string])[] = [
   ["vcs", "Code and GitHub"],
   ["runtimes", "Languages"],
   ["containers", "Containers"],
+  ["cloud", "Cloud and hosting"],
   ["data", "Data"],
   ["local-ai", "Models on this computer"],
 ];
