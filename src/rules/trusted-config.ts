@@ -25,6 +25,17 @@ function defaultBranch(root: string, context: CliContext): { branch: string; com
   return { branch, commit };
 }
 
+/** Ensures `commit` from origin exists in the local Git object store. */
+function ensureCommit(root: string, commit: string, context: CliContext): void {
+  if (tryGit(root, ["cat-file", "-e", `${commit}^{commit}`], context) === null) {
+    const args = ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", commit];
+    const { code, stderr } = context.exec("git", args, root, NETWORK);
+    if (code !== 0) {
+      throw new CliError(`Could not read the rules of this repo from origin. ${stderr.trim()}`);
+    }
+  }
+}
+
 /** The newest commit of the default branch on origin, ready to read. Null without an origin. */
 export function trustedCommit(
   root: string,
@@ -34,14 +45,34 @@ export function trustedCommit(
     return null;
   }
   const { branch, commit } = defaultBranch(root, context);
-  if (tryGit(root, ["cat-file", "-e", `${commit}^{commit}`], context) === null) {
-    const args = ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", commit];
-    const { code, stderr } = context.exec("git", args, root, NETWORK);
-    if (code !== 0) {
-      throw new CliError(`Could not read the rules of this repo from origin. ${stderr.trim()}`);
-    }
-  }
+  ensureCommit(root, commit, context);
   return { branch, commit };
+}
+
+/**
+ * The commit where `folder`'s branch left `branch` on origin (`git merge-base HEAD origin/<branch>`).
+ * Falls back to the tip of `branch` on origin when there is no common ancestor. Null without an origin.
+ */
+export function baseCommit(
+  root: string,
+  folder: string,
+  branch: string,
+  context: CliContext,
+): { branch: string; commit: string } | null {
+  if (tryGit(root, ["remote", "get-url", "origin"], context) === null) {
+    return null;
+  }
+  const ref = `refs/heads/${branch}`;
+  const { code, stdout, stderr } = context.exec("git", ["ls-remote", "origin", ref], root, NETWORK);
+  const tip = /^([0-9a-f]{40,64})\t/m.exec(stdout)?.[1];
+  if (code !== 0 || !tip) {
+    throw new CliError(
+      `Could not read the rules of this repo from origin. ${stderr.trim()}`.trim(),
+    );
+  }
+  ensureCommit(root, tip, context);
+  const merged = tryGit(folder, ["merge-base", "HEAD", tip], context)?.trim();
+  return { branch, commit: merged || tip };
 }
 
 /**

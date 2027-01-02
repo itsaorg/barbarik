@@ -16,9 +16,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { CliError } from "../cli/cli-error.js";
+import { BRK_FOLDER } from "../config/files.js";
 import { readGit, splitNames, tryGit } from "../git/run.js";
 import type { CliContext } from "../types/index.js";
-import { trustedCommit } from "./trusted-config.js";
+import { baseCommit, trustedCommit } from "./trusted-config.js";
 
 /** The skills, subagents and written rules that an agent runs under. */
 export const RULE_PATHS = [
@@ -29,6 +30,10 @@ export const RULE_PATHS = [
   ".agents/agents",
   ".claude/agents",
 ];
+
+const MARKER_NAME = "swapped-rules.txt";
+const EXCLUDE_START = "# brk-swapped-rules:start";
+const EXCLUDE_END = "# brk-swapped-rules:end";
 
 type SavedEntry =
   | { kind: "file"; data: Buffer }
@@ -41,6 +46,108 @@ const norm = (text: string): string => text.replaceAll("\r\n", "\n");
 
 /** Converts a POSIX relative path from Git to a path inside `folder`. */
 const toFull = (folder: string, rel: string): string => path.join(folder, ...rel.split("/"));
+
+const isRulePath = (rel: string): boolean =>
+  RULE_PATHS.some((item) => rel === item || rel.startsWith(`${item}/`));
+
+const markerPath = (folder: string): string => path.join(folder, BRK_FOLDER, "tmp", MARKER_NAME);
+
+function writeMarker(folder: string, paths: string[]): void {
+  const temp = path.join(folder, BRK_FOLDER, "tmp");
+  mkdirSync(temp, { recursive: true });
+  writeFileSync(path.join(temp, ".gitignore"), "*\n");
+  writeFileSync(path.join(temp, MARKER_NAME), JSON.stringify(paths));
+}
+
+function readMarker(folder: string): string[] | null {
+  const file = markerPath(folder);
+  if (!existsSync(file)) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    return Array.isArray(parsed) && parsed.every((item): item is string => typeof item === "string")
+      ? parsed
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function excludePath(folder: string, context: CliContext): string | null {
+  const out = tryGit(
+    folder,
+    ["rev-parse", "--path-format=absolute", "--git-path", "info/exclude"],
+    context,
+  );
+  return out ? out.trim() : null;
+}
+
+const escapeExclude = (rel: string): string => `/${rel.replace(/([\\#*?[\]!])/g, "\\$1")}`;
+
+function stripExcludeBlock(text: string): string {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = text.split(/\r?\n/);
+  const out: string[] = [];
+  let skipping = false;
+  for (const line of lines) {
+    if (line === EXCLUDE_START) {
+      skipping = true;
+      continue;
+    }
+    if (skipping) {
+      if (line === EXCLUDE_END) {
+        skipping = false;
+      }
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join(eol);
+}
+
+function setExcludeBlock(folder: string, rels: string[], context: CliContext): void {
+  const file = excludePath(folder, context);
+  if (!file) {
+    return;
+  }
+  const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const cleaned = stripExcludeBlock(existing);
+  if (rels.length === 0) {
+    if (cleaned !== existing) {
+      writeFileSync(file, cleaned);
+    }
+    return;
+  }
+  const prefix = cleaned === "" || cleaned.endsWith("\n") ? cleaned : `${cleaned}\n`;
+  const block = [EXCLUDE_START, ...rels.map(escapeExclude), EXCLUDE_END].join("\n") + "\n";
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${prefix}${block}`);
+}
+
+const isTracked = (folder: string, rel: string, context: CliContext): boolean =>
+  (tryGit(folder, ["ls-files", "-z", "--", rel], context) ?? "") !== "";
+
+const isUnmerged = (folder: string, rel: string, context: CliContext): boolean =>
+  (tryGit(folder, ["ls-files", "-u", "-z", "--", rel], context) ?? "") !== "";
+
+function setSkipWorktree(folder: string, rels: string[], on: boolean, context: CliContext): void {
+  if (rels.length === 0) {
+    return;
+  }
+  const flag = on ? "--skip-worktree" : "--no-skip-worktree";
+  tryGit(folder, ["update-index", flag, "--", ...rels], context);
+}
+
+function skipWorktreeRules(folder: string, context: CliContext): string[] {
+  const out = tryGit(folder, ["ls-files", "-v", "-z"], context);
+  if (!out) {
+    return [];
+  }
+  return splitNames(out)
+    .filter((line) => (line.startsWith("S ") || line.startsWith("s ")) && isRulePath(line.slice(2)))
+    .map((line) => line.slice(2));
+}
 
 /** Reads every rule and skill entry from a commit on origin. */
 function readTrusted(
@@ -133,7 +240,7 @@ function readDisk(
   return out;
 }
 
-/** Whether a disk entry matches what the default branch has at the same path. */
+/** Whether a disk entry matches what the trusted commit has at the same path. */
 function sameEntry(
   disk: SavedEntry | undefined,
   want: { isLink: boolean; text: string } | undefined,
@@ -175,6 +282,14 @@ function writeTrusted(folder: string, rel: string, want: { isLink: boolean; text
   }
 }
 
+function pruneEmptyDirs(folder: string, full: string): void {
+  let dir = path.dirname(full);
+  while (dir.startsWith(folder + path.sep) && existsSync(dir) && readdirSync(dir).length === 0) {
+    rmSync(dir, { recursive: true, force: true });
+    dir = path.dirname(dir);
+  }
+}
+
 /** Restores one saved entry back into `folder`. */
 function restoreEntry(folder: string, rel: string, entry: SavedEntry): void {
   const full = toFull(folder, rel);
@@ -183,11 +298,7 @@ function restoreEntry(folder: string, rel: string, entry: SavedEntry): void {
   }
   clearPath(full);
   if (entry.kind === "missing") {
-    let dir = path.dirname(full);
-    while (dir.startsWith(folder + path.sep) && existsSync(dir) && readdirSync(dir).length === 0) {
-      rmSync(dir, { recursive: true, force: true });
-      dir = path.dirname(dir);
-    }
+    pruneEmptyDirs(folder, full);
     return;
   }
   mkdirSync(path.dirname(full), { recursive: true });
@@ -198,6 +309,47 @@ function restoreEntry(folder: string, rel: string, entry: SavedEntry): void {
   } else {
     symlinkSync(entry.target, full);
   }
+}
+
+function restoreFromHead(folder: string, rel: string, context: CliContext): void {
+  if (isUnmerged(folder, rel, context)) {
+    return;
+  }
+  if (isTracked(folder, rel, context)) {
+    setSkipWorktree(folder, [rel], false, context);
+  }
+  const inHead = (tryGit(folder, ["ls-tree", "-z", "HEAD", "--", rel], context) ?? "") !== "";
+  const full = toFull(folder, rel);
+  if (inHead) {
+    clearPath(full);
+    tryGit(folder, ["checkout", "HEAD", "--", rel], context);
+  } else {
+    clearPath(full);
+    pruneEmptyDirs(folder, full);
+  }
+}
+
+/**
+ * Restores rule and skill files left swapped behind by a run that ended without cleanup.
+ * Uses `HEAD` as the source of truth and clears any skip-worktree or exclude entries.
+ */
+export function restoreSwappedRules(folder: string, context: CliContext): boolean {
+  const marked = readMarker(folder);
+  const skipped = skipWorktreeRules(folder, context);
+  if (marked === null && skipped.length === 0) {
+    return false;
+  }
+  const paths = [...new Set([...(marked ?? []), ...skipped])];
+  setExcludeBlock(folder, [], context);
+  if (tryGit(folder, ["rev-parse", "--verify", "HEAD"], context) !== null) {
+    for (const rel of paths) {
+      restoreFromHead(folder, rel, context);
+    }
+  } else {
+    setSkipWorktree(folder, skipped, false, context);
+  }
+  rmSync(markerPath(folder), { force: true });
+  return paths.length > 0;
 }
 
 /** Whether a new commit picked up any temporarily swapped rule or skill content. */
@@ -224,17 +376,21 @@ function committedSwappedRules(
 }
 
 /**
- * Runs `work` with the skills, subagents and written rules from the default branch on origin.
- * When `folder` differs on any of them, the default branch copies are put in place for the run
- * and the branch's own files are restored afterwards.
+ * Runs `work` with the skills, subagents and written rules from where the branch left `base` on
+ * origin (`git merge-base HEAD origin/<base>`). Falls back to the default branch on origin when
+ * `base` is omitted. Swapped files are hidden from `git add --all` and restored afterwards; if a
+ * previous run was cut off, its swapped files are restored from `HEAD` first.
  */
 export async function withTrustedRules<T>(
   root: string,
   folder: string,
   context: CliContext,
   work: () => Promise<T>,
+  base?: string,
 ): Promise<{ value: T; committedSwapped: boolean }> {
-  const trustedInfo = trustedCommit(root, context);
+  restoreSwappedRules(folder, context);
+  const trustedInfo =
+    base === undefined ? trustedCommit(root, context) : baseCommit(root, folder, base, context);
   if (trustedInfo === null) {
     return { value: await work(), committedSwapped: false };
   }
@@ -248,28 +404,49 @@ export async function withTrustedRules<T>(
   const conflict = changed.find((rel) => trusted.has(rel) && disk.get(rel)?.kind === "dir");
   if (conflict !== undefined) {
     throw new CliError(
-      `${conflict} is a folder here, but a file on the default branch. A person needs to look at this.`,
+      `${conflict} is a folder here, but a file on ${trustedInfo.branch}. A person needs to look at this.`,
     );
   }
   const saved = new Map<string, SavedEntry>(
     changed.map((rel) => [rel, disk.get(rel) ?? { kind: "missing" }]),
   );
   const headBefore = tryGit(folder, ["rev-parse", "HEAD"], context)?.trim() ?? null;
+  const tracked: string[] = [];
+  const excluded: string[] = [];
   for (const rel of changed) {
-    const want = trusted.get(rel);
-    if (want) {
-      writeTrusted(folder, rel, want);
-    } else if (disk.get(rel)?.kind !== "dir") {
-      clearPath(toFull(folder, rel));
+    if (isTracked(folder, rel, context)) {
+      if (!isUnmerged(folder, rel, context)) {
+        tracked.push(rel);
+      }
+    } else if (trusted.has(rel)) {
+      excluded.push(rel);
     }
   }
+  writeMarker(folder, changed);
   let value: T;
   try {
+    setSkipWorktree(folder, tracked, true, context);
+    if (excluded.length > 0) {
+      setExcludeBlock(folder, excluded, context);
+    }
+    for (const rel of changed) {
+      const want = trusted.get(rel);
+      if (want) {
+        writeTrusted(folder, rel, want);
+      } else if (disk.get(rel)?.kind !== "dir") {
+        clearPath(toFull(folder, rel));
+      }
+    }
     value = await work();
   } finally {
     for (const [rel, entry] of saved) {
       restoreEntry(folder, rel, entry);
     }
+    setSkipWorktree(folder, tracked, false, context);
+    if (excluded.length > 0) {
+      setExcludeBlock(folder, [], context);
+    }
+    rmSync(markerPath(folder), { force: true });
   }
   return {
     value,

@@ -134,29 +134,41 @@ export async function runAgent(
     folder,
     role,
     prompt,
+    base,
     onStart,
-  }: { folder: string; role: string | null; prompt: string; onStart: (pid: number) => void },
+  }: {
+    folder: string;
+    role: string | null;
+    prompt: string;
+    base: string;
+    onStart: (pid: number) => void;
+  },
   context: CliContext,
   signal: AbortSignal,
 ): Promise<AgentAnswer | Pause | string> {
   const { root, agent, limits } = place;
   const locks = readLocks(root, context);
-  const { value: result, committedSwapped } = await withTrustedRules(root, folder, context, () =>
-    startAgent(
-      agent,
-      {
-        folder,
-        gitFolder: locks.folder,
-        prompt,
-        model: modelFor(place, role),
-        turns: limits.turnsPerRun,
-        minutes: limits.minutesPerRun,
-        env: guardEnv(agent, place.plan, context),
-        onStart,
-      },
-      context,
-      signal,
-    ),
+  const { value: result, committedSwapped } = await withTrustedRules(
+    root,
+    folder,
+    context,
+    () =>
+      startAgent(
+        agent,
+        {
+          folder,
+          gitFolder: locks.folder,
+          prompt,
+          model: modelFor(place, role),
+          turns: limits.turnsPerRun,
+          minutes: limits.minutesPerRun,
+          env: guardEnv(agent, place.plan, context),
+          onStart,
+        },
+        context,
+        signal,
+      ),
+    base,
   );
   const { answer, reason, pause, signInEnds } = result;
   if (signInEnds) {
@@ -169,7 +181,7 @@ export async function runAgent(
     return "it changed the Git settings or hooks of this repo, which are back as they were";
   }
   if (committedSwapped) {
-    return "its commit touched skills or written rules that came from the default branch, so a person needs to look at this";
+    return "its commit touched skills or written rules that came from the base branch, so a person needs to look at this";
   }
   return answer ?? pause ?? reason;
 }

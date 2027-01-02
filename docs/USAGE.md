@@ -785,7 +785,8 @@ flowchart LR
 - An agent works only when the repo lists it and you allowed it. Without `agents`, a repo allows all three.
 - `personPaths` needs a person for a file, a folder with everything in it, or a pattern. In a pattern, `*` stays in one folder and `**` does not.
 - Workflows, `vk.json`, `brk.json`, schedules, `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/`, `.agents/agents/` and `.claude/agents/` always need a person. When the config of `vk` is in `package.json`, add that file.
-- The rules, schedules, subagents and skills that an agent runs under come from the default branch on origin, so a pull request cannot loosen what it runs or is checked with. When origin cannot be reached, `brk` stops and does not guess.
+- The rules and schedules come from the default branch on origin, so a pull request cannot loosen the limits that it is checked with.
+- The written rules (`AGENTS.md`, `CLAUDE.md`), subagents and skills that an agent runs under come from the commit where the branch left its base branch on origin (`git merge-base HEAD origin/<base>`). Swapped files stay out of commits and are restored afterwards, or from `HEAD` before the next run if a run is cut off. When origin cannot be reached, `brk` stops and does not guess.
 
 `brk run` takes its agents and limits from here.
 

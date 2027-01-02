@@ -15,7 +15,7 @@
 #### 🔧 Changed
 
 - 🔧 brk-add no longer tells agents to add @itsaorg/barbarik to package.json, while repos that already have it keep working
-- 🔧 AGENTS.md, CLAUDE.md, .agents/skills/, .claude/skills/, .agents/agents/ and .claude/agents/ always need a person and are read from the default branch during brk run
+- 🔧 AGENTS.md, CLAUDE.md, .agents/skills/, .claude/skills/, .agents/agents/ and .claude/agents/ always need a person, are read from where the branch left its base branch on origin during brk run, stay out of commits, and are restored from HEAD if a run is cut off
 
 #### 📌 Good to know
 
