@@ -418,6 +418,8 @@ export interface Seen {
 export interface AgentTask {
   /** The folder to work in. */
   folder: string;
+  /** Where Git keeps the data of the repo. All worktrees share it. */
+  gitFolder: string;
   prompt: string;
   /** Null leaves the choice to the program. */
   model: string | null;
