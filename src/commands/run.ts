@@ -243,6 +243,8 @@ export async function runCards(
   let isStart = true;
   let isLeaving = false;
   try {
+    // The first chores take a while, and `brk service off` only stops what it finds here.
+    sayNow(context.home, active, [], null, isBackground);
     recover(context);
     for (;;) {
       anyEnd = new AbortController();
@@ -276,6 +278,9 @@ export async function runCards(
       if (active.size === 0) {
         await doChores(device, context, isStart);
         isStart = false;
+        if (isStopped()) {
+          continue;
+        }
       }
       if (active.size >= (options.once ? 1 : device.limits.atOnce)) {
         await whenAborted(AbortSignal.any([stopped, anyEnd.signal]));
