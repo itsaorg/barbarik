@@ -524,7 +524,7 @@ brk device set updates week
 
 `brk run` asks `vk` at every login and once a day which tools and apps have a newer version, `vk` and `brk` too. When there is something new, you see a message of your system. Then you decide:
 
-- `brk updates install` installs what you name, and `--all` everything that you did not skip. It asks once more.
+- `brk updates install` installs what you name, and `--all` everything that you did not skip. It asks once more. When an update fails, it says why and what to do about it.
 - `brk updates skip` says nothing more about this version. The next one counts again.
 - `brk updates later` shows no message for some days.
 - `brk device set updates` takes `day`, `week`, `month` or `off`.

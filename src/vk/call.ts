@@ -88,12 +88,17 @@ export async function launchVk<T>(
   {
     allowPartial = false,
     ...options
-  }: { timeoutMs: number; signal?: AbortSignal; allowPartial?: boolean },
+  }: {
+    timeoutMs?: number;
+    signal?: AbortSignal;
+    allowPartial?: boolean;
+    onOutput?: (text: string, from: "stdout" | "stderr") => void;
+  } = {},
 ): Promise<VkAnswer<T>> {
   const command = [findVk(root, context).main, ...args, "--json"];
   const answer = await context.launch(process.execPath, command, root, options);
   if (answer.stopped === "time") {
-    const minutes = String(Math.round(options.timeoutMs / 60_000));
+    const minutes = String(Math.round((options.timeoutMs ?? 0) / 60_000));
     throw new CliError(`vk ${args.join(" ")} took longer than ${minutes} minutes.`);
   }
   return readAnswer(args, answer, shape, allowPartial);

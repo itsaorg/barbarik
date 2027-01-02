@@ -35,7 +35,7 @@ export const launch: Launch = (
     for (const name of ["stdout", "stderr"] as const) {
       child[name].setEncoding("utf8").on("data", (text: string) => {
         output[name] = (output[name] + text).slice(-MAX_CHARS);
-        onOutput?.(text);
+        onOutput?.(text, name);
       });
     }
     let stopped: "time" | "signal" | null = null;
