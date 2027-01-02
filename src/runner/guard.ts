@@ -84,18 +84,23 @@ export const CLAUDE_SETTINGS = JSON.stringify({
   },
 });
 
-/** The same for Antigravity. Its sandbox also hides the files of the person. */
-export const ANTIGRAVITY_SETTINGS = JSON.stringify({
-  permissions: {
-    deny: [
-      ...COMMANDS.flatMap((command) => [
-        `command(${command})`,
-        `command(regex:.*\\b${command.replace(" ", "\\s+")}\\b.*)`,
-      ]),
-      ...["read_url(*)", "execute_url(*)", "download_url(*)"],
-    ],
-  },
-});
+/**
+ * The same for Antigravity. Its sandbox also hides the files of the person. It ends the whole run
+ * when it would have to ask, so the file that leads from a worktree to its repo is allowed.
+ */
+export const antigravitySettings = (folder: string): string =>
+  JSON.stringify({
+    permissions: {
+      allow: [`read_file(${path.join(folder, ".git")})`],
+      deny: [
+        ...COMMANDS.flatMap((command) => [
+          `command(${command})`,
+          `command(regex:.*\\b${command.replace(" ", "\\s+")}\\b.*)`,
+        ]),
+        ...["read_url(*)", "execute_url(*)", "download_url(*)"],
+      ],
+    },
+  });
 
 const sharedFolder = (root: string, context: CliContext): string =>
   path.normalize(

@@ -178,12 +178,18 @@ describe("an agent", () => {
         return Promise.resolve(ended({ status: "SUCCESS", structured_output: done }));
       },
     });
-    const task = { folder, prompt: "Do it", model: null, turns: 5, minutes: 5, env: {} };
+    const gitFolder = path.join(folder, "repo.git");
+    const task = { folder, gitFolder, prompt: "Do it", model: null, turns: 5, minutes: 5, env: {} };
     const result = await startAgent("antigravity", task, context, new AbortController().signal);
     expect(result.answer).toEqual(done);
-    expect(args.join(" ")).toContain("--mode auto --sandbox");
+    expect(args.join(" ")).toContain(`--mode auto --sandbox --add-dir ${gitFolder}`);
     const temp = path.join(folder, ".barbarik/tmp");
     expect(readFileSync(path.join(temp, "task.txt"), "utf8")).toBe("Do it");
+    const { permissions } = JSON.parse(readFileSync(path.join(temp, "settings.txt"), "utf8")) as {
+      permissions: { allow: string[]; deny: string[] };
+    };
+    expect(permissions.allow).toEqual([`read_file(${path.join(folder, ".git")})`]);
+    expect(permissions.deny).toEqual(expect.arrayContaining(["command(git push)", "command(gh)"]));
     // Prettier does not read the .gitignore in that folder, and would stop the commit.
     for (const name of readdirSync(temp)) {
       expect((await getFileInfo(path.join(temp, name))).inferredParser, name).toBeNull();

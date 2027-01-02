@@ -144,6 +144,7 @@ export async function runAgent(
     agent,
     {
       folder,
+      gitFolder: locks.folder,
       prompt,
       model: modelFor(place, role),
       turns: limits.turnsPerRun,

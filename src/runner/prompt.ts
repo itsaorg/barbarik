@@ -25,7 +25,7 @@ const outside = (mark: string): string[] => [
 ];
 
 const place = (branch: string): string =>
-  `You are in a folder of your own, on the branch ${branch}. Stay in this folder and on this branch.`;
+  `You are in a folder of your own, on the branch ${branch}. Stay in this folder and on this branch. Git works here. Open no file outside this folder, because that can end your run.`;
 
 const commit = (vk: string): string =>
   `Commit everything with \`${vk} git:commit --all --message "<type>(<scope>): <what changed>"\`. Write no line about who or what made the commit.`;
