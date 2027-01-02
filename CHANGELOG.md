@@ -1,12 +1,23 @@
 # @itsaorg/barbarik
 
+## 0.6.2
+
+### 🩹 Patch Changes
+
+- 7a31f77: 🩹 Git works for Antigravity in its sandbox
+
+  - [🐛 Fixed](#-fixed)
+
+  #### 🐛 Fixed
+  - 🐛 Antigravity can use Git in the folder of a card. Before, each Git command failed there, and the run could end without an answer
+
 ## 0.6.1
 
 ### 🩹 Patch Changes
 
 - bbc3df5: 🩹 An agent can commit in a repo that checks its formatting
 
-  - [🐛 Fixed](#-fixed)
+  - [🐛 Fixed](#-fixed-1)
 
   #### 🐛 Fixed
   - 🐛 The temporary files of Barbarik no longer fail `prettier --check .` in the folder of an agent
@@ -284,7 +295,7 @@
 
 - 34b8aec: 🐛 Let local models think
 
-  - [🐛 Fixed](#-fixed-1)
+  - [🐛 Fixed](#-fixed-2)
 
   #### 🐛 Fixed
   - 🐛 `brk models:bench` measured models such as `qwen3:4b` far too low, because it stopped them while they were still thinking. Run it again to get the right numbers

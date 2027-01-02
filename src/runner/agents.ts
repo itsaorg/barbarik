@@ -7,7 +7,7 @@ import { z } from "zod";
 import { BRK_FOLDER } from "../config/files.js";
 import { AGENTS } from "../device/agents.js";
 import type { AgentResult, AgentTask, CliContext, LaunchResult, RunnerId } from "../types/index.js";
-import { ANTIGRAVITY_SETTINGS, CLAUDE_SETTINGS } from "./guard.js";
+import { antigravitySettings, CLAUDE_SETTINGS } from "./guard.js";
 import { readPause } from "./limits.js";
 
 export const RUNNER_IDS: RunnerId[] = ["claude", "antigravity"];
@@ -76,11 +76,13 @@ function commandOf(id: RunnerId, task: AgentTask): { args: string[]; input?: str
   // Antigravity does not read a prompt from stdin, and Windows limits the length of a command.
   const prompt = writeTemp(task.folder, "task.txt", task.prompt);
   const schema = writeTemp(task.folder, "answer.txt", ANSWER);
-  const settings = writeTemp(task.folder, "settings.txt", ANTIGRAVITY_SETTINGS);
+  const settings = writeTemp(task.folder, "settings.txt", antigravitySettings(task.folder));
   return {
     args: [
       ...["--print", `Read ${prompt} in this folder and do what it says.`],
       ...["--mode", "auto", "--sandbox"],
+      // Without the Git data of the repo, no Git command works in a worktree.
+      ...["--add-dir", task.gitFolder],
       ...["--settings", path.join(task.folder, settings)],
       ...["--output-format", "json", "--json-schema", path.join(task.folder, schema)],
     ],
