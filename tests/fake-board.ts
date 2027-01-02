@@ -19,11 +19,13 @@ import path from "node:path";
 const [name, ...rest] = process.argv.slice(2);
 const home = process.env.FAKE_BOARD;
 const file = path.join(home, "board.json");
-const state = JSON.parse(readFileSync(file, "utf8"));
+const before = readFileSync(file, "utf8");
+const state = JSON.parse(before);
 const option = (key) => rest.includes(key) ? rest[rest.indexOf(key) + 1] : undefined;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: "pipe" }).trim();
 const say = (data, code = 0) => {
-  writeFileSync(file, JSON.stringify(state));
+  // Another agent may have changed the board in the meantime, so only a change is written.
+  if (JSON.stringify(state) !== JSON.stringify(JSON.parse(before))) writeFileSync(file, JSON.stringify(state));
   console.log(JSON.stringify(code ? { ok: false, error: { message: data } } : { ok: true, ...data }));
   process.exit(code);
 };
@@ -94,6 +96,7 @@ if (flow === "gf" && step === "start") {
 if (flow === "gf" && step === "publish") {
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
   git("push", "-q", "origin", branch);
+  Object.assign(state, JSON.parse(readFileSync(file, "utf8")));
   const at = (state.pulls ?? []).findIndex((pull) => pull.branch === branch);
   if (at !== -1) say({ url: "https://github.com/acme/app/pull/" + (101 + at) });
   (state.pulls ??= []).push({ branch, title: option("--title"), body: readFileSync(option("--body-file"), "utf8"), draft: rest.includes("--draft") });

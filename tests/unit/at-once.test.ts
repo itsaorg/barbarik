@@ -79,7 +79,10 @@ async function runUntil(count: number, repos: string[], stopEarly = false) {
         if (signal?.aborted) {
           resolve(undefined);
         }
+        // It looks again after a while, as the real one does.
+        const timer = setTimeout(resolve, 500);
         signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
           resolve(undefined);
         });
       }),
