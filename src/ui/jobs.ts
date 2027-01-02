@@ -72,7 +72,8 @@ export function createJobs(
   let last = 0;
 
   const checkFolder = (folder: string): void => {
-    if (!folders().includes(folder)) {
+    // What is about the whole computer runs in the home folder.
+    if (folder !== context.home && !folders().includes(folder)) {
       throw new CliError(`${folder} is not on the watch list.`, ExitCode.blocked);
     }
   };

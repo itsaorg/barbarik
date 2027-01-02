@@ -111,13 +111,13 @@ describe("brk service", () => {
     expect(existsSync(findService(context).file)).toBe(false);
   });
 
-  it("needs a watched repo and a brk for all folders", async () => {
+  it("needs a brk for all folders, but no watched repo", async () => {
     const { context, home } = device("linux");
     await expect(serviceOn({ ...context, env: { PATH: "" } }, FLAGS, yes)).rejects.toThrow(
       /npm install --global @itsaorg\/barbarik/,
     );
     writeFileSync(path.join(home, ".barbarik/device.json"), "{}");
-    await expect(serviceOn(context, FLAGS, yes)).rejects.toThrow(/brk watch add/);
+    expect((await serviceOn(context, FLAGS, yes)).text.join()).toContain("brk watch add");
   });
 
   it("is offered by setup, which remembers a no", async () => {

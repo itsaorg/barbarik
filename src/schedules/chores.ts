@@ -3,7 +3,6 @@
 
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { z } from "zod";
 import { AGENTS } from "../device/agents.js";
 import { readGit, tryGit } from "../git/run.js";
 import { RUNNER_IDS } from "../runner/agents.js";
@@ -11,18 +10,14 @@ import { readJournal, updateJournal } from "../runner/journal.js";
 import { isOffline } from "../runner/session.js";
 import { askSignIns } from "../setup/sign-in.js";
 import type { Chore, CliContext, Device, OwnFolder, Schedule } from "../types/index.js";
-import { isOnPath } from "../util/on-path.js";
-import { ownVersion, PACKAGE_NAME } from "../util/own-package.js";
-import { findVk, isAtLeast } from "../vk/find.js";
+import { checkUpdates, tellUpdates } from "../updates/check.js";
 import { periodOf } from "./period.js";
-
-const versionSchema = z.object({ version: z.string() });
 
 /** How often each chore comes up. None of them starts an agent. */
 export const CHORES: Record<Chore, { title: string; every: Schedule["every"] }> = {
   "sign-ins": { title: "Check the sign-ins", every: "day" },
   "clean-up": { title: "Remove the folders of merged pull requests", every: "day" },
-  updates: { title: "Look for new versions", every: "week" },
+  updates: { title: "Look for new versions", every: "day" },
 };
 
 /** Who has to sign in again. */
@@ -99,57 +94,44 @@ function cleanUp(context: CliContext): string[] {
   return notes;
 }
 
-/** The newest version of a package on npm, or null when npm does not answer. */
-async function newest(name: string): Promise<string | null> {
-  const address = `https://registry.npmjs.org/${name.replace("/", "%2f")}/latest`;
-  const response = await fetch(address, { signal: AbortSignal.timeout(20_000) });
-  return response.ok
-    ? (versionSchema.safeParse(await response.json()).data?.version ?? null)
-    : null;
+/** Looks for newer versions, and tells the person. Nothing is installed here. */
+async function lookForUpdates(context: CliContext): Promise<string[]> {
+  await checkUpdates(context);
+  return [];
 }
 
-/** Which tools have a new version. A person installs it. */
-async function lookForUpdates({ agents }: Device, context: CliContext): Promise<string[]> {
-  const tools = [
-    { title: "brk", name: PACKAGE_NAME, here: ownVersion(), id: "barbarik" },
-    {
-      ...{ title: "vk", name: "@itsaorg/vishwakarma", id: null },
-      here: findVk(context.home, context).version,
-    },
-  ];
-  if (agents.claude && isOnPath("claude", context)) {
-    const { stdout } = context.exec("claude", ["--version"], context.home, { timeoutMs: 20_000 });
-    const here = /^\d+\.\d+\.\d+/.exec(stdout.trim())?.[0];
-    if (here) {
-      const { title, vkTool: id } = AGENTS.claude;
-      tools.push({ title, name: "@anthropic-ai/claude-code", here, id });
-    }
+const HOUR_MS = 60 * 60_000;
+
+/** Whether a chore is due. Updates are also looked for when Barbarik starts, as at the login. */
+function isDue(name: Chore, last: string | undefined, { updates }: Device, isStart: boolean) {
+  if (name === "updates" && updates === "off") {
+    return false;
   }
-  const notes = await Promise.all(
-    tools.map(async ({ title, name, here, id }) => {
-      const version = await newest(name);
-      const command = id ? `vk machine update ${id}` : `npm install --global ${name}@latest`;
-      return version === null || isAtLeast(here, version)
-        ? []
-        : [`${title} ${version} is out, and this device has ${here}. Update it with: ${command}`];
-    }),
+  const now = new Date();
+  const every = name === "updates" && updates !== "off" ? updates : CHORES[name].every;
+  return (
+    last === undefined ||
+    periodOf(every, new Date(last)) < periodOf(every, now) ||
+    (name === "updates" && isStart && now.getTime() - new Date(last).getTime() > HOUR_MS)
   );
-  return notes.flat();
 }
 
 /** Does the chores that are due. Without a network, they stay due. */
-export async function doChores(device: Device, context: CliContext): Promise<void> {
+export async function doChores(
+  device: Device,
+  context: CliContext,
+  isStart = false,
+): Promise<void> {
   const work: Record<Chore, () => string[] | Promise<string[]>> = {
     "sign-ins": () => checkSignIns(device, context),
     "clean-up": () => cleanUp(context),
-    updates: () => lookForUpdates(device, context),
+    updates: () => lookForUpdates(context),
   };
   const { chores } = readJournal(context.home);
   const now = new Date();
   for (const name of Object.keys(CHORES) as Chore[]) {
-    const { every, title } = CHORES[name];
-    const last = chores[name]?.at;
-    if (last !== undefined && periodOf(every, new Date(last)) >= periodOf(every, now)) {
+    const { title } = CHORES[name];
+    if (!isDue(name, chores[name]?.at, device, isStart)) {
       continue;
     }
     let notes: string[];
@@ -166,5 +148,8 @@ export async function doChores(device: Device, context: CliContext): Promise<voi
     }
     const done = { at: now.toISOString(), notes };
     updateJournal(context.home, (journal) => ({ chores: { ...journal.chores, [name]: done } }));
+  }
+  if (device.updates !== "off") {
+    tellUpdates(context);
   }
 }

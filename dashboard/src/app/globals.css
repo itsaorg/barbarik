@@ -1159,6 +1159,247 @@ thead th {
   padding: 0.75rem 1rem 0.75rem 2.7rem;
 }
 
+.tool-card {
+  position: relative;
+}
+
+.tool-text a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole card is the link, and its buttons lie on top. */
+.tool-text a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.tool-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.1rem;
+}
+
+.small .tool-foot {
+  min-height: 0;
+}
+
+.tool-foot button {
+  position: relative;
+  padding: 0.3rem 0.8rem;
+}
+
+/* Apps and updates */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.filters .search {
+  flex: 1 1 16rem;
+}
+
+.filters .search input {
+  padding-block: 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tabs button {
+  padding: 0.45rem 0.85rem;
+  font-weight: 500;
+}
+
+.tabs button span {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs button[aria-pressed="true"] {
+  border-color: var(--action);
+  box-shadow: inset 0 0 0 1px var(--action);
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.7rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.item button,
+.update button {
+  padding: 0.35rem 0.8rem;
+}
+
+.item > a {
+  font-size: 0.87rem;
+}
+
+.item[data-installed="false"] .letters {
+  opacity: 0.7;
+}
+
+.letters {
+  width: 42px;
+  height: 42px;
+}
+
+.letters text {
+  fill: #ffffff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.updates {
+  margin-top: 0.9rem;
+}
+
+.update {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.update[data-skipped="true"] strong {
+  color: var(--quiet);
+}
+
+.update input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--action);
+}
+
+.count {
+  min-width: 1.5rem;
+  margin-left: auto;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #14203a;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Settings */
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 0;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+
+.setting > :first-child {
+  flex: 1 1 18rem;
+}
+
+.setting-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+
+.setting-control select {
+  width: auto;
+}
+
+.setting-control input[type="number"] {
+  width: 6rem;
+}
+
+.unit {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.toggle {
+  width: 46px;
+  height: 26px;
+  padding: 2px;
+  border-color: var(--quiet);
+  border-radius: 999px;
+  background: var(--quiet);
+}
+
+.toggle span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--panel);
+  transition: transform 0.15s;
+}
+
+.toggle[aria-checked="true"] {
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.toggle[aria-checked="true"] span {
+  transform: translateX(20px);
+}
+
+/* What the buttons started */
+
+.dock {
+  position: fixed;
+  z-index: 3;
+  right: 1rem;
+  bottom: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.dock-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 6px 20px rgb(10 20 40 / 18%);
+  font-size: 0.9rem;
+}
+
 /* Work */
 
 .steps {
@@ -1398,6 +1639,14 @@ pre {
 
   .rows > li {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .update {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .update > :last-child {
+    grid-column: 1 / -1;
   }
 
   .facts > div {

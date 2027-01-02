@@ -10,6 +10,13 @@ import { scheduleAdd, scheduleList, scheduleTurn } from "../commands/schedule.js
 import { serviceOff, serviceOn } from "../commands/service-login.js";
 import { setup } from "../commands/setup.js";
 import { ui } from "../commands/ui.js";
+import {
+  updatesCheck,
+  updatesInstall,
+  updatesLater,
+  updatesList,
+  updatesSkip,
+} from "../commands/updates.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
 import { withLog } from "../service/log-file.js";
@@ -40,7 +47,7 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .command("set")
     .description("Change one answer")
     .argument("<setting>", SETTINGS.join(", "))
-    .argument("<value>", "Such as subscription, 12, 09:00-18:00, or off")
+    .argument("<value>", "Such as subscription, 12, 09:00-18:00, week, or off")
     .action((name: string, value: string) =>
       run((options) => deviceSet(name, value, context, options)),
     );
@@ -86,6 +93,37 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
         ui(context, { ...options, ...local }, openAddress, describeCommands(program)),
       ),
     );
+  const updates = program.command("updates").description("Newer versions of your tools and apps");
+  updates
+    .command("list")
+    .description("Show what the last look found")
+    .action(() => run(() => updatesList(context)));
+  updates
+    .command("check")
+    .description("Look for newer versions now. It installs nothing")
+    .action(() => run((options) => updatesCheck(context, options)));
+  updates
+    .command("install")
+    .description("Install the updates that you name")
+    .argument("[ids...]", "Such as git vlc")
+    .option("--all", "Everything that is not skipped")
+    .action((ids: string[], local: { all?: boolean }) =>
+      run((options) => updatesInstall(ids, local, context, options, askConfirm)),
+    );
+  updates
+    .command("skip")
+    .description("Say nothing more about this version of a tool or app")
+    .argument("<ids...>", "Such as git vlc")
+    .option("--undo", "Count it again")
+    .action((ids: string[], local: { undo?: boolean }) =>
+      run((options) => updatesSkip(ids, local, context, options)),
+    );
+  updates
+    .command("later")
+    .description("Show no message about updates for some days")
+    .option("--days <number>", "How many. Without it: 1")
+    .action((local: { days?: string }) => run((options) => updatesLater(local, context, options)));
+
   const service = program.command("service").description("Barbarik in the background");
   service
     .command("on")

@@ -83,12 +83,16 @@ async function load(key: string, round: number, ...asked: Parameters<typeof ques
   }
 }
 
-/** The JSON of a command that only looks. It is asked once for each folder, and after a change. */
+/**
+ * The JSON of a command that only looks. It is asked once for each folder, and after a change.
+ * With `ofDevice` it is about the computer, whatever repo is chosen.
+ */
 export function useAnswer<T>(
   tool: ToolName,
   command: string,
+  { ofDevice = false } = {},
 ): { data: T | null; problem: string; isLoading: boolean } {
-  const folder = usePanel((panel) => panel.folder);
+  const folder = usePanel((panel) => (ofDevice ? (panel.state?.home ?? "") : panel.folder));
   const round = usePanel((panel) => panel.round);
   const key = `${tool} ${command} ${folder}`;
   const answer = useSyncExternalStore(

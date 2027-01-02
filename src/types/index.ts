@@ -579,6 +579,27 @@ export interface LookedAt {
 }
 
 /** Regular work of the device, which needs no agent. */
+/** A newer version of a tool or an app that is installed. */
+export interface Update {
+  id: string;
+  title: string;
+  kind: "tool" | "app";
+  version: string | null;
+  latest: string;
+}
+
+/** What `~/.barbarik/updates.json` holds. */
+export interface UpdateState {
+  checkedAt: string | null;
+  updates: Update[];
+  /** The version of each id that the person does not want. */
+  skipped: Record<string, string>;
+  /** The version of each id that the person has heard about. */
+  told: Record<string, string>;
+  /** No message before this time. */
+  laterUntil: string | null;
+}
+
 export type Chore = "sign-ins" | "clean-up" | "updates";
 
 /** The copy of a repo that belongs to the person, and the address where Git pushes to. */

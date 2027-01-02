@@ -73,6 +73,11 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk schedule add`    | Write a schedule for the repo                                 |
 | `brk schedule on`     | Let this device run a schedule of the repo                    |
 | `brk schedule off`    | Stop that                                                     |
+| `brk updates list`    | Show which tools and apps have a newer version                |
+| `brk updates check`   | Look for them now                                             |
+| `brk updates install` | Install the ones that you name                                |
+| `brk updates skip`    | Say nothing more about this version                           |
+| `brk updates later`   | Show no message for some days                                 |
 | `brk watch add`       | Put a repo on the list of repos that `brk` may work in        |
 | `brk watch remove`    | Take a repo off that list                                     |
 | `brk watch list`      | Show the list                                                 |

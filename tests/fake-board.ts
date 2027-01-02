@@ -62,6 +62,11 @@ if (name === "gh:issue:create") {
   const number = 500 + state.created.length;
   say({ number, url: "https://github.com/acme/app/issues/" + number, name: "x" });
 }
+if (name === "machine" && rest[0] === "list") say({ items: state.items ?? [] });
+if (name === "machine" && rest[0] === "update") {
+  state.items = state.items.filter(({ id }) => !rest.includes(id) || state.stuck?.includes(id));
+  say({});
+}
 if (name === "machine") say({ results: state.signIns ?? [] });
 if (name === "git:sync:base") {
   git("fetch", "-q", "origin", rest[0]);
@@ -216,6 +221,10 @@ interface BoardState {
   created?: { title: string; body: string }[];
   /** What `vk machine signin --check` says. */
   signIns?: { id: string; title: string; status: string }[];
+  /** What `vk machine list` says. */
+  items?: object[];
+  /** The ids that `vk machine update` cannot update. */
+  stuck?: string[];
   comments?: { number: number; body: string }[];
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
@@ -268,7 +277,7 @@ export function fakeBoard(
   repo.git("clone", "-q", "--bare", repo.root, origin);
   repo.git("remote", "add", "origin", origin);
   repo.git("fetch", "-q", "origin");
-  const global = tempTree({ ...fakeVk(VK), "claude.exe": "", "agy.exe": "" });
+  const global = tempTree({ ...fakeVk(VK, "0.8.0"), "claude.exe": "", "agy.exe": "" });
   const home = tempTree({
     "board.json": { cards },
     "calls.txt": "",
@@ -284,6 +293,7 @@ export function fakeBoard(
   const state = () => JSON.parse(readFileSync(file, "utf8")) as BoardState;
   const calls: AgentCall[] = [];
   const ghCalls: string[] = [];
+  const messages: string[] = [];
   const overrides: Partial<CliContext> = {
     cwd: repo.root,
     home,
@@ -292,7 +302,9 @@ export function fakeBoard(
     exec: (program, args, cwd, options) =>
       program === "gh"
         ? (ghCalls.push(args.join(" ")), fakeGh(args, { login, open, diff, fork }, state()))
-        : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
+        : program.endsWith("powershell.exe")
+          ? (messages.push(options?.env?.BRK_TEXT ?? ""), { code: 0, stdout: "", stderr: "" })
+          : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.
       if (real || program === process.execPath || program === "git") {
@@ -342,6 +354,8 @@ export function fakeBoard(
     origin,
     state,
     agentCalls: calls,
+    /** The messages of the system that the person saw. */
+    messages,
     ghCalls: () => ghCalls,
     launch: overrides.launch as Launch,
     /** What was asked of vk, without the questions. */
@@ -350,6 +364,14 @@ export function fakeBoard(
       const now = state();
       edit(now);
       writeFileSync(file, JSON.stringify(now));
+    },
+    /** When some of the regular work was done last. */
+    setChores: (times: Record<string, string>) => {
+      const journal = path.join(home, ".barbarik/runs.json");
+      const old = JSON.parse(readFileSync(journal, "utf8")) as { chores?: object };
+      const more = Object.entries(times).map(([name, at]) => [name, { at, notes: [] }] as const);
+      const chores = { ...old.chores, ...Object.fromEntries(more) };
+      writeFileSync(journal, JSON.stringify({ ...old, chores }));
     },
     /** Runs brk with `--json`. */
     brk: async (args: string[], more: Partial<CliContext> = {}) => {
