@@ -22,8 +22,8 @@ export default defineConfig({
   test: {
     pool: "vmForks",
     globalSetup: "tests/global-setup.ts",
-    // Some tests start real processes, which is slow on Windows.
-    testTimeout: 30_000,
+    // Many tests start real Git processes. On a busy Windows laptop that takes up to half a minute.
+    testTimeout: 60_000,
     include: [
       "tests/unit/**/*.test.ts",
       "tests/integration/**/*.test.ts",
