@@ -74,6 +74,7 @@ Two agents never get the same card. The second one gets exit code `2` and takes 
 | `brk rules`           | Show what agents may do here, and which files need a person   |
 | `brk device setup`    | Ask which agents you use, and how much of them `brk` may use  |
 | `brk device show`     | Show these answers                                            |
+| `brk device limits`   | Show how much of each plan is used                            |
 | `brk device set`      | Change one of them                                            |
 | `brk schedule list`   | Show the regular work of this device and repo                 |
 | `brk schedule add`    | Write a schedule for the repo                                 |

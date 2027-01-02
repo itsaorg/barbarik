@@ -722,7 +722,10 @@ A list is a small JSON file:
 brk device setup
 brk device setup --again
 brk device show --json
+brk device limits
+brk device limits --json
 brk device set claude.runs 12
+brk device set keep-week 40
 brk device set grok off
 brk device set hours 18:00-09:00 --dry-run
 brk watch add
@@ -748,12 +751,22 @@ flowchart LR
 | `minutes`, `turns`                        | The longest a run may take                                |
 | `at-once`                                 | Agents at the same time, each in its own repo. First `1`  |
 | `hours`                                   | Times such as `09:00-18:00`, also past midnight, or `any` |
+| `keep-week`                               | Percent of each weekly limit kept for you. Default: `30`  |
 
 - With `at-once` above `1`, `brk run` starts more agents, but only one in each repo. While it works, `brk` looks at nothing else there, because an agent could have changed the Git settings or hooks, and those are checked when it ends. A card without an agent goes to one that is free.
 - Updates and the regular clean-up wait until no agent works.
 - `brk watch add` puts the repo that you are in on a list. `brk run` only touches repos on this list.
 - With `--yes`, `brk device setup` allows every installed agent four runs a day.
 - When the file is broken, every command names the wrong field. Only `brk device setup` in a terminal replaces it, after a yes, and it keeps the old file as a copy.
+
+### Limits of your plans
+
+`brk device limits` shows how much of the 5-hour and the weekly limit of Claude Code and Antigravity is used, when each resets, and when it was read. Neither tool says how many tokens are left, so `brk` does not either.
+
+- Asking calls no model, so it uses nothing of a plan. Claude Code is asked with `claude -p "/usage"` and `claude auth status`, Antigravity with `agy usage --json`. A run of Claude Code also reports its limits by itself.
+- A reading counts for 10 minutes. Each one is kept with its time in `~/.barbarik/limits.json` for 35 days.
+- No new run starts when 90% of a 5-hour limit is used, or when only the share that you keep of a weekly limit is left. This counts for every limit that the tool names, also one for some models only.
+- When a limit is not readable, it stops nothing.
 
 ## 📏 Rules of a repo
 

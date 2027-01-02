@@ -14,6 +14,9 @@ import type {
   GlobalOptions,
   Questions,
 } from "../types/index.js";
+import { RUNNER_IDS } from "../runner/agents.js";
+import { showTime } from "../runner/limits.js";
+import { currentReading } from "../runner/usage.js";
 import { isOnPath } from "../util/on-path.js";
 
 const PLANS = [
@@ -40,10 +43,11 @@ function describe(device: Device): string[] {
       ? [`${AGENTS[id].title.padEnd(12)} ${agent.plan}, ${String(agent.runsPerDay)} runs a day`]
       : [];
   });
-  const { minutesPerRun, turnsPerRun, atOnce } = device.limits;
+  const { minutesPerRun, turnsPerRun, atOnce, keepWeek } = device.limits;
   return [
     ...(agents.length > 0 ? agents : ["Agents       none"]),
     `Each run     ${String(minutesPerRun)} minutes, ${String(turnsPerRun)} turns, ${String(atOnce)} at once`,
+    `Kept for you ${String(keepWeek)}% of each weekly limit`,
     `Hours        ${device.hours ?? "any time"}`,
     `Updates      ${device.updates === "off" ? "nobody looks" : `look every ${device.updates} and at the login, and ask me`}`,
     `Watched      ${device.watched.map(({ repo }) => repo).join(", ") || "no repo"}`,
@@ -149,6 +153,39 @@ export function deviceShow(context: CliContext): CommandResult {
     text: device
       ? describe(device)
       : ["Nothing is set yet. Answer the questions with: brk device setup"],
+  };
+}
+
+/** `brk device limits`: how much of each plan is used. Asking uses none of it. */
+export function deviceLimits(context: CliContext): CommandResult {
+  const device = readDevice(context.home) ?? parseDevice({}, "An empty device");
+  const { keepWeek } = device.limits;
+  const allowed = RUNNER_IDS.filter((id) => device.agents[id] !== undefined);
+  const now = new Date();
+  const readings = (allowed.length > 0 ? allowed : RUNNER_IDS)
+    .filter((id) => isOnPath(AGENTS[id].command, context))
+    .map((id) => currentReading(id, device.agents[id]?.plan ?? "subscription", context));
+  const agents = readings.map(({ agent, at, plan, windows }) => ({
+    ...{ agent, plan, readAt: at, isReadable: windows.length > 0 },
+    windows: windows.map(({ window, group, used, resetsAt }) => ({
+      ...{ window, group, usedPercent: Math.round(used * 100), resetsAt },
+    })),
+  }));
+  const text = agents.flatMap(({ agent, plan, readAt, isReadable, windows }) => [
+    `${AGENTS[agent].title}${plan === null ? "" : ` (${plan})`}, read at ${showTime(new Date(readAt), now)}`,
+    ...(isReadable ? [] : ["  The limits are not readable"]),
+    ...windows.map(({ window, group, usedPercent, resetsAt }) => {
+      const name = `${window === "5h" ? "5-hour" : "Weekly"}${group === null ? "" : `, ${group}`}`;
+      const resets = resetsAt === null ? "" : `, resets at ${showTime(new Date(resetsAt), now)}`;
+      return `  ${name}: ${String(usedPercent)}% used${resets}`;
+    }),
+  ]);
+  return {
+    data: { keepWeek, agents },
+    text:
+      agents.length > 0
+        ? [...text, `${String(keepWeek)}% of each weekly limit is kept for you.`]
+        : ["No agent is installed."],
   };
 }
 

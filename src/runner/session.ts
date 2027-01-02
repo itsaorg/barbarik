@@ -25,6 +25,7 @@ import { findVk } from "../vk/find.js";
 import { startAgent } from "./agents.js";
 import { guardEnv, readLocks, restoreLocks } from "./guard.js";
 import { updateJournal } from "./journal.js";
+import { keepRunLimits } from "./usage.js";
 
 /** Installing and publishing both run the checks of the repo, which can take a while. */
 export const LONG = 30 * 60_000;
@@ -114,7 +115,9 @@ export const tidy = ({ title, body }: AgentAnswer, folder: string, context: CliC
         .replaceAll(path.join(folder, path.sep), ""),
       context,
     );
-  return { title: clean(title).replace(/\s+/g, " ").trim(), body: clean(body).trim() };
+  // Some programs add a line about themselves, although the task asks for none.
+  const text = body.replace(/^.*\bGenerated (?:with|by) \[?(?:Claude|Antigravity).*$/gim, "");
+  return { title: clean(title).replace(/\s+/g, " ").trim(), body: clean(text).trim() };
 };
 
 /** How an agent calls vk in a folder. */
@@ -170,11 +173,14 @@ export async function runAgent(
       ),
     base,
   );
-  const { answer, reason, pause, signInEnds } = result;
+  const { answer, reason, pause, signInEnds, windows } = result;
   if (signInEnds) {
     updateJournal(context.home, (journal) => ({
       signInEnds: { ...journal.signInEnds, [agent]: signInEnds },
     }));
+  }
+  if (windows) {
+    keepRunLimits(agent, windows, context.home);
   }
   // Before anything else runs Git here.
   if (restoreLocks(root, locks, context)) {

@@ -10,6 +10,7 @@ const LIMITS = {
   minutes: "minutesPerRun",
   turns: "turnsPerRun",
   "at-once": "atOnce",
+  "keep-week": "keepWeek",
 } as const;
 
 /** Every name that `brk device set` takes. */

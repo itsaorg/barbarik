@@ -73,13 +73,17 @@ async function runUntil(count: number, repos: string[], stopEarly = false) {
     whenStopped: () => controller.signal,
     sleep: (_seconds, signal) =>
       new Promise((resolve) => {
-        if (ended >= count) {
+        // After the agents, their work is still published.
+        if (ended >= count && readJournal(board.home).now?.text === "Waits for work") {
           controller.abort();
         }
         if (signal?.aborted) {
           resolve(undefined);
         }
+        // It looks again after a while, as the real one does.
+        const timer = setTimeout(resolve, 500);
         signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
           resolve(undefined);
         });
       }),

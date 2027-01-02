@@ -34,7 +34,7 @@ export type Exec = (
   file: string,
   args: string[],
   cwd: string,
-  options?: { input?: string; timeoutMs?: number; env?: Record<string, string> },
+  options?: { input?: string; timeoutMs?: number; env?: Record<string, string | undefined> },
 ) => ExecResult;
 
 /** Runs a program a person can watch, and returns its exit code. Null means it did not start. */
@@ -443,6 +443,23 @@ export interface Pause {
   until: string | null;
 }
 
+/** One limit of a plan, and how much of it is used, from 0 to 1. */
+export interface PlanWindow {
+  window: "5h" | "week";
+  /** The models that share it, or null when all do. */
+  group: string | null;
+  used: number;
+  resetsAt: string | null;
+}
+
+/** What was read about a plan at one time. Without windows, it was not readable. */
+export interface PlanReading {
+  agent: RunnerId;
+  at: string;
+  plan: string | null;
+  windows: PlanWindow[];
+}
+
 /** How a run of an agent ended. `answer` is null when it failed. */
 export interface AgentResult {
   answer: AgentAnswer | null;
@@ -451,6 +468,8 @@ export interface AgentResult {
   pause?: Pause;
   /** When the sign-in ends, if the program says so. */
   signInEnds?: string;
+  /** The limits of the plan, if the run reports them. */
+  windows?: PlanWindow[];
 }
 
 /** What became of a card. */

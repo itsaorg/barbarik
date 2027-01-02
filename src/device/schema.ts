@@ -39,6 +39,8 @@ export const deviceSchema = z.looseObject({
       minutesPerRun: count(5, 720).default(60),
       turnsPerRun: count(5, 2000).default(100),
       atOnce: count(1, 8).default(1),
+      // The percent of the weekly limit of a plan that agents leave for the person.
+      keepWeek: count(0, 100).default(30),
     })
     .prefault({}),
   // A no to starting at the login, so that setup does not ask again.
