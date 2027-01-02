@@ -54,7 +54,7 @@ function save(pull: OwnPull, change: Partial<OwnPull>, { home }: CliContext): vo
 
 /** Writes a comment on a pull request. */
 function say(pull: OwnPull, text: string, context: CliContext): void {
-  comment(pull.path, pull.number, writeTemp(pull.path, "comment.md", text), context);
+  comment(pull.path, pull.number, writeTemp(pull.path, "comment.txt", text), context);
 }
 
 const WHY = {

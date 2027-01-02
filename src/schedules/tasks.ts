@@ -82,7 +82,7 @@ async function report(
     if (body === "") {
       return { outcome: "nothing", detail: "nothing new to say", url, issue };
     }
-    const file = writeTemp(folder, "report.md", `${body}\n\nSchedule: \`${name}\`\n`);
+    const file = writeTemp(folder, "report.txt", `${body}\n\nSchedule: \`${name}\`\n`);
     if (issue !== null) {
       comment(folder, issue, file, context);
       return { outcome: "published", detail: title, url, issue };
