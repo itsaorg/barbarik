@@ -129,7 +129,12 @@ async function letWork(
     remember(entry, context);
   };
   const base = workBranches(job.root, context).develop;
-  const found = await runAgent(job, { folder, role, prompt, base, onStart }, context, signal);
+  const found = await runAgent(
+    job,
+    { card: name, folder, role, prompt, base, onStart },
+    context,
+    signal,
+  );
   entry.process = null;
   return typeof found === "string" || "why" in found || found.outcome === "blocked"
     ? found

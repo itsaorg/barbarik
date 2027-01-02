@@ -50,6 +50,26 @@ export interface SystemState {
   disks: { mount: string; total: number; free: number }[];
 }
 
+/** A number for each agent on one day. */
+export type DayCounts = { day: string } & Record<AgentId, number>;
+
+/** One limit of a plan. `used` goes from 0 to 1. */
+export interface PlanLimit {
+  window: "5h" | "week";
+  group: string | null;
+  used: number;
+  resetsAt: string | null;
+  at: string;
+  points: { at: string; used: number }[];
+  pace: { perDay: number; atReset: number; emptyAt: string | null } | null;
+}
+
+export interface PlanState {
+  agent: AgentId;
+  at: string;
+  limits: PlanLimit[];
+}
+
 export interface PanelState {
   folders: string[];
   jobs: Job[];
@@ -86,9 +106,15 @@ export interface PanelState {
   watched: { repo: string; folder: string; account: string | null; isThere: boolean }[];
   runs: Run[];
   history: {
-    days: ({ day: string } & Record<AgentId, number>)[];
+    days: DayCounts[];
     outcomes: Record<Exclude<Outcome, "running">, number>;
+    tokens: {
+      days: DayCounts[];
+      repos: { repo: string; tokens: number }[];
+      uncounted: number;
+    };
   };
+  plans: PlanState[];
   system: SystemState;
 }
 

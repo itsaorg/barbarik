@@ -3,6 +3,7 @@
 
 "use client";
 
+import { Twin } from "./ui";
 import { useWidth } from "./use-width";
 
 export interface Share {
@@ -53,6 +54,7 @@ export function ShareBar({ label, parts }: { label: string; parts: Share[] }) {
           </li>
         ))}
       </ul>
+      <Twin head={[label, "Number"]} rows={parts.map(({ title, value }) => [title, value])} />
     </div>
   );
 }

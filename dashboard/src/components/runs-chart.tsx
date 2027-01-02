@@ -5,24 +5,18 @@
 
 import { useState } from "react";
 import { AGENT_NAMES, AGENT_ORDER } from "@/lib/agents";
-import { showDay } from "@/lib/format";
+import { showDay, topOf } from "@/lib/format";
 import { openCommand } from "@/lib/store";
-import type { PanelState } from "@/lib/types";
+import type { DayCounts, PanelState } from "@/lib/types";
+import { Twin } from "./ui";
 import { useWidth } from "./use-width";
 
 const HEIGHT = 200;
-const LEFT = 28;
 const TOP = 8;
 const BOTTOM = 24;
 const PLOT = HEIGHT - TOP - BOTTOM;
 const GAP = 2;
 const MAX_BAR = 24;
-
-/** The next round number above, so that the lines of the grid fall on whole runs. */
-const topOf = (most: number): number => {
-  const step = [4, 8, 12, 20, 40, 80, 120, 200, 400].find((value) => value >= most);
-  return step ?? Math.ceil(most / 100) * 100;
-};
 
 /** A column with round corners on top, and a flat foot. */
 const column = (x: number, y: number, width: number, height: number, isTop: boolean): string => {
@@ -31,7 +25,18 @@ const column = (x: number, y: number, width: number, height: number, isTop: bool
   return `M${String(x)},${String(y + height)}V${String(y + r)}q0,${String(-r)} ${String(r)},${String(-r)}H${String(right - r)}q${String(r)},0 ${String(r)},${String(r)}V${String(y + height)}Z`;
 };
 
-function Columns({ days }: { days: PanelState["history"]["days"] }) {
+/** A stack of the agents for each day. `left` is the room for the numbers of the grid. */
+export function Columns({
+  days,
+  label,
+  left: LEFT = 28,
+  show = String,
+}: {
+  days: DayCounts[];
+  label: string;
+  left?: number;
+  show?: (value: number) => string;
+}) {
   const [box, width] = useWidth<HTMLDivElement>();
   const [shown, setShown] = useState<number | null>(null);
   const top = topOf(Math.max(0, ...days.map((day) => day.claude + day.antigravity)));
@@ -58,7 +63,7 @@ function Columns({ days }: { days: PanelState["history"]["days"] }) {
         }}
       >
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="group" aria-label="Agent runs of each day">
+          <svg width={width} height={HEIGHT} role="group" aria-label={label}>
             {[0, 0.5, 1].map((part) => (
               <g key={part}>
                 <line
@@ -74,7 +79,7 @@ function Columns({ days }: { days: PanelState["history"]["days"] }) {
                   y={TOP + PLOT * (1 - part) + 4}
                   textAnchor="end"
                 >
-                  {top * part}
+                  {show(top * part)}
                 </text>
               </g>
             ))}
@@ -88,7 +93,7 @@ function Columns({ days }: { days: PanelState["history"]["days"] }) {
                   className="column"
                   tabIndex={0}
                   role="img"
-                  aria-label={`${showDay(entry.day)}: ${AGENT_ORDER.map((agent) => `${AGENT_NAMES[agent]} ${String(entry[agent])}`).join(", ")}`}
+                  aria-label={`${showDay(entry.day)}: ${AGENT_ORDER.map((agent) => `${AGENT_NAMES[agent]} ${show(entry[agent])}`).join(", ")}`}
                   data-shown={shown === index}
                   onPointerEnter={() => {
                     setShown(index);
@@ -137,37 +142,19 @@ function Columns({ days }: { days: PanelState["history"]["days"] }) {
             <p>{showDay(day.day)}</p>
             {AGENT_ORDER.map((agent) => (
               <p key={agent} data-series={agent}>
-                <strong>{day[agent]}</strong> {AGENT_NAMES[agent]}
+                <strong>{show(day[agent])}</strong> {AGENT_NAMES[agent]}
               </p>
             ))}
           </div>
         )}
       </div>
-      <details className="twin">
-        <summary>Show as a table</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              {AGENT_ORDER.map((agent) => (
-                <th key={agent} scope="col">
-                  {AGENT_NAMES[agent]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((entry) => (
-              <tr key={entry.day}>
-                <th scope="row">{showDay(entry.day)}</th>
-                {AGENT_ORDER.map((agent) => (
-                  <td key={agent}>{entry[agent]}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <Twin
+        head={["Day", ...AGENT_ORDER.map((agent) => AGENT_NAMES[agent])]}
+        rows={days.map((entry) => [
+          showDay(entry.day),
+          ...AGENT_ORDER.map((agent) => show(entry[agent])),
+        ])}
+      />
     </figure>
   );
 }
@@ -175,7 +162,7 @@ function Columns({ days }: { days: PanelState["history"]["days"] }) {
 /** How often each agent started on each of the last days. */
 export const RunsChart = ({ days }: { days: PanelState["history"]["days"] }) =>
   days.some((day) => day.claude + day.antigravity > 0) ? (
-    <Columns days={days} />
+    <Columns days={days} label="Agent runs of each day" />
   ) : (
     <div className="chart-empty">
       <p>No agent has worked in these days. Each run gets a column here.</p>

@@ -79,7 +79,7 @@ Your browser opens a dashboard for both tools. It has nine pages:
 
 | Page          | What you do there                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------- |
-| Overview      | See everything at a glance: the agents, their runs of 14 days, and what needs you              |
+| Overview      | See at a glance: the agents, your plans, their runs and tokens, and what needs you             |
 | Work          | Go from an issue to a release with eight buttons, and see the board and the open pull requests |
 | Agents        | See what runs, what waits and why. Set the limits, the watched repos and the regular work      |
 | Tools         | Open a card for each tool: its version, its sign-in, what it can do, and every command for it  |

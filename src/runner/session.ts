@@ -24,7 +24,7 @@ import type {
 import { findVk } from "../vk/find.js";
 import { startAgent } from "./agents.js";
 import { guardEnv, readLocks, restoreLocks } from "./guard.js";
-import { updateJournal } from "./journal.js";
+import { countTokens, updateJournal } from "./journal.js";
 import { keepRunLimits } from "./usage.js";
 
 /** Installing and publishing both run the checks of the repo, which can take a while. */
@@ -134,12 +134,15 @@ export function notePause(agent: RunnerId, pause: Pause, context: CliContext): W
 export async function runAgent(
   place: Assignment,
   {
+    card,
     folder,
     role,
     prompt,
     base,
     onStart,
   }: {
+    /** The name of the run in the log, such as `acme/app#12`. */
+    card: string;
     folder: string;
     role: string | null;
     prompt: string;
@@ -173,7 +176,7 @@ export async function runAgent(
       ),
     base,
   );
-  const { answer, reason, pause, signInEnds, windows } = result;
+  const { answer, reason, pause, signInEnds, windows, tokens } = result;
   if (signInEnds) {
     updateJournal(context.home, (journal) => ({
       signInEnds: { ...journal.signInEnds, [agent]: signInEnds },
@@ -181,6 +184,9 @@ export async function runAgent(
   }
   if (windows) {
     keepRunLimits(agent, windows, context.home);
+  }
+  if (tokens !== undefined) {
+    countTokens(context.home, agent, card, tokens);
   }
   // Before anything else runs Git here.
   if (restoreLocks(root, locks, context)) {

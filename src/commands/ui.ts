@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { parseDevice, readDevice } from "../device/profile.js";
 import { readJournal } from "../runner/journal.js";
+import { readReadings } from "../runner/usage.js";
 import { isServiceOn } from "../service/find.js";
 import type {
   CliContext,
@@ -16,6 +17,7 @@ import type {
 import { historyOf } from "../ui/history.js";
 import { createJobs } from "../ui/jobs.js";
 import { readPages } from "../ui/pages.js";
+import { plansOf } from "../ui/plans.js";
 import { servePage } from "../ui/server.js";
 import { readSystem } from "../ui/system.js";
 import { readUpdates } from "../updates/state.js";
@@ -59,6 +61,7 @@ function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object 
     })),
     runs: runs.slice(-LAST_RUNS).reverse(),
     history: historyOf(runs),
+    plans: plansOf(readReadings(context.home)),
     system: readSystem([context.home, ...folders]),
   };
 }
