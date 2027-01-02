@@ -24,6 +24,7 @@ import { findVk } from "../vk/find.js";
 import { startAgent } from "./agents.js";
 import { guardEnv, readLocks, restoreLocks } from "./guard.js";
 import { updateJournal } from "./journal.js";
+import { keepRunLimits } from "./usage.js";
 
 /** Installing and publishing both run the checks of the repo, which can take a while. */
 export const LONG = 30 * 60_000;
@@ -140,7 +141,7 @@ export async function runAgent(
 ): Promise<AgentAnswer | Pause | string> {
   const { root, agent, limits } = place;
   const locks = readLocks(root, context);
-  const { answer, reason, pause, signInEnds } = await startAgent(
+  const { answer, reason, pause, signInEnds, windows } = await startAgent(
     agent,
     {
       folder,
@@ -159,6 +160,9 @@ export async function runAgent(
     updateJournal(context.home, (journal) => ({
       signInEnds: { ...journal.signInEnds, [agent]: signInEnds },
     }));
+  }
+  if (windows) {
+    keepRunLimits(agent, windows, context.home);
   }
   // Before anything else runs Git here.
   if (restoreLocks(root, locks, context)) {

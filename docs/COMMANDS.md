@@ -31,6 +31,7 @@ New here? Start with the [step-by-step guide](GUIDE.md). [USAGE.md](USAGE.md) ex
 | [`brk setup`](#brk-setup) | Get this device and repo ready: agents, sign-ins, subagents and skills |
 | [`brk device setup`](#brk-device-setup) | Ask which agents you use, and how much of them Barbarik may use |
 | [`brk device show`](#brk-device-show) | Show the answers |
+| [`brk device limits`](#brk-device-limits) | Show how much of each plan is used, and when it resets |
 | [`brk device set`](#brk-device-set) | Change one answer |
 | [`brk run`](#brk-run) | Let your agents work on the cards that are assigned to you |
 | [`brk pause`](#brk-pause) | Start nothing new. The current card finishes |
@@ -626,6 +627,21 @@ brk device show
 brk device show --json
 ```
 
+### brk device limits
+
+Show how much of each plan is used, and when it resets.
+
+👀 Only looks
+
+```text
+brk device limits
+```
+
+```bash
+brk device limits
+brk device limits --json
+```
+
 ### brk device set
 
 Change one answer.
@@ -638,12 +654,13 @@ brk device set <setting> <value>
 
 | Takes | Needed | What it is |
 | --- | --- | --- |
-| `setting` | Yes | claude, claude.runs, antigravity, antigravity.runs, grok, grok.runs, minutes, turns, at-once, hours, updates |
+| `setting` | Yes | claude, claude.runs, antigravity, antigravity.runs, grok, grok.runs, minutes, turns, at-once, keep-week, hours, updates |
 | `value` | Yes | Such as subscription, 12, 09:00-18:00, week, or off |
 
 ```bash
 brk device set updates week
 brk device set claude.runs 12
+brk device set keep-week 40
 brk device set grok off
 brk device set hours 18:00-09:00 --dry-run
 ```

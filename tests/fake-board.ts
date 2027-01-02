@@ -270,6 +270,7 @@ export function fakeBoard(
     chores = false,
     fork,
     diff = "diff --git a/b.txt b/b.txt\n+evil\n",
+    plans = () => "",
   }: {
     files?: Record<string, unknown>;
     device?: Record<string, unknown>;
@@ -283,6 +284,8 @@ export function fakeBoard(
     chores?: boolean;
     /** The change of every pull request. */
     diff?: string;
+    /** What `claude` and `agy` print when they are asked about the plan. */
+    plans?: (program: string, args: string[]) => string;
   } = {},
 ) {
   const repo = gitRepo({ "README.md": "hello\n", ...files });
@@ -307,6 +310,7 @@ export function fakeBoard(
   const calls: AgentCall[] = [];
   const ghCalls: string[] = [];
   const messages: string[] = [];
+  const planCalls: string[] = [];
   const overrides: Partial<CliContext> = {
     cwd: repo.root,
     home,
@@ -315,9 +319,12 @@ export function fakeBoard(
     exec: (program, args, cwd, options) =>
       program === "gh"
         ? (ghCalls.push(args.join(" ")), fakeGh(args, { login, open, diff, fork }, state()))
-        : program.endsWith("powershell.exe")
-          ? (messages.push(options?.env?.BRK_TEXT ?? ""), { code: 0, stdout: "", stderr: "" })
-          : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
+        : program === "claude" || program === "agy"
+          ? (planCalls.push([program, ...args].join(" ")),
+            { code: 0, stdout: plans(program, args), stderr: "" })
+          : program.endsWith("powershell.exe")
+            ? (messages.push(options?.env?.BRK_TEXT ?? ""), { code: 0, stdout: "", stderr: "" })
+            : exec(program, args, cwd, { ...options, env: { ...options?.env, ...env } }),
     launch: async (program, args, cwd, options = {}) => {
       // With `real`, the agent of this machine does the work.
       if (real || program === process.execPath || program === "git") {
@@ -367,6 +374,8 @@ export function fakeBoard(
     origin,
     state,
     agentCalls: calls,
+    /** What the programs of the agents were asked, besides working. */
+    planCalls,
     /** The messages of the system that the person saw. */
     messages,
     ghCalls: () => ghCalls,

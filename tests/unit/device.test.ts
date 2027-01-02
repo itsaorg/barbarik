@@ -52,7 +52,7 @@ describe("brk device", () => {
     expect(first.asked).toHaveLength(4);
     expect(read(context.home)).toEqual({
       agents: { claude: { plan: "api", runsPerDay: 12 } },
-      limits: { minutesPerRun: 60, turnsPerRun: 100, atOnce: 1 },
+      limits: { minutesPerRun: 60, turnsPerRun: 100, atOnce: 1, keepWeek: 30 },
       atLogin: null,
       hours: "09:00-18:00",
       updates: "day",
@@ -94,7 +94,7 @@ describe("brk device", () => {
     const before = read(home);
     expect(before).toMatchObject({
       agents: { claude: { plan: "subscription", runsPerDay: 9 } },
-      limits: { minutesPerRun: 30, turnsPerRun: 100, atOnce: 2 },
+      limits: { minutesPerRun: 30, turnsPerRun: 100, atOnce: 2, keepWeek: 30 },
       hours: "22:00-06:30",
     });
     expect(before.agents).not.toHaveProperty("grok");
