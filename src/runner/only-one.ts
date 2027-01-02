@@ -10,9 +10,12 @@ import process from "node:process";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
 
-/** One address for each home folder. The name of the person is not in it. */
-export function addressOf(home: string): string {
-  const name = `brk-run-${createHash("sha256").update(path.resolve(home)).digest("hex").slice(0, 16)}`;
+/** What only one program of a device does at a time. */
+type Work = "run" | "update";
+
+/** One address for each home folder and work. The name of the person is not in it. */
+export function addressOf(home: string, work: Work = "run"): string {
+  const name = `brk-${work}-${createHash("sha256").update(path.resolve(home)).digest("hex").slice(0, 16)}`;
   return process.platform === "win32" ? `\\\\.\\pipe\\${name}` : path.join(tmpdir(), name, "lock");
 }
 
@@ -62,15 +65,16 @@ const listen = (
   });
 
 /**
- * Makes sure that one `brk run` works on this device. The system ends the lock together with the
+ * Makes sure that one `brk run`, or one update, works on this device. The system ends the lock together with the
  * program, also after a crash, so no old lock can stay. Returns how to give it back. Another `brk`
  * can ask it to stop, because Windows has no polite way to end a program without a window.
  */
 export async function beTheOnlyOne(
   home: string,
   onStop: () => void = () => undefined,
+  work: Work = "run",
 ): Promise<() => Promise<void>> {
-  const address = addressOf(home);
+  const address = addressOf(home, work);
   const isFile = process.platform !== "win32";
   if (isFile) {
     mkdirSync(path.dirname(address), { recursive: true, mode: 0o700 });
@@ -83,7 +87,9 @@ export async function beTheOnlyOne(
   }
   if (!server) {
     throw new CliError(
-      "Another brk run works on this device already. See: brk service status",
+      work === "run"
+        ? "Another brk run works on this device already. See: brk service status"
+        : "Another update runs on this device already.",
       ExitCode.blocked,
     );
   }

@@ -35,6 +35,7 @@ const COMMANDS = [
   }),
   command("look", { kind: "look" }),
   command("wait"),
+  command("machine update"),
   command("signin", { kind: "terminal" }),
 ];
 const TOKEN = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
@@ -45,6 +46,7 @@ import { readFileSync } from "node:fs";
 const args = process.argv.slice(2);
 if (args[0] === "commands") console.log(JSON.stringify({ ok: true, commands: ${JSON.stringify(COMMANDS)} }));
 else if (args[0] === "wait") { console.log("waits"); setInterval(() => {}, 1000); }
+else if (args[0] === "machine") setTimeout(() => console.log("installed"), 1500);
 else if (args[0] === "look") console.log("noise\\n" + JSON.stringify({ ok: true, text: "${TOKEN}", n: 1 }));
 else {
   const file = args.find((arg) => arg.startsWith("--body-file="))?.split("=")[1];
@@ -134,6 +136,22 @@ describe("the commands of the page", () => {
     expect(jobs.read(second).isRunning).toBe(true);
     await jobs.stopAll();
     expect(jobs.list().some(({ isRunning }) => isRunning)).toBe(false);
+  });
+
+  it("lets an update finish before the page ends, and starts nothing new", async () => {
+    const { jobs, request } = start();
+    const waits = await jobs.start(request("wait"));
+    const id = await jobs.start(request("machine update"));
+    let said = 0;
+    const end = jobs.finishInstalls(() => said++);
+    await expect(jobs.start(request("look"))).rejects.toThrow(/about to end/);
+    await end;
+    expect(said).toBe(1);
+    expect(jobs.read(id)).toMatchObject({
+      code: 0,
+      output: expect.stringContaining("installed") as string,
+    });
+    expect(jobs.read(waits).isRunning).toBe(true);
   });
 
   it("still has the commands of brk when vk is missing", async () => {

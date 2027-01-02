@@ -13,6 +13,7 @@ import type {
   GlobalOptions,
   UpdateState,
 } from "../types/index.js";
+import { beTheOnlyOne } from "../runner/only-one.js";
 import { checkUpdates } from "../updates/check.js";
 import { changeUpdates, openUpdates, readUpdates, showUpdate } from "../updates/state.js";
 import { plainLines } from "../updates/winget-output.js";
@@ -30,6 +31,7 @@ const resultsSchema = z.object({
     .default([]),
 });
 
+const WAIT_SECONDS = 2;
 const DAY_MS = 24 * 60 * 60_000;
 
 function describe(state: UpdateState): string[] {
@@ -86,6 +88,23 @@ function choose(state: UpdateState, ids: string[], all: boolean): UpdateState["u
   return all ? openUpdates(state) : state.updates.filter(({ id }) => ids.includes(id));
 }
 
+/** Waits until no other update runs, because two installers at once get in each other's way. */
+async function takeTurn(context: CliContext): Promise<() => Promise<void>> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await beTheOnlyOne(context.home, undefined, "update");
+    } catch (error) {
+      if (!(error instanceof CliError) || error.exitCode !== ExitCode.blocked) {
+        throw error;
+      }
+      if (tries === 0) {
+        context.progress("Another update is running. This one starts when it is done.");
+      }
+      await context.sleep(WAIT_SECONDS);
+    }
+  }
+}
+
 /** `brk updates install`: the only way an update gets here, and only for what the person named. */
 export async function updatesInstall(
   ids: string[],
@@ -104,6 +123,27 @@ export async function updatesInstall(
   }
   if (!(await approve(context, options, confirm, `Update ${names.join(", ")}?`))) {
     return { data: { updates: [] }, text: ["Nothing was changed."] };
+  }
+  const giveBack = await takeTurn(context);
+  try {
+    return await installNow(chosen, context);
+  } finally {
+    await giveBack();
+  }
+}
+
+/** Installs what was chosen, without what another update did in the meantime. */
+async function installNow(
+  wanted: UpdateState["updates"],
+  context: CliContext,
+): Promise<CommandResult> {
+  const { updates } = readUpdates(context.home);
+  const chosen = wanted.filter(({ id }) => updates.some((update) => update.id === id));
+  if (chosen.length === 0) {
+    return {
+      data: { updates: [], left: [], dryRun: false },
+      text: ["Another update did this already."],
+    };
   }
   // vk and brk come last, because npm replaces them while this runs.
   const own = ["barbarik", "vishwakarma"];

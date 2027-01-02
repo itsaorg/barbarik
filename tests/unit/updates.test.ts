@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
-import { readUpdates } from "../../src/updates/state.js";
+import { changeUpdates, readUpdates } from "../../src/updates/state.js";
+import { beTheOnlyOne } from "../../src/runner/only-one.js";
 import { notify } from "../../src/util/notify.js";
 import { fakeBoard } from "../fake-board.js";
 import { fakeContext, fakeVk, tempTree } from "../helpers.js";
@@ -72,6 +73,23 @@ describe("brk updates", () => {
     expect(out).toContain(`❌ WINDOWS-TERMINAL 1.0 to 1.1 was not installed. The server did`);
     expect(out + err).not.toMatch(/Close these apps|still open|█|"ok"/);
     expect(err).toContain("Found Git\nFailed\n");
+  });
+
+  it("waits for another update, and leaves out what that one did", async () => {
+    const board = withUpdates(item("vlc"), item("git"));
+    await board.brk(["updates", "check"]);
+    const giveBack = await beTheOnlyOne(board.home, undefined, "update");
+    const sleep = async () => {
+      changeUpdates(board.home, ({ updates }) => ({
+        updates: updates.filter(({ id }) => id !== "vlc"),
+      }));
+      await giveBack();
+    };
+    const args = ["updates", "install", "--all", "--yes"];
+    const { err, data } = await board.brk(args, { sleep });
+    expect(err).toContain("Another update is running");
+    expect(data.updates).toMatchObject([{ id: "git" }]);
+    expect(updated(board.vkCalls())).toEqual(["machine update git --yes --json"]);
   });
 
   it("skips one version, and counts the next one again", async () => {

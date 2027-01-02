@@ -14,11 +14,11 @@ import { readSystem } from "../../src/ui/system.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
 /** Starts `brk ui`, and ends it after the test. */
-async function start() {
+async function start(folder = "gone") {
   const home = tempTree({
     ".barbarik/device.json": {
       agents: { claude: { plan: "subscription", runsPerDay: 4 } },
-      watched: [{ repo: "acme/app", folder: "gone", account: "ana" }],
+      watched: [{ repo: "acme/app", folder, account: "ana" }],
     },
   });
   const stop = new AbortController();
@@ -87,6 +87,13 @@ describe("brk ui", () => {
       expect((await ask("/api/pause", "POST", { "x-brk-key": wrong })).code).toBe(401);
     }
     expect(readJournal(home).pausedSince).toBeNull();
+  });
+
+  it("offers the watched repos when it was not started in a repo", async () => {
+    const repo = tempTree({ ".git/HEAD": "" });
+    const { key, ask } = await start(repo);
+    const { body } = await ask("/api/state", "GET", { "x-brk-key": key });
+    expect(JSON.parse(body)).toMatchObject({ folders: [repo] });
   });
 
   it("pauses and resumes", async () => {

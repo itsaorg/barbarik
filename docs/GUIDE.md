@@ -93,7 +93,7 @@ Your browser opens a dashboard for both tools. It has nine pages:
 - **Preview** shows what a command would do, and changes nothing. **Run** asks once more before it changes something.
 - The line in the form is what you would type in a terminal. Copy it to learn the commands.
 - A few commands need you in a terminal, for example to type a password. The page shows their line for copying.
-- Press Ctrl+C in the terminal to close the page. Your agents go on.
+- Press Ctrl+C in the terminal to close the page. Your agents go on, and a running update finishes first.
 
 Everything in this guide works from that page too.
 

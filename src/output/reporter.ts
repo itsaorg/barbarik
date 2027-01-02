@@ -68,7 +68,11 @@ export function createReporter(base: CliContext, options: () => GlobalOptions): 
     const text = redact([program, ...args].join(" ")).replace(/\s+/g, " ");
     return !isVerbose() && text.length > LINE_CHARS ? `${text.slice(0, LINE_CHARS)}…` : text;
   };
-  const result = (text: string, code: number | null, since: number): void => {
+  const result = (text: string, code: number | null, since: number, isStopped = false): void => {
+    if (isStopped) {
+      base.stderr(`✋ ${text} (stopped, ${seconds(since)})\n`);
+      return;
+    }
     const end = code === null ? "did not start" : `exit code ${String(code)}`;
     base.stderr(`${code === 0 ? "✅" : "❌"} ${text} (${end}, ${seconds(since)})\n`);
   };
@@ -126,7 +130,7 @@ export function createReporter(base: CliContext, options: () => GlobalOptions): 
       base.stderr(`▶️  ${text}\n`);
       const since = Date.now();
       const answer = await base.launch(file, list, cwd, given);
-      result(text, answer.code, since);
+      result(text, answer.code, since, answer.stopped !== null);
       return answer;
     },
     progress: (text) => {
