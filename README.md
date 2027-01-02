@@ -11,7 +11,7 @@
 
 ## 🚀 Quick start
 
-You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.6.0 or newer.
+You need Node.js 26, Git, the [GitHub CLI](https://cli.github.com/) with your sign-in, and [`vk`](https://github.com/itsaorg/vishwakarma) 0.6.0 or newer. Updates and the page for apps need 0.8.0.
 
 ```bash
 npm install --global @itsaorg/vishwakarma @itsaorg/barbarik

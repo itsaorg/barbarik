@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
-import { groupsOf } from "../src/lib/inventory";
+import { CATEGORIES, groupsOf } from "../src/lib/inventory";
 import type { CommandInfo, Item } from "../src/lib/types";
 
 const item = (id: string, more: Partial<Item> = {}): Item => ({
@@ -30,6 +30,25 @@ describe("the apps", () => {
     expect(ids("", "updates")).toEqual(["vlc"]);
     expect(ids("", "missing")).toEqual(["spotify"]);
   });
+});
+
+describe("the real vk", () => {
+  it("gives every field that a card shows, in groups that the page knows", () => {
+    const main = "node_modules/@itsaorg/vishwakarma/dist/cli/main.js";
+    // Without a PATH there is no package manager to ask, and npm may not use the network.
+    const { stdout } = spawnSync(process.execPath, [main, "machine", "list", "--json"], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: "", Path: "", npm_config_offline: "true" },
+    });
+    const { items } = JSON.parse(stdout) as { items: Item[] };
+    const ids = items.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(["vishwakarma", "barbarik", "vlc", "claude-cli"]));
+    const known = CATEGORIES.map(([id]) => id);
+    for (const one of items) {
+      expect(known, one.id).toContain(one.category);
+      expect(Object.keys(one), one.id).toEqual(expect.arrayContaining(Object.keys(item("x"))));
+    }
+  }, 30_000);
 });
 
 describe("the buttons", () => {
