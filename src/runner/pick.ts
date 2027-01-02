@@ -105,15 +105,20 @@ export function chooseAgent(
   }
   const journal = readJournal(context.home);
   const reasons: string[] = [];
-  const agent = allowed.find((id) => {
-    const reason = isOnPath(AGENTS[id].command, context)
-      ? whyNot(id, repo, config.rules, device, journal, now)
-      : `${AGENTS[id].title} is not installed`;
-    if (reason !== null) {
-      reasons.push(reason);
-    }
-    return reason === null;
-  });
+  const working = (id: RunnerId): number =>
+    journal.runs.filter((run) => run.agent === id && run.outcome === "running").length;
+  // One that is free goes first.
+  const agent = [...allowed]
+    .sort((a, b) => working(a) - working(b))
+    .find((id) => {
+      const reason = isOnPath(AGENTS[id].command, context)
+        ? whyNot(id, repo, config.rules, device, journal, now)
+        : `${AGENTS[id].title} is not installed`;
+      if (reason !== null) {
+        reasons.push(reason);
+      }
+      return reason === null;
+    });
   if (agent === undefined) {
     return `${what}: ${reasons.join(", and ")}.`;
   }

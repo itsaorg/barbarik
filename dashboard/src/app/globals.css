@@ -504,6 +504,8 @@ dialog .problem {
 .now h1 {
   color: #ffffff;
   font-size: 1.9rem;
+  /* One line for each agent that works. */
+  white-space: pre-line;
 }
 
 .now-text {

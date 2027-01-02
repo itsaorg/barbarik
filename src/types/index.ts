@@ -373,9 +373,9 @@ export interface Task {
   plan: () => { agent: RunnerId; start: (stopped: AbortSignal) => Promise<WorkResult> } | string;
 }
 
-/** What became of one look. `result` is null when nothing was started. */
+/** What one look found to do next. */
 export interface Looked {
-  done: { task: Task; agent: RunnerId; result: WorkResult | null } | null;
+  found: ({ task: Task } & Exclude<ReturnType<Task["plan"]>, string>) | null;
   reasons: string[];
 }
 

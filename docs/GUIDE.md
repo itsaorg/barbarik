@@ -201,7 +201,7 @@ brk service on
 brk service status
 ```
 
-`brk` now works through your cards in the background, one after the other, also after a restart. It works while you are signed in and the computer is awake.
+`brk` now works through your cards in the background, also after a restart. It starts one agent at a time. With `brk device set at-once 2`, two agents work side by side, each in a repo of its own. It works while you are signed in and the computer is awake.
 
 It also looks for newer versions of your tools and apps, at the login and once a day, and tells you. Nothing is installed until you choose it, on the page Updates of `brk ui` or with `brk updates install`.
 
