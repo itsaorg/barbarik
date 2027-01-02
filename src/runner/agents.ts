@@ -42,8 +42,11 @@ const antigravitySchema = z.looseObject({
   structured_output: z.unknown().optional(),
 });
 
+/** Endings that no formatter or linter of a repo knows. They may not read the `.gitignore` here. */
+type TempName = `${string}.${"txt" | "log" | "diff"}`;
+
 /** Puts a file where Git does not see it, and returns its path seen from the folder. */
-export function writeTemp(folder: string, name: string, text: string): string {
+export function writeTemp(folder: string, name: TempName, text: string): string {
   const temp = path.join(folder, BRK_FOLDER, "tmp");
   mkdirSync(temp, { recursive: true });
   writeFileSync(path.join(temp, ".gitignore"), "*\n");
@@ -71,9 +74,9 @@ function commandOf(id: RunnerId, task: AgentTask): { args: string[]; input?: str
     };
   }
   // Antigravity does not read a prompt from stdin, and Windows limits the length of a command.
-  const prompt = writeTemp(task.folder, "task.md", task.prompt);
-  const schema = writeTemp(task.folder, "answer.json", ANSWER);
-  const settings = writeTemp(task.folder, "settings.json", ANTIGRAVITY_SETTINGS);
+  const prompt = writeTemp(task.folder, "task.txt", task.prompt);
+  const schema = writeTemp(task.folder, "answer.txt", ANSWER);
+  const settings = writeTemp(task.folder, "settings.txt", ANTIGRAVITY_SETTINGS);
   return {
     args: [
       ...["--print", `Read ${prompt} in this folder and do what it says.`],

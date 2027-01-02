@@ -148,7 +148,7 @@ async function publish(
   // vk adds this line itself, and nobody else does it for a fork.
   const closes = fork && !/closes #/i.test(answer.body) ? `\nCloses #${String(card.number)}\n` : "";
   const text = `${answer.body.trim()}\n${closes}${personNote(person)}`;
-  const file = writeTemp(folder, "pull-request.md", text);
+  const file = writeTemp(folder, "pull-request.txt", text);
   const pull = { title: answer.title || card.title, file, isDraft: person.length > 0 };
   const url = await openPull(job, folder, branch, pull, context, signal);
   moveCard(root, card, "in-review", context);
@@ -163,7 +163,7 @@ async function publish(
 /** Writes on the card why it waits for a person, and moves it to Blocked. */
 function handOver(job: Job, folder: string, text: string, context: CliContext): void {
   const { root, card } = job;
-  const note = writeTemp(folder, "comment.md", forEverybody(text, context));
+  const note = writeTemp(folder, "comment.txt", forEverybody(text, context));
   comment(folder, card.number, note, context);
   moveCard(root, card, "blocked", context);
 }

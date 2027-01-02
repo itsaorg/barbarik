@@ -1,5 +1,16 @@
 # @itsaorg/barbarik
 
+## 0.6.1
+
+### 🩹 Patch Changes
+
+- bbc3df5: 🩹 An agent can commit in a repo that checks its formatting
+
+  - [🐛 Fixed](#-fixed)
+
+  #### 🐛 Fixed
+  - 🐛 The temporary files of Barbarik no longer fail `prettier --check .` in the folder of an agent
+
 ## 0.6.0
 
 ### ✨ Minor Changes
@@ -273,7 +284,7 @@
 
 - 34b8aec: 🐛 Let local models think
 
-  - [🐛 Fixed](#-fixed)
+  - [🐛 Fixed](#-fixed-1)
 
   #### 🐛 Fixed
   - 🐛 `brk models:bench` measured models such as `qwen3:4b` far too low, because it stopped them while they were still thinking. Run it again to get the right numbers
