@@ -8,11 +8,12 @@ import { describe, expect, it } from "vitest";
 import { serviceOff, serviceOn } from "../../src/commands/service-login.js";
 import { setup } from "../../src/commands/setup.js";
 import { readDevice } from "../../src/device/profile.js";
+import { readJournal } from "../../src/runner/journal.js";
 import { askToStop, beTheOnlyOne } from "../../src/runner/only-one.js";
 import { findService, isServiceOn } from "../../src/service/find.js";
 import { withLog } from "../../src/service/log-file.js";
 import type { CliContext, GlobalOptions } from "../../src/types/index.js";
-import { fakeBoard, readyCard } from "../fake-board.js";
+import { answer, fakeBoard, readyCard } from "../fake-board.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
 const FLAGS: GlobalOptions = { yes: true, json: false, dryRun: false, verbose: false };
@@ -174,6 +175,23 @@ describe("a brk run in the background", () => {
     expect(data).toMatchObject({ cards: [{ outcome: "stopped" }] });
     const file = path.join(board.home, ".barbarik", "service.log");
     expect(readFileSync(file, "utf8")).toMatch(/Claude Code works on/);
+  });
+
+  it("can be stopped during its first chores, and starts no agent after that", async () => {
+    const controller = new AbortController();
+    const board = fakeBoard([readyCard(7)], () => answer("done"), { chores: true });
+    const now: unknown[] = [];
+    const { data } = await board.brk(["run", "--background"], {
+      whenStopped: () => controller.signal,
+      exec: (...args) => {
+        now.push(readJournal(board.home).now);
+        controller.abort();
+        return board.exec(...args);
+      },
+    });
+    expect(now[0]).toMatchObject({ background: true, pid: process.pid });
+    expect(data).toMatchObject({ cards: [] });
+    expect(board.agentCalls).toEqual([]);
   });
 
   it("starts a new log file before the old one gets too large", () => {

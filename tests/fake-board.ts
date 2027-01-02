@@ -371,6 +371,7 @@ export function fakeBoard(
     messages,
     ghCalls: () => ghCalls,
     launch: overrides.launch as Launch,
+    exec: overrides.exec as CliContext["exec"],
     /** What was asked of vk, without the questions. */
     vkCalls: () => readFileSync(path.join(home, "calls.txt"), "utf8").trim().split("\n"),
     change: (edit: (now: BoardState) => void) => {
