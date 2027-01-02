@@ -30,9 +30,12 @@ const LOGIN_MS = 60_000;
 /** The folders that the page may use: where `brk ui` started, and the watched repos. */
 function foldersOf(context: CliContext): string[] {
   const watched = (readDevice(context.home)?.watched ?? []).map(({ folder }) => folder);
-  return [
+  const all = [
     ...new Set([findRepoRoot(context.cwd), ...watched.map((folder) => path.resolve(folder))]),
   ].filter((folder) => existsSync(folder));
+  // GitHub knows nothing about a folder that is no repo, such as the home folder.
+  const repos = all.filter((folder) => existsSync(path.join(folder, ".git")));
+  return repos.length > 0 ? repos : all;
 }
 
 /** Everything that the page shows by itself. The rest comes from the commands that it runs. */
@@ -97,7 +100,7 @@ export async function ui(
       `${isOpen ? "The page is open in your browser. Its address" : "Open this address"}, only for you: ${server.address}`,
     );
     context.progress(
-      "End it with Ctrl+C. The agents go on, and commands that the page started are stopped.",
+      "End it with Ctrl+C. The agents go on, and commands that the page started are stopped. Only an update or an installation finishes first.",
     );
     const signal = context.whenStopped();
     await new Promise<void>((resolve) => {
@@ -107,6 +110,11 @@ export async function ui(
       signal.addEventListener("abort", () => {
         resolve();
       });
+    });
+    await jobs.finishInstalls(() => {
+      context.progress(
+        "An update or an installation still runs, and stopping it halfway could break an app. The page ends when it is done. To leave at once, press Ctrl+C again.",
+      );
     });
   } finally {
     await jobs.stopAll();

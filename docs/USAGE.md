@@ -391,7 +391,7 @@ brk ui
 brk ui --no-open
 ```
 
-`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped.
+`brk ui` opens a dashboard for `brk` and `vk`. End it with Ctrl+C. The agents go on, and a command that you started from the page is stopped. Only an update or an installation finishes first, because stopping it halfway could break an app. Press Ctrl+C again to leave at once.
 
 | Page          | What it has                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------ |
@@ -524,7 +524,7 @@ brk device set updates week
 
 `brk run` asks `vk` at every login and once a day which tools and apps have a newer version, `vk` and `brk` too. When there is something new, you see a message of your system. Then you decide:
 
-- `brk updates install` installs what you name, and `--all` everything that you did not skip. It asks once more. When an update fails, it says why and what to do about it.
+- `brk updates install` installs what you name, and `--all` everything that you did not skip. It asks once more. When an update fails, it says why and what to do about it. Only one update runs at a time, and another one waits for it.
 - `brk updates skip` says nothing more about this version. The next one counts again.
 - `brk updates later` shows no message for some days.
 - `brk device set updates` takes `day`, `week`, `month` or `off`.

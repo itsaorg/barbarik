@@ -789,6 +789,8 @@ export interface PageJobs {
   read: (id: number) => PageJob;
   list: () => Omit<PageJob, "output" | "data">[];
   stop: (id: number) => void;
+  /** Starts nothing new, and waits for updates and installations. Says so first when one runs. */
+  finishInstalls: (onWait: () => void) => Promise<void>;
   stopAll: () => Promise<void>;
 }
 
