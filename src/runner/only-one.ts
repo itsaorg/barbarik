@@ -15,7 +15,9 @@ type Work = "run" | "update";
 
 /** One address for each home folder and work. The name of the person is not in it. */
 export function addressOf(home: string, work: Work = "run"): string {
-  const name = `brk-${work}-${createHash("sha256").update(path.resolve(home)).digest("hex").slice(0, 16)}`;
+  // macOS allows only 103 characters for the whole path, and its temporary folder is long.
+  const short = work === "update" ? "up" : work;
+  const name = `brk-${short}-${createHash("sha256").update(path.resolve(home)).digest("hex").slice(0, 16)}`;
   return process.platform === "win32" ? `\\\\.\\pipe\\${name}` : path.join(tmpdir(), name, "lock");
 }
 

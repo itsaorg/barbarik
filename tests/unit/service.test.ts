@@ -9,7 +9,7 @@ import { serviceOff, serviceOn } from "../../src/commands/service-login.js";
 import { setup } from "../../src/commands/setup.js";
 import { readDevice } from "../../src/device/profile.js";
 import { readJournal } from "../../src/runner/journal.js";
-import { askToStop, beTheOnlyOne } from "../../src/runner/only-one.js";
+import { addressOf, askToStop, beTheOnlyOne } from "../../src/runner/only-one.js";
 import { findService, isServiceOn } from "../../src/service/find.js";
 import { withLog } from "../../src/service/log-file.js";
 import type { CliContext, GlobalOptions } from "../../src/types/index.js";
@@ -152,6 +152,13 @@ describe("brk service", () => {
 });
 
 describe("a brk run in the background", () => {
+  it.each(["run", "update"] as const)("has a short address for %s, as macOS needs", (work) => {
+    const name = addressOf(tempTree(), work)
+      .split(/[\\/]/)
+      .find((part) => part.startsWith("brk-") && !part.startsWith("brk-tests-"));
+    expect(name?.length).toBeLessThanOrEqual(24);
+  });
+
   it("ends politely when it is asked to", async () => {
     const home = tempTree();
     let asked = 0;
