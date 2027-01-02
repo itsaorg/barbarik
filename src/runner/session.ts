@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { readGit, splitNames, tryGit } from "../git/run.js";
 import { hideTokens } from "../output/redact.js";
 import { needPerson } from "../rules/person-paths.js";
+import { withTrustedRules } from "../rules/trusted-rules.js";
 import type {
   AgentAnswer,
   Assignment,
@@ -140,21 +141,24 @@ export async function runAgent(
 ): Promise<AgentAnswer | Pause | string> {
   const { root, agent, limits } = place;
   const locks = readLocks(root, context);
-  const { answer, reason, pause, signInEnds } = await startAgent(
-    agent,
-    {
-      folder,
-      gitFolder: locks.folder,
-      prompt,
-      model: modelFor(place, role),
-      turns: limits.turnsPerRun,
-      minutes: limits.minutesPerRun,
-      env: guardEnv(agent, place.plan, context),
-      onStart,
-    },
-    context,
-    signal,
+  const { value: result, committedSwapped } = await withTrustedRules(root, folder, context, () =>
+    startAgent(
+      agent,
+      {
+        folder,
+        gitFolder: locks.folder,
+        prompt,
+        model: modelFor(place, role),
+        turns: limits.turnsPerRun,
+        minutes: limits.minutesPerRun,
+        env: guardEnv(agent, place.plan, context),
+        onStart,
+      },
+      context,
+      signal,
+    ),
   );
+  const { answer, reason, pause, signInEnds } = result;
   if (signInEnds) {
     updateJournal(context.home, (journal) => ({
       signInEnds: { ...journal.signInEnds, [agent]: signInEnds },
@@ -163,6 +167,9 @@ export async function runAgent(
   // Before anything else runs Git here.
   if (restoreLocks(root, locks, context)) {
     return "it changed the Git settings or hooks of this repo, which are back as they were";
+  }
+  if (committedSwapped) {
+    return "its commit touched skills or written rules that came from the default branch, so a person needs to look at this";
   }
   return answer ?? pause ?? reason;
 }

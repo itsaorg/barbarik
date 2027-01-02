@@ -60,6 +60,11 @@ const rules = z
 export const brkConfigSchema = z
   .strictObject({
     $schema: z.string().optional(),
+    minVersion: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/, "Use a version such as 0.6.2.")
+      .optional()
+      .describe("The oldest version of brk that this repo works with."),
     subagents: z
       .strictObject({
         chari: subagent("The scout: fast, read-only search.", ["local", "haiku"]),

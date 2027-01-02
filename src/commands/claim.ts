@@ -4,6 +4,7 @@
 import { describeCard } from "../cards/match.js";
 import { claimCard, viewCard } from "../cards/vk-cards.js";
 import { CliError } from "../cli/cli-error.js";
+import { checkRepoVersion } from "../config/load.js";
 import type { Card, CliContext, CommandResult, GlobalOptions, Who } from "../types/index.js";
 import { findRepoRoot } from "../util/repo-root.js";
 
@@ -24,6 +25,7 @@ export function claim(
   context: CliContext,
 ): CommandResult {
   const root = findRepoRoot(context.cwd);
+  checkRepoVersion(root);
   const card: Card = viewCard(root, readNumber(number), context);
   const role = who.role ?? card.role ?? undefined;
   claimCard(root, card, { agent: who.agent, role }, options.dryRun, context);

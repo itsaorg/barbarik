@@ -107,6 +107,13 @@ describe("brk init", () => {
     expect((await brk(root, "init", "--check")).code).toBe(0);
   });
 
+  it("does not add @itsaorg/barbarik to package.json", async () => {
+    const manifest = { name: "my-app", devDependencies: {} };
+    const root = repo({ "package.json": manifest });
+    expect((await brk(root, "init", "--yes")).code).toBe(0);
+    expect(JSON.parse(read(root, "package.json"))).toEqual(manifest);
+  });
+
   it("asks a person, and changes nothing without a yes", async () => {
     const cwd = repo();
     const flags = { yes: false, json: false, dryRun: false, verbose: false };

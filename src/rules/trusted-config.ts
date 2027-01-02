@@ -69,5 +69,5 @@ export function trustedConfig(
   } catch {
     throw new CliError(`${FILE} on ${from} is not valid JSON.`);
   }
-  return { config: parseConfig(raw, `${FILE} on ${from}`), from };
+  return { config: parseConfig(raw, `${FILE} on ${from}`, root), from };
 }

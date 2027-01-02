@@ -42,7 +42,7 @@ vk info
 brk info
 ```
 
-`brk info` names the copy of `vk` that it found. When your terminal does not know `brk`, close it and open a new one.
+`brk info` names the copy of `vk` that it found. `brk` runs as one global program on your device, and your answers stay in `~/.barbarik/`. A repo only holds its own rules, skills and schedules. When your terminal does not know `brk`, close it and open a new one.
 
 ### Step 2. Let brk set up the rest
 
@@ -124,7 +124,7 @@ brk config init
 brk rules
 ```
 
-The first line writes `.barbarik/brk.json`. There you can allow only some agents, set limits, and name files that need a person. `brk rules` shows what is left after your own limits. The stricter one always wins.
+The first line writes `.barbarik/brk.json`. There you can name the oldest `brk` the repo works with (`minVersion`), allow only some agents, set limits, and name files that need a person. `brk rules` shows what is left after your own limits. The stricter one always wins. `brk init` and `brk setup` do not add `@itsaorg/barbarik` to `package.json`.
 
 ### Step 8. Guard main and develop
 
