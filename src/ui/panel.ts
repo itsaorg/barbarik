@@ -6,6 +6,7 @@ import path from "node:path";
 import { pause, resume, serviceStatus } from "../commands/service.js";
 import { parseDevice, readDevice } from "../device/profile.js";
 import { readJournal } from "../runner/journal.js";
+import { readReadings } from "../runner/usage.js";
 import { isServiceOn } from "../service/find.js";
 import type { CliContext, CommandInfo, PageJobs, Panel } from "../types/index.js";
 import { readUpdates } from "../updates/state.js";
@@ -14,6 +15,7 @@ import { newSecret, portsOf, removeDoor, writeDoor } from "./door.js";
 import { historyOf } from "./history.js";
 import { createJobs } from "./jobs.js";
 import { readPages } from "./pages.js";
+import { plansOf } from "./plans.js";
 import { servePage } from "./server.js";
 import { readSystem } from "./system.js";
 
@@ -50,6 +52,7 @@ function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object 
     })),
     runs: runs.slice(-LAST_RUNS).reverse(),
     history: historyOf(runs),
+    plans: plansOf(readReadings(context.home)),
     system: readSystem([context.home, ...folders]),
   };
 }

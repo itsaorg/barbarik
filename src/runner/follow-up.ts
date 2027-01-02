@@ -209,7 +209,7 @@ async function tryRepair(
     };
     const found = await runAgent(
       place,
-      { folder, role: pull.role, prompt, base: now.base, onStart },
+      { card: name, folder, role: pull.role, prompt, base: now.base, onStart },
       context,
       signal,
     );

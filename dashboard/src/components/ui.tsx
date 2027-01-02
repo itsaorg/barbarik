@@ -82,6 +82,36 @@ export const GitHubLink = ({ url, children }: { url: string | null; children: Re
     <span>{children}</span>
   );
 
+/** The numbers of a chart as a table. The first cell of a row names it. */
+export const Twin = ({ head, rows }: { head: string[]; rows: (string | number)[][] }) => (
+  <details className="twin">
+    <summary>Show as a table</summary>
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {head.map((title) => (
+              <th key={title} scope="col">
+                {title}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, ...cells], row) => (
+            <tr key={row}>
+              <th scope="row">{name}</th>
+              {cells.map((cell, column) => (
+                <td key={column}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+);
+
 /** How much of a limit is used. */
 export function Meter({
   label,

@@ -36,12 +36,43 @@ const claudeSchema = z.looseObject({
   credential_expires_at: z.string().nullish(),
   result: z.string().nullish(),
   structured_output: z.unknown().optional(),
+  modelUsage: z.unknown().optional(),
 });
 const antigravitySchema = z.looseObject({
   status: z.string(),
   error: z.string().nullish(),
   structured_output: z.unknown().optional(),
+  usage: z.unknown().optional(),
 });
+
+const count = z.number().nonnegative();
+/** Claude Code counts each model of a run, also the ones that helpers used. */
+const modelsSchema = z.record(
+  z.string(),
+  z.object({
+    inputTokens: count,
+    outputTokens: count,
+    cacheReadInputTokens: count.default(0),
+    cacheCreationInputTokens: count.default(0),
+  }),
+);
+const totalSchema = z.union([
+  z.object({ total_tokens: count }).transform(({ total_tokens: total }) => total),
+  z
+    .object({ input_tokens: count, output_tokens: count })
+    .transform(({ input_tokens: read, output_tokens: written }) => read + written),
+]);
+
+/** The tokens that a program says it used, or nothing when it does not say. */
+function tokensOf(id: RunnerId, usage: unknown): { tokens?: number } {
+  if (id === "antigravity") {
+    const total = totalSchema.safeParse(usage);
+    return total.success ? { tokens: total.data } : {};
+  }
+  const models = Object.values(modelsSchema.safeParse(usage).data ?? {});
+  const all = models.flatMap((model) => Object.values(model));
+  return all.length === 0 ? {} : { tokens: all.reduce((sum, value) => sum + value, 0) };
+}
 
 /** Endings that no formatter or linter of a repo knows. They may not read the `.gitignore` here. */
 type TempName = `${string}.${"txt" | "log" | "diff"}`;
@@ -121,6 +152,7 @@ const lastWords = ({ stdout, stderr }: LaunchResult): string => {
 /** Reads what a program printed. The exit code alone says too little. */
 export function readResult(id: RunnerId, result: LaunchResult, now = new Date()): AgentResult {
   let signInEnds: string | undefined;
+  let used: { tokens?: number } = {};
   const stream = id === "claude" ? events(result.stdout) : [];
   const windows = eventWindows(stream);
   const limits = windows.length > 0 ? { windows } : {};
@@ -132,6 +164,7 @@ export function readResult(id: RunnerId, result: LaunchResult, now = new Date())
       ...(pause ? { pause } : {}),
       ...(signInEnds ? { signInEnds } : {}),
       ...limits,
+      ...used,
     };
   };
   const { title } = AGENTS[id];
@@ -147,6 +180,7 @@ export function readResult(id: RunnerId, result: LaunchResult, now = new Date())
     if (!reply.success) {
       return failed(`${title} gave no answer. ${lastWords(result)}`.trim());
     }
+    used = tokensOf(id, reply.data.modelUsage);
     output = reply.data.structured_output;
     signInEnds = reply.data.credential_expires_at ?? undefined;
     if (reply.data.terminal_reason === "max_turns") {
@@ -159,6 +193,7 @@ export function readResult(id: RunnerId, result: LaunchResult, now = new Date())
     if (!reply.success) {
       return failed(`${title} gave no answer. ${lastWords(result)}`.trim());
     }
+    used = tokensOf(id, reply.data.usage);
     output = reply.data.structured_output;
     if (reply.data.status !== "SUCCESS") {
       problem = reply.data.error ?? `it ended with ${reply.data.status}`;
@@ -169,7 +204,7 @@ export function readResult(id: RunnerId, result: LaunchResult, now = new Date())
   }
   const answer = answerSchema.safeParse(output);
   return answer.success
-    ? { answer: answer.data, reason: "", ...(signInEnds ? { signInEnds } : {}), ...limits }
+    ? { answer: answer.data, reason: "", ...(signInEnds ? { signInEnds } : {}), ...limits, ...used }
     : failed(`${title} ended without saying what it did`, true);
 }
 

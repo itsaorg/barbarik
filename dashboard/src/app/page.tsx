@@ -11,9 +11,12 @@ import { statusParts } from "@/lib/cards";
 import { TOOL_ORDER } from "@/lib/tools";
 import type { Card, PanelState, Pull, ToolState } from "@/lib/types";
 import { AgentMeters } from "@/components/agent-meters";
+import { LimitRings } from "@/components/limit-rings";
 import { LoadChart } from "@/components/load-chart";
+import { PaceChart } from "@/components/pace-chart";
 import { RunsChart } from "@/components/runs-chart";
 import { ShareBar } from "@/components/share-bar";
+import { RepoShares, TokenChart } from "@/components/token-charts";
 import { ToolCard } from "@/components/tool-card";
 import { Waits } from "@/components/waits";
 import { Panel, Stat, Waiting } from "@/components/ui";
@@ -162,6 +165,18 @@ export default function Overview() {
         </Panel>
         <Panel title="What needs you">
           <Waits state={state} tools={tools} />
+        </Panel>
+        <Panel title="Left of your plans" wide>
+          <LimitRings plans={state.plans} />
+        </Panel>
+        <Panel title="How fast the week goes">
+          <PaceChart plans={state.plans} />
+        </Panel>
+        <Panel title="Tokens of Barbarik's runs, last 14 days" wide>
+          <TokenChart tokens={state.history.tokens} />
+        </Panel>
+        <Panel title="Tokens by repo">
+          <RepoShares tokens={state.history.tokens} />
         </Panel>
         <Panel title="This computer" aside={<Link href="/computer/">Details</Link>} wide>
           <LoadChart />
