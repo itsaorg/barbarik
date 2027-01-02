@@ -21,6 +21,7 @@ import type {
   Device,
   GlobalOptions,
   Looked,
+  PageThread,
   Pause,
   RunnerId,
   Seen,
@@ -188,6 +189,7 @@ function preview({ found, reasons }: Looked): CommandResult {
 export async function runCards(
   options: GlobalOptions & { once?: boolean; background?: boolean },
   context: CliContext,
+  startPage?: (progress: (text: string) => void) => PageThread,
 ): Promise<CommandResult> {
   const isBackground = options.background === true;
   const seen = new Map<string, Seen>();
@@ -242,9 +244,12 @@ export async function runCards(
   let wait = FIRST_WAIT;
   let isStart = true;
   let isLeaving = false;
+  let isUpdate = false;
+  let page: PageThread | undefined;
   try {
     // The first chores take a while, and `brk service off` only stops what it finds here.
     sayNow(context.home, active, [], null, isBackground);
+    page = options.once ? undefined : startPage?.(context.progress);
     recover(context);
     for (;;) {
       anyEnd = new AbortController();
@@ -266,6 +271,7 @@ export async function runCards(
       if (isBackground && !isLeaving && ownVersion() !== version) {
         context.progress("There is a new version of brk, so this one ends.");
         isLeaving = true;
+        isUpdate = true;
       }
       if (isStopped() || isLeaving) {
         if (active.size === 0) {
@@ -313,6 +319,7 @@ export async function runCards(
     // After an error, the other agents must not go on alone.
     asked.abort();
     await Promise.all(works);
+    await page?.end(isUpdate && !isStopped());
     updateJournal(context.home, () => ({ now: null }));
     await giveLockBack();
   }

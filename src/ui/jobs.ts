@@ -20,8 +20,10 @@ const KEPT = 30;
 /** The end of an output says how it went, so the start is what goes. */
 const MAX_CHARS = 200_000;
 /** Stopping one of these halfway can leave an app broken. */
-const INSTALLS = ["updates install", "machine install", "machine update"];
+const INSTALLS = ["updates install", "machine install", "machine update", "machine uninstall"];
 const LIST_MS = 60_000;
+/** An update of brk does not wait longer for a command that only looks or watches. */
+const LONGEST_MS = 10 * 60_000;
 
 const listSchema = z.object({
   commands: z.array(
@@ -110,7 +112,7 @@ export function createJobs(
     start: async ({ tool, command: name, folder, ...form }: PageRequest) => {
       checkFolder(folder);
       if (isEnding) {
-        throw new CliError("brk ui is about to end, so it starts nothing new.", ExitCode.blocked);
+        throw new CliError("Barbarik is about to end, so it starts nothing new.", ExitCode.blocked);
       }
       const command = (await commandsOf(tool, folder)).find((item) => item.name === name);
       if (!command) {
@@ -211,10 +213,13 @@ export function createJobs(
     stop: (id) => {
       jobs.get(id)?.stop.abort();
     },
-    finishInstalls: async (onWait) => {
+    finish: async (isAll, onWait) => {
       isEnding = true;
+      const until = Date.now() + LONGEST_MS;
       const runs = (): boolean =>
-        [...jobs.values()].some(({ job, isInstall }) => isInstall && job.isRunning);
+        [...jobs.values()].some(
+          ({ job, isInstall }) => job.isRunning && (isInstall || (isAll && Date.now() < until)),
+        );
       if (runs()) {
         onWait();
       }

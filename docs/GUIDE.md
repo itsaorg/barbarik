@@ -89,11 +89,12 @@ Your browser opens a dashboard for both tools. It has nine pages:
 | Commands      | Find every command of `vk` and `brk`, fill in its form, and run it                             |
 | Settings      | Turn the start at the login and the agents on or off, and set their limits                     |
 
-- At the top you choose the folder. The list has the one where you started `brk ui`, and every repo on your watch list.
+- The dashboard belongs to your computer, not to a repo. Barbarik serves it in the background, and `brk ui` opens it from any folder. When Barbarik does not run, `brk ui` asks and starts it.
+- At the top you choose the folder. The list has every repo on your watch list.
 - **Preview** shows what a command would do, and changes nothing. **Run** asks once more before it changes something.
 - The line in the form is what you would type in a terminal. Copy it to learn the commands.
 - A few commands need you in a terminal, for example to type a password. The page shows their line for copying.
-- Press Ctrl+C in the terminal to close the page. Your agents go on, and a running update finishes first.
+- Close the tab when you are done. Nothing stops. After an update of `brk`, run `brk ui` again.
 
 Everything in this guide works from that page too.
 
@@ -323,8 +324,8 @@ Your answers stay in `~/.barbarik/`. Delete that folder yourself when you no lon
 | `There is nothing to do for you`                  | The card has to be Ready and assigned to you, and its repo on your list: `brk watch list` |
 | A sign-in has ended                               | Run `vk machine signin`. `brk` goes on by itself                                          |
 | No runs left today                                | Wait for tomorrow, or allow more with `brk device set claude.runs 8`                      |
-| The page says that the key is old                 | Close the tab and run `brk ui` again. Each start has a new key                            |
-| A folder is missing in the page                   | Run `brk watch add` in it, or start `brk ui` there                                        |
+| The page is not signed in, or has ended           | Close the tab and run `brk ui`. Each address works once, within a minute                  |
+| A folder is missing in the page                   | Run `brk watch add` in it                                                                 |
 | A card is Blocked                                 | Read the last comment on it, then do step 17                                              |
 | You moved or deleted the folder of a watched repo | `brk watch remove acme/app`, then `brk watch add` in the new folder                       |
 | Something else                                    | Run it again with `--verbose`, and look at `brk log` and `~/.barbarik/service.log`        |

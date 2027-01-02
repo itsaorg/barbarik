@@ -1,124 +1,110 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync } from "node:fs";
-import path from "node:path";
-import { parseDevice, readDevice } from "../device/profile.js";
+import { CliError } from "../cli/cli-error.js";
 import { readJournal } from "../runner/journal.js";
-import { isServiceOn } from "../service/find.js";
+import { findService, isServiceOn } from "../service/find.js";
 import type {
   CliContext,
-  CommandInfo,
   CommandResult,
+  Confirm,
   GlobalOptions,
-  PageJobs,
+  PageDoor,
 } from "../types/index.js";
-import { historyOf } from "../ui/history.js";
-import { createJobs } from "../ui/jobs.js";
-import { readPages } from "../ui/pages.js";
-import { servePage } from "../ui/server.js";
-import { readSystem } from "../ui/system.js";
-import { readUpdates } from "../updates/state.js";
-import { ownVersion } from "../util/own-package.js";
-import { findRepoRoot } from "../util/repo-root.js";
-import { pause, resume, serviceStatus } from "./service.js";
+import { isSame, makeTicket, newSecret, prove, readDoor } from "../ui/door.js";
+import { isAlive } from "../util/is-alive.js";
+import { isRecord } from "../util/read-json.js";
+import { serviceOn } from "./service-login.js";
 
-const LAST_RUNS = 100;
-const VERSION = ownVersion();
-const LOGIN_MS = 60_000;
+const HELLO_MS = 3_000;
+/** A busy laptop needs a while to start the service. */
+const LOOKS = 90;
 
-/** The folders that the page may use: where `brk ui` started, and the watched repos. */
-function foldersOf(context: CliContext): string[] {
-  const watched = (readDevice(context.home)?.watched ?? []).map(({ folder }) => folder);
-  const all = [
-    ...new Set([findRepoRoot(context.cwd), ...watched.map((folder) => path.resolve(folder))]),
-  ].filter((folder) => existsSync(folder));
-  // GitHub knows nothing about a folder that is no repo, such as the home folder.
-  const repos = all.filter((folder) => existsSync(path.join(folder, ".git")));
-  return repos.length > 0 ? repos : all;
+const addressOf = ({ port }: PageDoor): string => `http://127.0.0.1:${String(port)}`;
+
+/** The page of this person when it answers, and proves that it is no other program. */
+async function findDoor({ home }: CliContext): Promise<PageDoor | null> {
+  const door = readDoor(home);
+  if (!door) {
+    return null;
+  }
+  const question = newSecret();
+  try {
+    const response = await fetch(`${addressOf(door)}/api/hello/${question}`, {
+      signal: AbortSignal.timeout(HELLO_MS),
+      redirect: "error",
+    });
+    const answer = await response.json();
+    const proof = isRecord(answer) ? String(answer.proof) : "";
+    return isSame(proof, prove(door.secret, "hello", question)) ? door : null;
+  } catch {
+    return null;
+  }
 }
 
-/** Everything that the page shows by itself. The rest comes from the commands that it runs. */
-function stateOf(context: CliContext, atLogin: boolean, jobs: PageJobs): object {
-  const device = readDevice(context.home);
-  const folders = foldersOf(context);
-  const { runs } = readJournal(context.home);
-  return {
-    folders,
-    jobs: jobs.list(),
-    status: serviceStatus(context, atLogin).data,
-    device: device ?? parseDevice({}, "An empty device"),
-    updates: readUpdates(context.home),
-    // After an update of brk, this page still is the old one.
-    isOld: ownVersion() !== VERSION,
-    home: context.home,
-    limits: device?.limits ?? null,
-    hours: device?.hours ?? null,
-    watched: (device?.watched ?? []).map(({ repo, folder, account }) => ({
-      ...{ repo, folder, account, isThere: existsSync(folder) },
-    })),
-    runs: runs.slice(-LAST_RUNS).reverse(),
-    history: historyOf(runs),
-    system: readSystem([context.home, ...folders]),
-  };
+/** Starts the service that serves the page. Returns its answer when the person said no. */
+async function startService(
+  context: CliContext,
+  options: GlobalOptions,
+  confirm: Confirm,
+): Promise<CommandResult | null> {
+  if (!isServiceOn(context)) {
+    context.progress(
+      "Barbarik serves the dashboard in the background, and it does not run. It also lets your agents work on your cards, within your limits.",
+    );
+    const result = await serviceOn(context, options, confirm);
+    return result.data.on === true ? null : result;
+  }
+  const service = findService(context);
+  for (const [program = "", ...args] of service.start ? [service.start] : service.on) {
+    const { code, stderr } = context.exec(program, args, context.home, { timeoutMs: 60_000 });
+    if (code !== 0) {
+      throw new CliError(`Barbarik did not start. ${stderr.trim()} See: brk service status`);
+    }
+  }
+  return null;
 }
 
-/** `brk ui`: runs `vk` and `brk` from a page of this device. Its end does not stop the agents. */
+/** `brk ui`: opens the page that the service of this device serves. */
 export async function ui(
   context: CliContext,
-  { open, dryRun }: GlobalOptions & { open: boolean },
+  options: GlobalOptions & { open: boolean },
   openAddress: (address: string) => Promise<boolean>,
-  commands: CommandInfo[],
-  pagesFolder?: string,
+  confirm: Confirm,
 ): Promise<CommandResult> {
+  const { open, dryRun } = options;
   if (dryRun) {
-    return { data: { dryRun }, text: ["Would show the page in your browser."] };
+    return {
+      data: { dryRun },
+      text: ["Would show the page in your browser, and start Barbarik when it does not run."],
+    };
   }
-  const pages = readPages(pagesFolder);
-  const options = { yes: true, json: false, dryRun: false, verbose: false };
-  // The page asks every few seconds, and this answer needs a program of the system.
-  let login = { isOn: false, until: 0 };
-  const atLogin = (): boolean => {
-    if (Date.now() > login.until) {
-      login = { isOn: isServiceOn(context), until: Date.now() + LOGIN_MS };
-    }
-    return login.isOn;
-  };
-  const jobs = createJobs(context, () => foldersOf(context), commands);
-  const server = await servePage(
-    {
-      jobs,
-      state: () => stateOf(context, atLogin(), jobs),
-      pause: () => void pause(context, options),
-      resume: () => void resume(context, options),
-    },
-    pages,
-  );
-  try {
-    const isOpen = open && (await openAddress(server.ticketAddress()));
-    context.progress(
-      `${isOpen ? "The page is open in your browser. Its address" : "Open this address"}, only for you: ${server.address}`,
-    );
-    context.progress(
-      "End it with Ctrl+C. The agents go on, and commands that the page started are stopped. Only an update or an installation finishes first.",
-    );
-    const signal = context.whenStopped();
-    await new Promise<void>((resolve) => {
-      if (signal.aborted) {
-        resolve();
+  let door = await findDoor(context);
+  if (!door) {
+    const { now } = readJournal(context.home);
+    if (!now || !isAlive(now.pid)) {
+      const refused = await startService(context, options, confirm);
+      if (refused) {
+        return refused;
       }
-      signal.addEventListener("abort", () => {
-        resolve();
-      });
-    });
-    await jobs.finishInstalls(() => {
-      context.progress(
-        "An update or an installation still runs, and stopping it halfway could break an app. The page ends when it is done. To leave at once, press Ctrl+C again.",
-      );
-    });
-  } finally {
-    await jobs.stopAll();
-    await server.close();
+      context.progress("Barbarik starts. This takes a few seconds.");
+    }
+    for (let looks = 0; !door && looks < LOOKS; looks++) {
+      await context.sleep(0.5);
+      door = await findDoor(context);
+    }
   }
-  return { data: { dryRun }, text: ["The page has ended. The agents go on."] };
+  if (!door) {
+    throw new CliError(
+      "Barbarik does not serve the page. After an update, it starts again by itself once no agent is at work, which can take ten minutes more. Look with: brk service status",
+    );
+  }
+  const address = `${addressOf(door)}/#ticket=${makeTicket(door.secret)}`;
+  const isOpen = open && (await openAddress(address));
+  return {
+    data: { dryRun, isOpen, page: addressOf(door), ...(isOpen ? {} : { address }) },
+    text: isOpen
+      ? [`The page is open in your browser: ${addressOf(door)}`]
+      : ["Open this address within a minute. It works once, and only for you:", address],
+  };
 }

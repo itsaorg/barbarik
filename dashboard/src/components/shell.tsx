@@ -194,7 +194,8 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         {isOld && (
           <p className="problem" role="alert">
-            brk has a new version. End brk ui in its terminal, and start it again to see it.
+            brk has a new version. It starts again by itself once no agent is at work. Then open
+            this page again with: brk ui
           </p>
         )}
         <main id="main">{children}</main>

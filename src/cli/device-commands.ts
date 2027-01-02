@@ -19,6 +19,7 @@ import {
 } from "../commands/updates.js";
 import { watchAdd, watchList, watchRemove } from "../commands/watch.js";
 import { SETTINGS } from "../device/settings.js";
+import { startPage } from "../ui/thread.js";
 import { withLog } from "../service/log-file.js";
 import { TEMPLATES } from "../schedules/templates.js";
 import type { CliContext, Runner } from "../types/index.js";
@@ -65,7 +66,9 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
       run(async (options) => {
         const place = local.background ? withLog(context) : context;
         try {
-          return await runCards({ ...options, ...local }, place);
+          return await runCards({ ...options, ...local }, place, (progress) =>
+            startPage(describeCommands(program), progress),
+          );
         } catch (error) {
           if (local.background) {
             place.progress(`Error: ${error instanceof Error ? error.message : String(error)}`);
@@ -90,12 +93,10 @@ export function addDeviceCommands(program: Command, context: CliContext, run: Ru
     .action((local: { last?: string }) => run(() => log(local, context)));
   program
     .command("ui")
-    .description("Control vk and brk from a page of this device")
-    .option("--no-open", "Only say the address")
+    .description("Open the dashboard for vk and brk in your browser")
+    .option("--no-open", "Only say the address, which works once")
     .action((local: { open: boolean }) =>
-      run((options) =>
-        ui(context, { ...options, ...local }, openAddress, describeCommands(program)),
-      ),
+      run((options) => ui(context, { ...options, ...local }, openAddress, askConfirm)),
     );
   const updates = program.command("updates").description("Newer versions of your tools and apps");
   updates

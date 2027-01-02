@@ -143,7 +143,7 @@ describe("the commands of the page", () => {
     const waits = await jobs.start(request("wait"));
     const id = await jobs.start(request("machine update"));
     let said = 0;
-    const end = jobs.finishInstalls(() => said++);
+    const end = jobs.finish(false, () => said++);
     await expect(jobs.start(request("look"))).rejects.toThrow(/about to end/);
     await end;
     expect(said).toBe(1);
@@ -152,6 +152,17 @@ describe("the commands of the page", () => {
       output: expect.stringContaining("installed") as string,
     });
     expect(jobs.read(waits).isRunning).toBe(true);
+  });
+
+  it("also waits for other commands when brk itself was updated", async () => {
+    const { jobs, request } = start();
+    const waits = await jobs.start(request("wait"));
+    let isDone = false;
+    const end = jobs.finish(true, () => undefined).then(() => (isDone = true));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(isDone).toBe(false);
+    jobs.stop(waits);
+    await end;
   });
 
   it("still has the commands of brk when vk is missing", async () => {
