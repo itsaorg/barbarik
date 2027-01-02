@@ -60,7 +60,7 @@ export type Launch = (
     /** Gets the number of the program as soon as it runs. */
     onStart?: (pid: number) => void;
     /** Gets each part of the output as soon as it is there, errors included. */
-    onOutput?: (text: string) => void;
+    onOutput?: (text: string, from: "stdout" | "stderr") => void;
   },
 ) => Promise<LaunchResult>;
 

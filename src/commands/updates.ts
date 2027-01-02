@@ -1,7 +1,7 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import process from "node:process";
+import { z } from "zod";
 import { approve } from "../cli/approve.js";
 import { CliError } from "../cli/cli-error.js";
 import { ExitCode } from "../cli/exit-code.js";
@@ -15,7 +15,20 @@ import type {
 } from "../types/index.js";
 import { checkUpdates } from "../updates/check.js";
 import { changeUpdates, openUpdates, readUpdates, showUpdate } from "../updates/state.js";
-import { findVk } from "../vk/find.js";
+import { plainLines } from "../updates/winget-output.js";
+import { launchVk } from "../vk/call.js";
+
+/** What vk did with each tool. */
+const resultsSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        id: z.string(),
+        parts: z.array(z.object({ status: z.string(), detail: z.string() })).default([]),
+      }),
+    )
+    .default([]),
+});
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -92,30 +105,42 @@ export async function updatesInstall(
   if (!(await approve(context, options, confirm, `Update ${names.join(", ")}?`))) {
     return { data: { updates: [] }, text: ["Nothing was changed."] };
   }
-  const { main } = findVk(context.home, context);
   // vk and brk come last, because npm replaces them while this runs.
   const own = ["barbarik", "vishwakarma"];
   const order = chosen
     .map(({ id }) => id)
     .sort((a, b) => Number(own.includes(a)) - Number(own.includes(b)));
-  const args = [main, "machine", "update", ...order, "--yes"];
-  const { code } = await context.launch(process.execPath, args, context.home, {
-    onOutput: (text) => {
-      context.progress(text.trimEnd());
+  const args = ["machine", "update", ...order, "--yes"];
+  const lines = plainLines(context.progress);
+  const { data, ok } = await launchVk(context.home, args, resultsSchema, context, {
+    allowPartial: true,
+    onOutput: (text, from) => {
+      // The other one is the answer for this program.
+      if (from === "stderr") {
+        lines.add(text);
+      }
     },
   });
+  lines.end();
   const state = await checkUpdates(context);
   const left = state.updates.filter(({ id }) => order.includes(id));
+  const why = (id: string): string => {
+    const parts = data.results.find((result) => result.id === id)?.parts ?? [];
+    const reasons = parts.filter(({ status }) => ["failed", "manual"].includes(status));
+    return reasons.length > 0
+      ? reasons.map(({ detail }) => detail).join(" ")
+      : "The old version is still there. Restart the app, then run: brk updates check";
+  };
+  const failed = left.map((update) => ({ ...update, reason: why(update.id) }));
   return {
-    data: { updates: chosen, left, dryRun: false },
+    data: { updates: chosen, left: failed, dryRun: false },
     text: [
       ...chosen
         .filter(({ id }) => !left.some((update) => update.id === id))
         .map((update) => `✅ ${showUpdate(update)}`),
-      ...left.map((update) => `❌ ${showUpdate(update)} is still open`),
+      ...failed.map((update) => `❌ ${showUpdate(update)} was not installed. ${update.reason}`),
     ],
-    warnings: left.length > 0 ? ["Close these apps, then try again."] : [],
-    exitCode: code === 0 && left.length === 0 ? ExitCode.success : ExitCode.error,
+    exitCode: ok && left.length === 0 ? ExitCode.success : ExitCode.error,
   };
 }
 

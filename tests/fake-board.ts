@@ -65,7 +65,16 @@ if (name === "gh:issue:create") {
 if (name === "machine" && rest[0] === "list") say({ items: state.items ?? [] });
 if (name === "machine" && rest[0] === "update") {
   state.items = state.items.filter(({ id }) => !rest.includes(id) || state.stuck?.includes(id));
-  say({});
+  if (state.noise) process.stderr.write(state.noise);
+  const results = rest.filter((id) => state.reasons?.[id]).map((id) => ({
+    id, status: "failed", parts: [{ name: id, status: "failed", detail: state.reasons[id] }], notes: [],
+  }));
+  if (results.length > 0) {
+    writeFileSync(file, JSON.stringify(state));
+    console.log(JSON.stringify({ ok: false, results }));
+    process.exit(1);
+  }
+  say({ results });
 }
 if (name === "machine") say({ results: state.signIns ?? [] });
 if (name === "git:sync:base") {
@@ -225,6 +234,10 @@ interface BoardState {
   items?: object[];
   /** The ids that `vk machine update` cannot update. */
   stuck?: string[];
+  /** Why `vk machine update` could not update an id. */
+  reasons?: Record<string, string>;
+  /** What winget prints meanwhile. */
+  noise?: string;
   comments?: { number: number; body: string }[];
   pulls?: { branch: string; title: string; body: string; draft: boolean }[];
   fail?: Record<string, string>;
@@ -382,6 +395,12 @@ export function fakeBoard(
         data: JSON.parse(context.out()) as Record<string, unknown>,
         err: context.err(),
       };
+    },
+    /** The same without `--json`, as a person sees it. */
+    show: async (args: string[]) => {
+      const context = fakeContext({ ...overrides });
+      const code = await runCli(args, context);
+      return { code, out: context.out(), err: context.err() };
     },
   };
 }

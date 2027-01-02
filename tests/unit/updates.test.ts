@@ -32,11 +32,11 @@ describe("brk updates", () => {
     expect(updated(board.vkCalls())).toEqual([]);
     const { data: after } = await board.brk(["updates", "install", "vlc", "--yes"]);
     expect(after).toMatchObject({ updates: [{ id: "vlc" }], left: [] });
-    expect(updated(board.vkCalls())).toEqual(["machine update vlc --yes"]);
+    expect(updated(board.vkCalls())).toEqual(["machine update vlc --yes --json"]);
     expect(readUpdates(board.home).updates.map(({ id }) => id)).toEqual(["git"]);
   });
 
-  it("refuses what it did not find, and says what is still open", async () => {
+  it("refuses what it did not find, and says what was not installed", async () => {
     const board = withUpdates(item("vishwakarma"), item("vlc"));
     await board.brk(["updates", "check"]);
     expect((await board.brk(["updates", "install", "--yes"])).err).toContain("--all");
@@ -47,8 +47,31 @@ describe("brk updates", () => {
     const { data, code } = await board.brk(["updates", "install", "--all", "--yes"]);
     expect(code).toBe(1);
     expect(data.left).toMatchObject([{ id: "vlc" }]);
+    expect(JSON.stringify(data.left)).toContain("The old version is still there");
     // npm replaces vk while it works, so that comes last.
-    expect(updated(board.vkCalls())).toEqual(["machine update vlc vishwakarma --yes"]);
+    expect(updated(board.vkCalls())).toEqual(["machine update vlc vishwakarma --yes --json"]);
+  });
+
+  it("shows why an update failed, without the animations of winget", async () => {
+    const board = withUpdates(item("git"), item("windows-terminal"), item("vlc"));
+    await board.brk(["updates", "check"]);
+    const reasons = {
+      git: "These programs use it: bash (12). Close them.",
+      "windows-terminal": "The server did not answer.",
+    };
+    board.change((state) => {
+      state.stuck = Object.keys(reasons);
+      state.reasons = reasons;
+      state.noise =
+        "\r   - \r   \\ \r\n\r\n  ██▒▒  1 MB / 2 MB\r   | \rFound Git\r\n   / \r  \r\nFailed";
+    });
+    const { out, err, code } = await board.show(["updates", "install", "--all", "--yes"]);
+    expect(code).toBe(1);
+    expect(out).toContain("✅ VLC 1.0 to 1.1");
+    expect(out).toContain(`❌ GIT 1.0 to 1.1 was not installed. ${reasons.git}`);
+    expect(out).toContain(`❌ WINDOWS-TERMINAL 1.0 to 1.1 was not installed. The server did`);
+    expect(out + err).not.toMatch(/Close these apps|still open|█|"ok"/);
+    expect(err).toContain("Found Git\nFailed\n");
   });
 
   it("skips one version, and counts the next one again", async () => {
@@ -56,7 +79,7 @@ describe("brk updates", () => {
     await board.brk(["updates", "check"]);
     await board.brk(["updates", "skip", "vlc"]);
     await board.brk(["updates", "install", "--all", "--yes"]);
-    expect(updated(board.vkCalls())).toEqual(["machine update git --yes"]);
+    expect(updated(board.vkCalls())).toEqual(["machine update git --yes --json"]);
     await board.brk(["updates", "skip", "vlc", "--undo"]);
     expect(readUpdates(board.home).skipped).toEqual({});
     await board.brk(["updates", "skip", "vlc"]);
