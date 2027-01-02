@@ -403,7 +403,7 @@ brk ui --no-open
 
 | Page          | What it has                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------ |
-| Overview      | The state of the agents, charts of their runs, what needs you, the load, the board and the tools |
+| Overview      | The state of the agents, charts of limits, runs and tokens, what needs you, the load and more    |
 | Work          | The way from an issue to a release, the board and the open pull requests                         |
 | Agents        | Runs of today, limits, watched repos, regular work and the log                                   |
 | Tools         | A card and a page for each tool, with its state, its actions and commands, to install and update |
@@ -412,6 +412,13 @@ brk ui --no-open
 | This computer | Processor, memory and disks, the parts, and the checks of `vk doctor`                            |
 | Commands      | A form for every command of `vk` and `brk`, with its line for a terminal                         |
 | Settings      | Switches for the start at the login, the agents, their limits and hours, and the watched repos   |
+
+The charts of the overview come from files on this device, so looking at them asks nobody:
+
+- A ring for each limit shows what is left, when it resets and when it was read. **Read the limits** opens [`brk device limits`](#limits-of-your-plans).
+- A line for each weekly limit shows how fast the week is used. The dashed part goes on at the average speed since the week began, and says whether the week lasts until its reset.
+- Bars show the tokens of Barbarik's own runs of 14 days by day and agent, and the share of each repo. They are what the program of the agent reports, read and written, with the cache. A run that reports none, such as one that took too long or one from an older version of `brk`, is named as not counted.
+- Every chart also has a table.
 
 ```mermaid
 flowchart LR
@@ -761,7 +768,7 @@ flowchart LR
 
 ### Limits of your plans
 
-`brk device limits` shows how much of the 5-hour and the weekly limit of Claude Code and Antigravity is used, when each resets, and when it was read. Neither tool says how many tokens are left, so `brk` does not either.
+`brk device limits` shows how much of the 5-hour and the weekly limit of Claude Code and Antigravity is used, when each resets, and when it was read. Neither tool says how many tokens are left, so `brk` does not either. What its own runs used is on the [overview of `brk ui`](#control-both-tools-in-your-browser).
 
 - Asking calls no model, so it uses nothing of a plan. Claude Code is asked with `claude -p "/usage"` and `claude auth status`, Antigravity with `agy usage --json`. A run of Claude Code also reports its limits by itself.
 - A reading counts for 10 minutes. Each one is kept with its time in `~/.barbarik/limits.json` for 35 days.

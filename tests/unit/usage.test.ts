@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { readResult } from "../../src/runner/agents.js";
+import { readJournal } from "../../src/runner/journal.js";
 import { readReadings, usageWindows, whyFull } from "../../src/runner/usage.js";
 import type { PlanReading, PlanWindow } from "../../src/types/index.js";
 import { writeJson } from "../../src/util/write-json.js";
@@ -88,6 +89,24 @@ it.each([
   const one: PlanWindow = { window, used, group: null, resetsAt: inHours(hours) };
   const reading: PlanReading = { agent: "claude", at: inHours(0), plan: null, windows: [one] };
   expect(whyFull("claude", reading, 30, new Date()) !== null).toBe(full);
+});
+
+it("takes the tokens that a run used out of its answer", () => {
+  const read = (id: "claude" | "antigravity", more: object) =>
+    readResult(id, { code: 0, stdout: JSON.stringify(more), stderr: "", stopped: null });
+  const model = { inputTokens: 1, outputTokens: 2, cacheReadInputTokens: 3, costUSD: 9 };
+  const claude = { type: "result", ...answer("done"), modelUsage: { a: model, b: model } };
+  expect(read("claude", claude).tokens).toBe(12);
+  const agy = { status: "ERROR", usage: { input_tokens: 5, output_tokens: 7 } };
+  expect(read("antigravity", agy).tokens).toBe(12);
+  expect(read("claude", { type: "result", ...answer("done") })).not.toHaveProperty("tokens");
+});
+
+it("keeps the tokens of a run in the log", async () => {
+  const modelUsage = { sonnet: { inputTokens: 40, outputTokens: 2 } };
+  const board = fakeBoard([readyCard(1)], (call) => ({ ...work(call), modelUsage }));
+  await board.brk(["run", "--once"]);
+  expect(readJournal(board.home).runs).toMatchObject([{ card: "acme/app#1", tokens: 42 }]);
 });
 
 describe("brk device limits", () => {

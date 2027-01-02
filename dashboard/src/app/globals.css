@@ -761,6 +761,61 @@ path[data-series="antigravity"] {
   color: var(--ink);
 }
 
+.rings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1rem;
+  font-size: 0.87rem;
+  text-align: center;
+}
+
+.rings svg {
+  margin: 0 auto 0.4rem;
+}
+
+.ring-track,
+.ring-fill {
+  fill: none;
+  stroke-width: 9;
+}
+
+.ring-track {
+  stroke: var(--line);
+}
+
+.ring-fill {
+  stroke: var(--key);
+  stroke-linecap: round;
+}
+
+.ring svg[data-tone="warn"] .ring-fill {
+  stroke: var(--warn);
+}
+
+.ring svg[data-tone="bad"] .ring-fill {
+  stroke: var(--bad);
+}
+
+.ring-value {
+  fill: var(--ink);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.weeks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.weeks h3 {
+  font-size: 0.95rem;
+}
+
+.line.ahead {
+  stroke-dasharray: 5 5;
+}
+
 .twin {
   margin: 0.5rem 0 1rem;
   font-size: 0.87rem;

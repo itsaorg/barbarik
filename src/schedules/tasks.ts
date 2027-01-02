@@ -70,7 +70,7 @@ async function report(
     const onStart = () => undefined;
     const answer = await runAgent(
       place,
-      { folder, role: ROLE, prompt, base, onStart },
+      { card: `${repo}#${name}`, folder, role: ROLE, prompt, base, onStart },
       context,
       signal,
     );

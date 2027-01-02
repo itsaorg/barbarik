@@ -3,8 +3,9 @@
 
 "use client";
 
-import { useState, type PointerEvent } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { usePanel, type Sample } from "@/lib/store";
+import { Twin } from "./ui";
 import { useWidth } from "./use-width";
 
 const HEIGHT = 168;
@@ -53,11 +54,28 @@ export function LoadChart() {
   const onMove = (event: PointerEvent<HTMLDivElement>): void => {
     setPointer(event.clientX - event.currentTarget.getBoundingClientRect().left);
   };
+  const onKey = (event: KeyboardEvent): void => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (step === undefined) {
+      return;
+    }
+    event.preventDefault();
+    const from = near ? samples.indexOf(near) : samples.length - 1;
+    const next = samples[Math.min(samples.length - 1, Math.max(0, from + step))];
+    setPointer(next ? xOf(next.at) : null);
+  };
   return (
     <figure className="chart">
       <div
         ref={box}
         className="chart-box"
+        tabIndex={0}
+        role="group"
+        aria-label="Load of this computer. The left and right arrow keys move through time."
+        onKeyDown={onKey}
+        onBlur={() => {
+          setPointer(null);
+        }}
         onPointerMove={onMove}
         onPointerLeave={() => {
           setPointer(null);
@@ -117,6 +135,7 @@ export function LoadChart() {
         )}
         {near && (
           <div
+            role="status"
             className="tooltip"
             style={{ left: Math.min(Math.max(xOf(near.at), 80), width - 80) }}
           >
@@ -133,6 +152,15 @@ export function LoadChart() {
         <p className="quiet">
           Now: processor {percent(last.cpu)}, memory {percent(last.memory)}
         </p>
+      )}
+      {last && (
+        <Twin
+          head={["Time", ...SERIES.map(({ title }) => title)]}
+          rows={samples.map((one) => [
+            new Date(one.at).toLocaleTimeString(),
+            ...SERIES.map(({ id }) => percent(one[id])),
+          ])}
+        />
       )}
     </figure>
   );

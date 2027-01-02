@@ -470,6 +470,8 @@ export interface AgentResult {
   signInEnds?: string;
   /** The limits of the plan, if the run reports them. */
   windows?: PlanWindow[];
+  /** What the run used, read and written, if the program says so. */
+  tokens?: number;
 }
 
 /** What became of a card. */
@@ -570,6 +572,8 @@ export interface CardRun extends RunRecord {
   agent: RunnerId;
   detail: string;
   url: string | null;
+  /** Missing while it runs, and when the program gave no count. */
+  tokens?: number | undefined;
 }
 
 /** A schedule of a repo, as it is in `.barbarik/schedules/`. */
@@ -825,6 +829,30 @@ export interface Page {
 export interface RunHistory {
   days: ({ day: string } & Record<RunnerId, number>)[];
   outcomes: Record<Exclude<CardRun["outcome"], "running">, number>;
+  /** The tokens of the same days. `uncounted` are runs that ended without a count. */
+  tokens: {
+    days: ({ day: string } & Record<RunnerId, number>)[];
+    repos: { repo: string; tokens: number }[];
+    uncounted: number;
+  };
+}
+
+/** One limit of a plan as the page shows it, from the latest reading that has it. */
+export interface PlanLimit extends PlanWindow {
+  /** When it was read. */
+  at: string;
+  /** What was used at earlier times of the same week. Empty for the 5-hour limit. */
+  points: { at: string; used: number }[];
+  /** How the week goes on at the same speed, when its start is known and it has not reset. */
+  pace: { perDay: number; atReset: number; emptyAt: string | null } | null;
+}
+
+/** The limits of one agent. Without limits, no reading could read any. */
+export interface PlanState {
+  agent: RunnerId;
+  /** When the agent was asked last. */
+  at: string;
+  limits: PlanLimit[];
 }
 
 /** How full and how busy this device is. */

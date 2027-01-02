@@ -7,9 +7,10 @@ import process from "node:process";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { ui } from "../../src/commands/ui.js";
 import { readJournal } from "../../src/runner/journal.js";
-import type { CardRun } from "../../src/types/index.js";
+import type { CardRun, PlanReading } from "../../src/types/index.js";
 import { historyOf } from "../../src/ui/history.js";
 import { contentRules, readPages } from "../../src/ui/pages.js";
+import { plansOf } from "../../src/ui/plans.js";
 import { readSystem } from "../../src/ui/system.js";
 import { fakeContext, tempTree } from "../helpers.js";
 
@@ -226,6 +227,49 @@ describe("the numbers for the charts", () => {
     expect(days[12]).toEqual({ day: "2027-01-01", claude: 1, antigravity: 1 });
     expect(days[13]).toEqual({ day: "2027-01-02", claude: 1, antigravity: 0 });
     expect(outcomes).toEqual({ done: 1, failed: 1, blocked: 1, stopped: 0 });
+  });
+
+  it("add up the tokens by day, agent and repo", () => {
+    const of = (card: string, tokens?: number): CardRun => ({
+      ...run(2, "claude", "done"),
+      ...{ card, tokens },
+    });
+    const { tokens } = historyOf([of("acme/app#1", 100), of("acme/web#2", 300), of("a/b#3")], now);
+    expect(tokens.days[13]).toEqual({ day: "2027-01-02", claude: 400, antigravity: 0 });
+    expect(tokens.repos).toEqual([
+      { repo: "acme/web", tokens: 300 },
+      { repo: "acme/app", tokens: 100 },
+    ]);
+    expect(tokens.uncounted).toBe(1);
+  });
+
+  it("say whether a week of a plan lasts until its reset", () => {
+    const resetsAt = "2027-01-06T00:00:00.000Z";
+    const reading = (at: string, used: number): PlanReading => ({
+      ...{ agent: "claude", at, plan: null },
+      windows: [{ window: "week", group: null, used, resetsAt }],
+    });
+    const later = new Date("2027-01-02T00:00:00Z");
+    const [plan] = plansOf(
+      [
+        // The week before is not part of this one.
+        reading("2026-12-29T00:00:00.000Z", 0.9),
+        reading("2026-12-31T00:00:00.000Z", 0.2),
+        reading("2027-01-02T00:00:00.000Z", 0.6),
+      ],
+      later,
+    );
+    expect(plan?.limits[0]).toMatchObject({
+      used: 0.6,
+      points: [{ used: 0.2 }, { used: 0.6 }],
+      pace: { emptyAt: "2027-01-04T00:00:00.000Z" },
+    });
+    const slow = plansOf([reading("2027-01-02T00:00:00.000Z", 0.3)], later);
+    expect(slow[0]?.limits[0]?.pace).toMatchObject({ emptyAt: null });
+    expect(slow[0]?.limits[0]?.pace?.atReset).toBeCloseTo(0.7);
+    const over = plansOf([reading("2027-01-02T00:00:00.000Z", 0.3)], new Date(resetsAt));
+    expect(over[0]?.limits[0]?.pace).toBeNull();
+    expect(plansOf([])).toEqual([]);
   });
 
   it("show each disk once, and the memory", () => {

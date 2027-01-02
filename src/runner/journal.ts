@@ -50,6 +50,7 @@ const shape = z.object({
         agent: z.enum(["claude", "antigravity"]),
         detail: z.string(),
         url: z.string().nullable(),
+        tokens: z.number().optional(),
       }),
     )
     .default([]),
@@ -166,6 +167,16 @@ export function updateJournal(home: string, change: (journal: Journal) => Partia
   const before = readJournal(home);
   const after = { ...before, ...change(before) };
   writeJson(journalFile(home), { ...after, runs: after.runs.slice(-KEPT_RUNS) });
+}
+
+/** Keeps what the run that works on a card now has used. */
+export function countTokens(home: string, agent: RunnerId, card: string, tokens: number): void {
+  updateJournal(home, ({ runs }) => {
+    const now = [...runs]
+      .reverse()
+      .find((run) => run.outcome === "running" && run.agent === agent && run.card === card);
+    return { runs: runs.map((run) => (run === now ? { ...run, tokens } : run)) };
+  });
 }
 
 /** Follows a pull request that Barbarik opened. */
