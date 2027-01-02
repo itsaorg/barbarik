@@ -6,6 +6,7 @@ import path from "node:path";
 import { getFileInfo } from "prettier";
 import { describe, expect, it, vi } from "vitest";
 import { readResult, startAgent } from "../../src/runner/agents.js";
+import { tidy } from "../../src/runner/session.js";
 import { keepClaim } from "../../src/runner/lease.js";
 import type { LaunchResult } from "../../src/types/index.js";
 import { card } from "../cards.js";
@@ -157,6 +158,13 @@ describe("brk run", () => {
     const all = [...nobody.agentCalls, ...other.agentCalls, ...strict.agentCalls];
     expect(all).toEqual([]);
   });
+});
+
+it("leaves out the line that a program writes about itself", () => {
+  const body =
+    "It adds a file.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n";
+  const given = { outcome: "done" as const, title: "t", body };
+  expect(tidy(given, tempTree(), fakeContext()).body).toBe("It adds a file.");
 });
 
 describe("an agent", () => {

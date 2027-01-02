@@ -62,7 +62,7 @@ async function readChange(
     const found = await runAgent(
       place,
       {
-        ...{ folder, role: "parikshak", prompt: reviewPrompt(talk, name) },
+        ...{ folder, role: "parikshak", prompt: reviewPrompt(talk, name), base: pull.base },
         onStart: () => undefined,
       },
       context,

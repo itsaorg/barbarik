@@ -6,6 +6,11 @@
     "$schema": {
       "type": "string"
     },
+    "minVersion": {
+      "description": "The oldest version of brk that this repo works with.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
     "subagents": {
       "description": "The four subagents and their models.",
       "default": {},

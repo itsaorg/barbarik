@@ -22,7 +22,13 @@ brk init
 
 `brk info` shows what `brk` found. `brk init` writes the subagents, the skills and a short section of `AGENTS.md` into the repo that you are in. Then open Claude Code or Antigravity there, and type `/darshan` to see the cards that are ready.
 
-To pin a version, add both packages to the repo with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`, and run `npx --no-install brk`. A global `brk` then uses the pinned copy too.
+`brk` runs as one global program, and a repo only holds its own rules, skills and schedules. To require a minimum version of `brk`, set `"minVersion": "0.6.2"` in `.barbarik/brk.json`. An older global `brk` refuses with exit code `2` and gives the update command. A repo that already has `@itsaorg/barbarik` in `package.json` keeps working.
+
+| Global (on your device)                                       | Repo (committed in the repo)                              |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
+| The `brk` CLI (`npm install --global @itsaorg/barbarik`)      | `.barbarik/brk.json` (`minVersion`, `subagents`, `rules`) |
+| Device answers, watch list, logs and reviews (`~/.barbarik/`) | `.barbarik/schedules/`                                    |
+| Device skills: `/brk-new`, `/brk-add`, `/brk-status`          | Subagents, skills, `AGENTS.md` and `CLAUDE.md`            |
 
 To try the newest code instead, clone this repo, run `npm run setup`, and then `npm run brk -- info`.
 

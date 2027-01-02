@@ -387,6 +387,12 @@ export function fakeBoard(
       edit(now);
       writeFileSync(file, JSON.stringify(now));
     },
+    /** Changes the list of watched repos. */
+    watch: (watched: object[]) => {
+      const answers = path.join(home, ".barbarik/device.json");
+      const old = JSON.parse(readFileSync(answers, "utf8")) as object;
+      writeFileSync(answers, JSON.stringify({ ...old, watched }));
+    },
     /** When some of the regular work was done last. */
     setChores: (times: Record<string, string>) => {
       const journal = path.join(home, ".barbarik/runs.json");

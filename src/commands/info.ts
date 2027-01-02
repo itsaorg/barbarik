@@ -1,12 +1,10 @@
 // Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 // SPDX-License-Identifier: Apache-2.0
 
-import { realpathSync } from "node:fs";
-import path from "node:path";
 import { z } from "zod";
 import { loadConfig } from "../config/load.js";
 import type { CliContext, CommandResult } from "../types/index.js";
-import { ownRoot, ownVersion } from "../util/own-package.js";
+import { isInRepo, ownRoot, ownVersion } from "../util/own-package.js";
 import { findRepoRoot } from "../util/repo-root.js";
 import { callVk } from "../vk/call.js";
 import { findVk } from "../vk/find.js";
@@ -25,7 +23,7 @@ export function info(context: CliContext): CommandResult {
   const { data, warnings } = callVk(root, ["info"], infoSchema, context);
   const version = ownVersion();
   const { mode, owner, repo } = data;
-  const inRepo = ownRoot.startsWith(path.join(realpathSync(root), "node_modules") + path.sep);
+  const inRepo = isInRepo(root);
   const brk = { root: ownRoot, source: inRepo ? "repo" : "global" };
   return {
     data: { version, brk, root, config: { file, value: config }, vk, mode, owner, repo },

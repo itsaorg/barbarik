@@ -213,6 +213,26 @@ describe("brk setup", () => {
     expect(statuses(outside.data.steps)).toMatchObject({ files: "skipped", watch: "skipped" });
   });
 
+  it("does not add @itsaorg/barbarik to package.json, and still recognizes a repo that has it", async () => {
+    const manifest = { name: "my-app", devDependencies: {} };
+    const plain = machine({ interactive: false }, { "package.json": manifest });
+    await setup(plain.context, FLAGS, nobody);
+    expect(JSON.parse(readFileSync(path.join(plain.cwd, "package.json"), "utf8"))).toEqual(
+      manifest,
+    );
+
+    const pinnedRoot = tempTree({
+      ".git/HEAD": "",
+      "package.json": { name: "old-app", devDependencies: { "@itsaorg/barbarik": "0.6.0" } },
+      ...fakeVk(VK),
+      "node_modules/@itsaorg/vishwakarma/state.json": { installed: ["git"], signedIn: [] },
+    });
+    const pinned = machine({ interactive: false, cwd: pinnedRoot });
+    const { data } = await setup(pinned.context, FLAGS, nobody);
+    expect(statuses(data.steps).files).toBe("done");
+    expect(existsSync(path.join(pinnedRoot, "AGENTS.md"))).toBe(true);
+  });
+
   it("fails when the files of the repo cannot be written", async () => {
     const { context } = machine({ interactive: false }, { ".claude": "a file" });
     const { data, exitCode } = await setup(context, FLAGS, nobody);

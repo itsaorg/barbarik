@@ -68,7 +68,12 @@ async function report(
   return inFreshFolder(root, base, context, async (folder) => {
     const prompt = schedulePrompt(schedule, found, before, repo);
     const onStart = () => undefined;
-    const answer = await runAgent(place, { folder, role: ROLE, prompt, onStart }, context, signal);
+    const answer = await runAgent(
+      place,
+      { folder, role: ROLE, prompt, base, onStart },
+      context,
+      signal,
+    );
     if (typeof answer === "string") {
       return { outcome: "failed", detail: answer, url, issue };
     }

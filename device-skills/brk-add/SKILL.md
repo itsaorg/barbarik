@@ -11,7 +11,7 @@ Add Barbarik to a repo that exists, as one small pull request.
 3. When there is no `.vishwakarma/vk.json`, run `vk config init --dry-run` first. Check that its tasks match the scripts of the repo.
 4. Run `brk init --dry-run` and show what it would add. Wait for a yes.
 5. Start a branch with `vk gf:feature:start add-barbarik`. Then run `brk init --yes` there.
-6. When the repo uses npm, pin both tools with `npm install --save-dev @itsaorg/vishwakarma @itsaorg/barbarik`.
+6. Do not add `@itsaorg/barbarik` to `package.json`. `brk` runs as one global program. Set `minVersion` in `.barbarik/brk.json` when the repo needs at least a specific version of `brk`.
 7. Run `vk check` and `brk init --check`. Then open the pull request with `vk gf:feature:publish`.
 
 Say what you found missing, such as tests, a board or rules for the shared branches. Do not add those without a yes. Never merge the pull request.
